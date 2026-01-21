@@ -63,7 +63,7 @@ async def analyze_image(file: UploadFile = File(...)):
         image = Image.open(io.BytesIO(contents))
         
         # Run inference
-        results = model(image)
+        results = model(image, conf=0.25)
         
         detections = []
         for result in results:
@@ -95,7 +95,7 @@ async def explain_condition(request: DescriptionRequest):
         raise HTTPException(status_code=503, detail="Gemini API Key not configured")
     
     try:
-        model_gemini = genai.GenerativeModel('gemini-1.5-flash')
+        model_gemini = genai.GenerativeModel('gemini-2.5-flash-lite')
         prompt = (
             f"Jesteś asystentem dermatologicznym. Pacjent ma zmianę zidentyfikowaną przez algorytm jako '{request.label}'. "
             f"Napisz krótki, uspokajający opis (max 3 zdania) czym to może być i zasugeruj wizytę u lekarza w celu potwierdzenia. "
