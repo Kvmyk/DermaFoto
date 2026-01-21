@@ -1,0 +1,14 @@
+path: C:/Users/kubak/Desktop/DermaVision/backend/dataset
+train: train/images
+val: valid/images
+test: test/images
+
+nc: 1
+names: ['skin-lesions']
+
+roboflow:
+  workspace: tulanelab
+  project: skin-lesion-detection-dnuq9
+  version: 4
+  license: CC BY 4.0
+  url: https://universe.roboflow.com/tulanelab/skin-lesion-detection-dnuq9/dataset/4

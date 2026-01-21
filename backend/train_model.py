@@ -25,7 +25,7 @@ def train():
     # nc: 1  # number of classes
     # names: ['lesion']  # class names
     
-    data_config = "data.yaml"
+    data_config = "backend/dataset/data.yaml"
     
     if not os.path.exists(data_config):
         print(f"❌ Error: '{data_config}' not found.")
