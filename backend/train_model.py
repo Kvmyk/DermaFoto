@@ -25,7 +25,9 @@ def train():
     # nc: 1  # number of classes
     # names: ['lesion']  # class names
     
-    data_config = "backend/dataset/data.yaml"
+    # Use absolute path or relative to script location
+    script_dir = os.path.dirname(os.path.abspath(__file__))
+    data_config = os.path.join(script_dir, "dataset", "data.yaml")
     
     if not os.path.exists(data_config):
         print(f"❌ Error: '{data_config}' not found.")
@@ -37,12 +39,14 @@ def train():
     print("🚀 Starting training...")
     results = model.train(
         data=data_config,
-        epochs=50,          # Adjust based on your needs
-        imgsz=640,          # Standard image size
+        epochs=100,         # Increased for better accuracy on multi-class
+        imgsz=640,          # Standard YOLOv8 size for better detail detection
         batch=16,           # Adjust based on VRAM (8GB should handle 16-32)
         device=device,
+        workers=4,          # Optimized for CPU (prevents context-switching overhead)
+        cache=True,         # Cache images in RAM to speed up data loading
         project="dermavision_training",
-        name="yolov8n_skin",
+        name="yolov8n_skin_multiclass",
         exist_ok=True       # Overwrite existing experiment
     )
 

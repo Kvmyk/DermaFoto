@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useRef, useCallback } from 'react';
+import React, { useState, useRef, useCallback, useEffect } from 'react';
 import Webcam from 'react-webcam';
 import { Camera, Upload, AlertCircle, X, Loader2, Stethoscope, MapPin } from 'lucide-react';
 
@@ -18,12 +18,116 @@ interface AnalysisResponse {
 
 export default function Home() {
   const webcamRef = useRef<Webcam>(null);
+  const imgRef = useRef<HTMLImageElement>(null);
   const [imgSrc, setImgSrc] = useState<string | null>(null);
   const [detections, setDetections] = useState<Detection[]>([]);
   const [loading, setLoading] = useState(false);
   const [selectedDetection, setSelectedDetection] = useState<Detection | null>(null);
   const [explanation, setExplanation] = useState<string | null>(null);
   const [explaining, setExplaining] = useState(false);
+  const [imageDimensions, setImageDimensions] = useState<{ width: number, height: number } | null>(null);
+
+  // Handle image load to get displayed dimensions
+  const handleImageLoad = () => {
+    if (imgRef.current) {
+      setImageDimensions({
+        width: imgRef.current.clientWidth,
+        height: imgRef.current.clientHeight
+      });
+    }
+  };
+
+  // Handle window resize and element resize to recalculate bounding box positions
+  useEffect(() => {
+    if (!imgRef.current) return;
+
+    const updateDimensions = () => {
+      if (imgRef.current) {
+        setImageDimensions({
+          width: imgRef.current.clientWidth,
+          height: imgRef.current.clientHeight
+        });
+      }
+    };
+
+    // Initial measure
+    updateDimensions();
+
+    // ResizeObserver for element-level changes
+    const resizeObserver = new ResizeObserver(() => {
+      updateDimensions();
+    });
+
+    resizeObserver.observe(imgRef.current);
+
+    // Fallback window listener
+    window.addEventListener('resize', updateDimensions);
+
+    return () => {
+      resizeObserver.disconnect();
+      window.removeEventListener('resize', updateDimensions);
+    };
+  }, [imgSrc, detections]);
+
+  // Calculate bounding box position and size
+  const calculateBoxStyle = (box: [number, number, number, number]) => {
+    if (!imgRef.current || !imageDimensions) {
+      // Fallback to centered box if dimensions not available yet
+      return {
+        left: '50%',
+        top: '50%',
+        transform: 'translate(-50%, -50%)',
+        width: '20%',
+        height: '20%'
+      };
+    }
+
+    const img = imgRef.current;
+    const naturalWidth = img.naturalWidth;
+    const naturalHeight = img.naturalHeight;
+    const { width: containerWidth, height: containerHeight } = imageDimensions;
+
+    if (!naturalWidth || !naturalHeight) return {};
+
+    // Calculate the actual rendered dimensions of the image (object-fit: contain)
+    const imageRatio = naturalWidth / naturalHeight;
+    const containerRatio = containerWidth / containerHeight;
+
+    let renderedWidth, renderedHeight, offsetX, offsetY;
+
+    if (containerRatio > imageRatio) {
+      // Container is wider than image -> black bars on sides
+      renderedHeight = containerHeight;
+      renderedWidth = containerHeight * imageRatio;
+      offsetY = 0;
+      offsetX = (containerWidth - renderedWidth) / 2;
+    } else {
+      // Container is taller than image -> black bars on top/bottom
+      renderedWidth = containerWidth;
+      renderedHeight = containerWidth / imageRatio;
+      offsetX = 0;
+      offsetY = (containerHeight - renderedHeight) / 2;
+    }
+
+    // Calculate scaling factor (uniform because object-fit: contain maintains aspect ratio)
+    const scale = renderedWidth / naturalWidth;
+
+    // YOLO coordinates: [x1, y1, x2, y2] in pixels
+    const [x1, y1, x2, y2] = box;
+
+    // Scale coordinates and add offsets
+    const scaledX1 = x1 * scale + offsetX;
+    const scaledY1 = y1 * scale + offsetY;
+    const scaledWidth = (x2 - x1) * scale;
+    const scaledHeight = (y2 - y1) * scale;
+
+    return {
+      left: `${scaledX1}px`,
+      top: `${scaledY1}px`,
+      width: `${scaledWidth}px`,
+      height: `${scaledHeight}px`
+    };
+  };
 
   // Capture photo
   const capture = useCallback(() => {
@@ -116,7 +220,7 @@ export default function Home() {
       {/* Header */}
       <header className="mb-8 text-center">
         <h1 className="text-4xl font-bold text-teal-600 flex items-center gap-2 justify-center">
-          <Stethoscope className="w-10 h-10" /> MolaSpot
+          <Stethoscope className="w-10 h-10" /> DermaFoto
         </h1>
         <p className="text-slate-500 mt-2">Inteligentne wykrywanie zmian skórnych</p>
       </header>
@@ -138,23 +242,20 @@ export default function Home() {
           ) : (
             <div className="relative w-full h-full">
               {/* Image Display */}
-              <img src={imgSrc} alt="Capture" className="w-full h-full object-contain" />
+              <img
+                ref={imgRef}
+                src={imgSrc}
+                alt="Capture"
+                className="w-full h-full object-contain"
+                onLoad={handleImageLoad}
+              />
 
-              {/* Simplified Visualization */}
+              {/* Bounding Boxes with Dynamic Positioning */}
               {detections.map((det, idx) => (
                 <div
                   key={idx}
                   className="absolute border-2 border-red-500 bg-red-500/20 hover:bg-red-500/40 cursor-pointer transition-all"
-                  style={{
-                    // Note: Positioning logic simplified for MVP. 
-                    // Real implementation would require scaling factors.
-                    // Currently centering a box to represent 'detection found'.
-                    left: '50%',
-                    top: '50%',
-                    transform: 'translate(-50%, -50%)',
-                    width: '20%',
-                    height: '20%'
-                  }}
+                  style={calculateBoxStyle(det.box)}
                   onClick={() => getExplanation(det)}
                 >
                   <div className="absolute -top-8 left-1/2 -translate-x-1/2 bg-red-600 text-white text-xs px-2 py-1 rounded whitespace-nowrap">

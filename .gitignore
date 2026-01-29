@@ -14,3 +14,6 @@ out/
 build/
 .DS_Store
 AGENTS.md
+
+*.pt 
+TODO.md
