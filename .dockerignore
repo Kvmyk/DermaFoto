@@ -1,0 +1,22 @@
+# git
+.git
+.gitignore
+
+# docs / local notes
+AGENTS.md
+PLAN_DETEKCJA.md
+TODO.md
+README.md
+
+# frontend artifacts
+frontend/node_modules
+frontend/.next
+
+# backend artifacts
+backend/__pycache__
+backend/.pytest_cache
+backend/.mypy_cache
+backend/.ruff_cache
+
+# local env files
+**/.env
