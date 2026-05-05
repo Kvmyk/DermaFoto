@@ -20,11 +20,14 @@ interface AnalysisResponse {
   mode: 'classification' | 'detection';
   uncertain: boolean;
   threshold: number;
+  global_uncertain?: boolean;
+  reasons?: string[];
   detections: Detection[];
   top_predictions: ClassificationPrediction[];
 }
 
 export default function Home() {
+  const apiBaseUrl = process.env.NEXT_PUBLIC_API_BASE_URL ?? 'http://localhost:8000';
   const webcamRef = useRef<Webcam>(null);
   const [imgSrc, setImgSrc] = useState<string | null>(null);
   const [detections, setDetections] = useState<Detection[]>([]);
@@ -78,7 +81,7 @@ export default function Home() {
       const formData = new FormData();
       formData.append('file', file);
 
-      const response = await fetch('http://localhost:8000/analyze', {
+      const response = await fetch(`${apiBaseUrl}/analyze`, {
         method: 'POST',
         body: formData,
       });
@@ -90,7 +93,7 @@ export default function Home() {
       const data: AnalysisResponse = await response.json();
       setAnalysisMode(data.mode);
       setConfidenceThreshold(data.threshold);
-      setUncertain(data.uncertain);
+      setUncertain(data.global_uncertain ?? data.uncertain);
       setDetections(data.detections || []);
       setTopPredictions(data.top_predictions || []);
 
@@ -111,7 +114,7 @@ export default function Home() {
     setExplaining(true);
 
     try {
-      const response = await fetch('http://localhost:8000/explain', {
+      const response = await fetch(`${apiBaseUrl}/explain`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ label }),

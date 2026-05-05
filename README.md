@@ -44,7 +44,7 @@ To jest tryb, w którym korzystasz z aplikacji.
 2.  Zainstaluj zależności (jeśli nie zrobiono wcześniej): `pip install -r requirements.txt`
 3.  Uruchom serwer:
     ```bash
-    uvicorn main:app --reload
+    uvicorn main:app --reload --port 8000
     ```
     *Serwer działa na http://localhost:8000*
 
@@ -63,3 +63,4 @@ To jest tryb, w którym korzystasz z aplikacji.
 3. Zrób zdjęcie zmiany skórnej lub wgraj z dysku.
 4. Kliknij "Analizuj obraz".
 5. Kliknij na wykryty obszar, aby zobaczyć opis wygenerowany przez AI.
+
