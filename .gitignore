@@ -16,4 +16,6 @@ build/
 AGENTS.md
 
 *.pt 
+!backend/best.pt
+!backend/best_ham.pt
 TODO.md
