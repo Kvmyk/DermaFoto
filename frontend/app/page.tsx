@@ -29,6 +29,7 @@ interface AnalysisResponse {
 export default function Home() {
   const apiBaseUrl = process.env.NEXT_PUBLIC_API_BASE_URL ?? 'http://localhost:8000';
   const webcamRef = useRef<Webcam>(null);
+  const previewImageRef = useRef<HTMLImageElement>(null);
   const [imgSrc, setImgSrc] = useState<string | null>(null);
   const [detections, setDetections] = useState<Detection[]>([]);
   const [topPredictions, setTopPredictions] = useState<ClassificationPrediction[]>([]);
@@ -151,7 +152,46 @@ export default function Home() {
               videoConstraints={{ facingMode: 'environment' }}
             />
           ) : (
-            <img src={imgSrc} alt="Capture" className="h-full w-full object-contain" />
+            <>
+              <img ref={previewImageRef} src={imgSrc} alt="Capture" className="h-full w-full object-contain" />
+              {analysisMode === 'detection' && detections.length > 0 && previewImageRef.current && (
+                (() => {
+                  const img = previewImageRef.current!;
+                  const nw = img.naturalWidth || 1;
+                  const nh = img.naturalHeight || 1;
+                  const cw = img.clientWidth || 1;
+                  const ch = img.clientHeight || 1;
+                  const scale = Math.min(cw / nw, ch / nh);
+                  const rw = nw * scale;
+                  const rh = nh * scale;
+                  const offsetX = (cw - rw) / 2;
+                  const offsetY = (ch - rh) / 2;
+
+                  return (
+                    <div className="pointer-events-none absolute inset-0">
+                      {detections.map((det, idx) => {
+                        const [x1, y1, x2, y2] = det.box;
+                        const left = offsetX + x1 * scale;
+                        const top = offsetY + y1 * scale;
+                        const width = Math.max(1, (x2 - x1) * scale);
+                        const height = Math.max(1, (y2 - y1) * scale);
+                        return (
+                          <div
+                            key={`box-${idx}`}
+                            className="absolute border-2 border-teal-400 bg-teal-400/10"
+                            style={{ left, top, width, height }}
+                          >
+                            <div className="absolute -top-6 left-0 rounded bg-teal-500 px-2 py-0.5 text-xs font-semibold text-white">
+                              {det.label} {(det.confidence * 100).toFixed(0)}%
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  );
+                })()
+              )}
+            </>
           )}
 
           {!imgSrc && (
