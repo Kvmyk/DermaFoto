@@ -9,7 +9,7 @@ from dotenv import load_dotenv
 from fastapi import FastAPI, File, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from PIL import Image
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from ultralytics import YOLO
 
 load_dotenv()
@@ -71,6 +71,7 @@ class Detection(BaseModel):
     confidence: float
     box: list[float]
     description: str | None = None
+    top_predictions: list[ClassificationPrediction] = Field(default_factory=list)
 
 
 class ClassificationPrediction(BaseModel):
@@ -149,6 +150,7 @@ async def analyze_image(file: UploadFile = File(...)) -> AnalysisResponse:
 
                 label = "lesion"
                 final_conf = det_conf
+                crop_predictions: list[ClassificationPrediction] = []
                 if cls_model is not None:
                     cls_result = cls_model(crop, verbose=False)[0]
                     probs: Any = getattr(cls_result, "probs", None)
@@ -156,6 +158,13 @@ async def analyze_image(file: UploadFile = File(...)) -> AnalysisResponse:
                         probs_list = probs.data.tolist()
                         indexed = list(enumerate(probs_list))
                         indexed.sort(key=lambda item: item[1], reverse=True)
+                        crop_predictions = [
+                            ClassificationPrediction(
+                                label=str(cls_model.names[int(class_id)]),
+                                confidence=float(confidence),
+                            )
+                            for class_id, confidence in indexed[:3]
+                        ]
 
                         top_class, top1 = indexed[0]
                         top2 = indexed[1][1] if len(indexed) > 1 else 0.0
@@ -171,7 +180,12 @@ async def analyze_image(file: UploadFile = File(...)) -> AnalysisResponse:
                             reasons.append("low_classification_margin")
 
                 detections.append(
-                    Detection(label=label, confidence=final_conf, box=xyxy)
+                    Detection(
+                        label=label,
+                        confidence=final_conf,
+                        box=xyxy,
+                        top_predictions=crop_predictions,
+                    )
                 )
 
             reasons = sorted(set(reasons))
