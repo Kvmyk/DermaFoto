@@ -100,14 +100,16 @@ def parse_args() -> argparse.Namespace:
     )
     parser.add_argument("--workdir", default="/content/dermavision_cls_repair")
     parser.add_argument("--backend-dir", default=str(default_backend))
-    parser.add_argument("--epochs", type=int, default=100)
-    parser.add_argument("--imgsz", type=int, default=224)
-    parser.add_argument("--batch", type=int, default=1024)
+    # Defaults tuned for Colab free T4 (~3-5 min training).
+    # Increase epochs/imgsz/target-train-per-class for higher accuracy at the cost of time.
+    parser.add_argument("--epochs", type=int, default=30)
+    parser.add_argument("--imgsz", type=int, default=128)
+    parser.add_argument("--batch", type=int, default=256)
     parser.add_argument("--device", default="0")
-    parser.add_argument("--workers", type=int, default=12)
-    parser.add_argument("--target-train-per-class", type=int, default=3000)
-    parser.add_argument("--max-val-per-class", type=int, default=500)
-    parser.add_argument("--max-test-per-class", type=int, default=500)
+    parser.add_argument("--workers", type=int, default=2)
+    parser.add_argument("--target-train-per-class", type=int, default=1200)
+    parser.add_argument("--max-val-per-class", type=int, default=200)
+    parser.add_argument("--max-test-per-class", type=int, default=200)
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--model", default="yolov8n-cls.pt")
     parser.add_argument("--skip-download", action="store_true")
@@ -446,7 +448,7 @@ def train_classifier(
         weight_decay=1e-4,
         dropout=0.2,
         workers=workers,
-        patience=15,
+        patience=8,
         seed=seed,
         cache=True,
         verbose=True,
