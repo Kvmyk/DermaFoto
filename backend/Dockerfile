@@ -8,6 +8,9 @@ ENV PIP_NO_CACHE_DIR=1
 ENV PIP_DISABLE_PIP_VERSION_CHECK=1
 
 COPY backend/requirements.txt ./requirements.txt
+# Install CPU-only PyTorch first (saves ~1.5 GB vs CUDA build, less RAM during install)
+RUN pip install --prefix=/install \
+    torch torchvision --index-url https://download.pytorch.org/whl/cpu
 RUN pip install --prefix=/install -r requirements.txt
 
 FROM python:3.11-slim AS runtime
