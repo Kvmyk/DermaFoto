@@ -80,6 +80,7 @@ export default function Home() {
   const [reasons, setReasons] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
   const [analysisRun, setAnalysisRun] = useState(false);
+  const [imgLoaded, setImgLoaded] = useState(false);
 
   const [zoom, setZoom] = useState(1);
   const [zoomMin, setZoomMin] = useState(1);
@@ -95,8 +96,8 @@ export default function Home() {
     setUncertain(false);
     setGlobalUncertain(false);
     setReasons([]);
-
     setAnalysisRun(false);
+    setImgLoaded(false);
   };
 
   const applyZoom = useCallback(async (value: number) => {
@@ -143,8 +144,8 @@ export default function Home() {
       setUncertain(false);
       setGlobalUncertain(false);
       setReasons([]);
-  
       setAnalysisRun(false);
+      setImgLoaded(false);
     }
   }, []);
 
@@ -160,8 +161,8 @@ export default function Home() {
       setUncertain(false);
       setGlobalUncertain(false);
       setReasons([]);
-  
       setAnalysisRun(false);
+      setImgLoaded(false);
     };
     reader.readAsDataURL(file);
   };
@@ -196,11 +197,12 @@ export default function Home() {
 
   const renderBoxes = () => {
     const img = previewImageRef.current;
-    if (!img || analysisMode !== 'detection' || detections.length === 0) return null;
-    const nw = img.naturalWidth || 1;
-    const nh = img.naturalHeight || 1;
-    const cw = img.clientWidth || 1;
-    const ch = img.clientHeight || 1;
+    if (!img || !imgLoaded || analysisMode !== 'detection' || detections.length === 0) return null;
+    const nw = img.naturalWidth;
+    const nh = img.naturalHeight;
+    const cw = img.clientWidth;
+    const ch = img.clientHeight;
+    if (!nw || !nh || !cw || !ch) return null;
     const scale = Math.min(cw / nw, ch / nh);
     const rw = nw * scale;
     const rh = nh * scale;
@@ -402,6 +404,7 @@ export default function Home() {
                 src={imgSrc!}
                 alt="Zdjęcie ze zmianami"
                 className="h-full w-full object-contain"
+                onLoad={() => setImgLoaded(true)}
               />
               {renderBoxes()}
             </div>
