@@ -4,7 +4,6 @@ import io
 import os
 from typing import Any
 
-import google.generativeai as genai
 from dotenv import load_dotenv
 from fastapi import FastAPI, File, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
@@ -59,13 +58,6 @@ else:
         "to backend/best_ham.pt"
     )
 
-GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
-if GEMINI_API_KEY:
-    genai.configure(api_key=GEMINI_API_KEY)
-else:
-    print("GEMINI_API_KEY not found in .env. LLM features are disabled.")
-
-
 class Detection(BaseModel):
     label: str
     confidence: float
@@ -87,10 +79,6 @@ class AnalysisResponse(BaseModel):
     reasons: list[str] = []
     detections: list[Detection]
     top_predictions: list[ClassificationPrediction]
-
-
-class DescriptionRequest(BaseModel):
-    label: str
 
 
 @app.get("/")
@@ -219,20 +207,3 @@ async def analyze_image(file: UploadFile = File(...)) -> AnalysisResponse:
         print(f"Error analyzing image: {exc}")
         raise HTTPException(status_code=500, detail=str(exc)) from exc
 
-
-@app.post("/explain")
-async def explain_condition(request: DescriptionRequest) -> dict[str, str]:
-    if not GEMINI_API_KEY:
-        raise HTTPException(status_code=503, detail="Gemini API key not configured")
-
-    try:
-        model_gemini = genai.GenerativeModel("gemini-2.5-flash-lite")
-        prompt = (
-            f"Jestes asystentem dermatologicznym. Wykryta zmiana to '{request.label}'. "
-            "Napisz krotki, spokojny opis (max 3 zdania), bez stawiania diagnozy, "
-            "z sugestia konsultacji z lekarzem dermatologiem."
-        )
-        response = model_gemini.generate_content(prompt)
-        return {"description": response.text}
-    except Exception as exc:
-        raise HTTPException(status_code=500, detail=f"Gemini error: {exc}") from exc

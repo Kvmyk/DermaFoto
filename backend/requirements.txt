@@ -3,5 +3,4 @@ uvicorn
 python-multipart
 pillow
 ultralytics
-google-generativeai
 python-dotenv

@@ -80,8 +80,6 @@ export default function Home() {
   const [reasons, setReasons] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
   const [analysisRun, setAnalysisRun] = useState(false);
-  const [explanation, setExplanation] = useState<string | null>(null);
-  const [explaining, setExplaining] = useState(false);
 
   const [zoom, setZoom] = useState(1);
   const [zoomMin, setZoomMin] = useState(1);
@@ -97,7 +95,7 @@ export default function Home() {
     setUncertain(false);
     setGlobalUncertain(false);
     setReasons([]);
-    setExplanation(null);
+
     setAnalysisRun(false);
   };
 
@@ -145,7 +143,7 @@ export default function Home() {
       setUncertain(false);
       setGlobalUncertain(false);
       setReasons([]);
-      setExplanation(null);
+  
       setAnalysisRun(false);
     }
   }, []);
@@ -162,29 +160,11 @@ export default function Home() {
       setUncertain(false);
       setGlobalUncertain(false);
       setReasons([]);
-      setExplanation(null);
+  
       setAnalysisRun(false);
     };
     reader.readAsDataURL(file);
   };
-
-  const fetchExplanation = useCallback(async (label: string) => {
-    setExplanation(null);
-    setExplaining(true);
-    try {
-      const response = await fetch(`${apiBaseUrl}/explain`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ label }),
-      });
-      const data = await response.json();
-      setExplanation(data.description);
-    } catch {
-      setExplanation('Nie udało się pobrać opisu.');
-    } finally {
-      setExplaining(false);
-    }
-  }, [apiBaseUrl]);
 
   const analyzeImage = async () => {
     if (!imgSrc) return;
@@ -207,12 +187,6 @@ export default function Home() {
       setDetections(data.detections || []);
       setTopPredictions(data.top_predictions || []);
       setAnalysisRun(true);
-
-      const topLabel =
-        data.mode === 'detection'
-          ? data.detections?.[0]?.label
-          : data.top_predictions?.[0]?.label;
-      if (topLabel) void fetchExplanation(topLabel);
     } catch {
       alert('Błąd połączenia z serwerem. Upewnij się, że backend działa (port 8000).');
     } finally {
@@ -497,24 +471,6 @@ export default function Home() {
                     </span>
                   </div>
                   <ConfidenceBar confidence={allPredictions[0].confidence} urgent={isUrgent} />
-                </div>
-
-                {/* Wyjaśnienie AI */}
-                <div className="rounded-2xl border border-slate-800 bg-slate-900 p-4">
-                  <p className="mb-2.5 text-xs font-semibold uppercase tracking-wide text-cyan-500">
-                    Co to oznacza?
-                  </p>
-                  {explaining ? (
-                    <div className="space-y-2">
-                      <div className="h-3 w-full animate-pulse rounded bg-slate-800" />
-                      <div className="h-3 w-4/5 animate-pulse rounded bg-slate-800" />
-                      <div className="h-3 w-3/5 animate-pulse rounded bg-slate-800" />
-                    </div>
-                  ) : (
-                    <p className="text-sm leading-relaxed text-slate-300">
-                      {explanation ?? 'Brak opisu.'}
-                    </p>
-                  )}
                 </div>
 
                 {/* Pozostałe wyniki */}
