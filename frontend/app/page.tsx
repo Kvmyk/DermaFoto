@@ -47,6 +47,12 @@ const REASON_MAP: Record<string, string> = {
 
 const URGENT_LABELS = new Set(['melanoma', 'basal_cell_carcinoma']);
 
+// Guide-frame geometry — single source of truth for both the overlay and the crop
+const FRAME_CX = 0.50;  // centre X (fraction of container)
+const FRAME_CY = 0.45;  // centre Y
+const FRAME_W  = 0.76;  // width fraction
+const FRAME_H  = 0.58;  // height fraction
+
 function friendlyLabel(label: string): string {
   return LABEL_MAP[label] ?? label.replace(/_/g, ' ');
 }
@@ -68,24 +74,25 @@ function ConfidenceBar({ confidence, urgent }: { confidence: number; urgent?: bo
 
 export default function Home() {
   const apiBaseUrl = process.env.NEXT_PUBLIC_API_BASE_URL ?? 'http://localhost:8000';
-  const webcamRef = useRef<Webcam>(null);
-  const previewImageRef = useRef<HTMLImageElement>(null);
+  const webcamRef          = useRef<Webcam>(null);
+  const webcamContainerRef = useRef<HTMLDivElement>(null);
+  const previewImageRef    = useRef<HTMLImageElement>(null);
 
-  const [imgSrc, setImgSrc] = useState<string | null>(null);
-  const [detections, setDetections] = useState<Detection[]>([]);
+  const [imgSrc, setImgSrc]               = useState<string | null>(null);
+  const [detections, setDetections]       = useState<Detection[]>([]);
   const [topPredictions, setTopPredictions] = useState<ClassificationPrediction[]>([]);
-  const [analysisMode, setAnalysisMode] = useState<'classification' | 'detection' | null>(null);
-  const [uncertain, setUncertain] = useState(false);
+  const [analysisMode, setAnalysisMode]   = useState<'classification' | 'detection' | null>(null);
+  const [uncertain, setUncertain]         = useState(false);
   const [globalUncertain, setGlobalUncertain] = useState(false);
-  const [reasons, setReasons] = useState<string[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [analysisRun, setAnalysisRun] = useState(false);
-  const [imgLoaded, setImgLoaded] = useState(false);
+  const [reasons, setReasons]             = useState<string[]>([]);
+  const [loading, setLoading]             = useState(false);
+  const [analysisRun, setAnalysisRun]     = useState(false);
+  const [imgLoaded, setImgLoaded]         = useState(false);
 
-  const [zoom, setZoom] = useState(1);
-  const [zoomMin, setZoomMin] = useState(1);
-  const [zoomMax, setZoomMax] = useState(1);
-  const [zoomStep, setZoomStep] = useState(0.1);
+  const [zoom, setZoom]           = useState(1);
+  const [zoomMin, setZoomMin]     = useState(1);
+  const [zoomMax, setZoomMax]     = useState(1);
+  const [zoomStep, setZoomStep]   = useState(0.1);
   const [zoomSupported, setZoomSupported] = useState(false);
 
   const resetAll = () => {
@@ -102,7 +109,7 @@ export default function Home() {
 
   const applyZoom = useCallback(async (value: number) => {
     const stream = (webcamRef.current as unknown as { stream?: MediaStream })?.stream;
-    const track = stream?.getVideoTracks?.()[0];
+    const track  = stream?.getVideoTracks?.()[0];
     if (!track) return;
     try {
       await track.applyConstraints({ advanced: [{ zoom: value } as MediaTrackConstraintSet] });
@@ -113,18 +120,18 @@ export default function Home() {
     const timer = setInterval(() => {
       if (imgSrc) return;
       const stream = (webcamRef.current as unknown as { stream?: MediaStream })?.stream;
-      const track = stream?.getVideoTracks?.()[0];
+      const track  = stream?.getVideoTracks?.()[0];
       if (!track) return;
       const caps = track.getCapabilities?.() as MediaTrackCapabilities & {
         zoom?: { min?: number; max?: number; step?: number };
       };
-      const zoomCaps = caps?.zoom;
-      if (zoomCaps && typeof zoomCaps.min === 'number' && typeof zoomCaps.max === 'number') {
+      const zc = caps?.zoom;
+      if (zc && typeof zc.min === 'number' && typeof zc.max === 'number') {
         setZoomSupported(true);
-        setZoomMin(zoomCaps.min);
-        setZoomMax(zoomCaps.max);
-        setZoomStep(typeof zoomCaps.step === 'number' && zoomCaps.step > 0 ? zoomCaps.step : 0.1);
-        setZoom((prev) => Math.max(zoomCaps.min as number, Math.min(prev, zoomCaps.max as number)));
+        setZoomMin(zc.min);
+        setZoomMax(zc.max);
+        setZoomStep(typeof zc.step === 'number' && zc.step > 0 ? zc.step : 0.1);
+        setZoom((p) => Math.max(zc.min as number, Math.min(p, zc.max as number)));
       }
     }, 800);
     return () => clearInterval(timer);
@@ -134,19 +141,66 @@ export default function Home() {
     if (!imgSrc && zoomSupported) void applyZoom(zoom);
   }, [zoom, zoomSupported, imgSrc, applyZoom]);
 
+  // Capture and crop to the guide frame
   const capture = useCallback(() => {
-    const imageSrc = webcamRef.current?.getScreenshot();
-    if (imageSrc) {
-      setImgSrc(imageSrc);
-      setDetections([]);
-      setTopPredictions([]);
-      setAnalysisMode(null);
-      setUncertain(false);
-      setGlobalUncertain(false);
-      setReasons([]);
-      setAnalysisRun(false);
-      setImgLoaded(false);
-    }
+    const rawSrc = webcamRef.current?.getScreenshot();
+    if (!rawSrc) return;
+
+    const containerEl = webcamContainerRef.current;
+    const img = new Image();
+
+    img.onload = () => {
+      const resetCapture = (src: string) => {
+        setImgSrc(src);
+        setDetections([]);
+        setTopPredictions([]);
+        setAnalysisMode(null);
+        setUncertain(false);
+        setGlobalUncertain(false);
+        setReasons([]);
+        setAnalysisRun(false);
+        setImgLoaded(false);
+      };
+
+      if (!containerEl) { resetCapture(rawSrc); return; }
+
+      const cW = containerEl.clientWidth;
+      const cH = containerEl.clientHeight;
+      const iW = img.naturalWidth;
+      const iH = img.naturalHeight;
+
+      // Reproduce object-cover scaling to find which pixels are visible
+      const cAspect = cW / cH;
+      const iAspect = iW / iH;
+      let scale: number, offX = 0, offY = 0;
+      if (iAspect > cAspect) {
+        scale = cH / iH;
+        offX  = (iW * scale - cW) / (2 * scale);
+      } else {
+        scale = cW / iW;
+        offY  = (iH * scale - cH) / (2 * scale);
+      }
+
+      // Guide-frame in container pixels → image pixels
+      const fLeft  = (FRAME_CX - FRAME_W / 2) * cW;
+      const fTop   = (FRAME_CY - FRAME_H / 2) * cH;
+      const fWidth = FRAME_W * cW;
+      const fHeight= FRAME_H * cH;
+
+      const cropX = Math.max(0, Math.round(offX + fLeft   / scale));
+      const cropY = Math.max(0, Math.round(offY + fTop    / scale));
+      const cropW = Math.min(Math.round(fWidth  / scale), iW - cropX);
+      const cropH = Math.min(Math.round(fHeight / scale), iH - cropY);
+
+      const canvas = document.createElement('canvas');
+      canvas.width  = cropW;
+      canvas.height = cropH;
+      canvas.getContext('2d')?.drawImage(img, cropX, cropY, cropW, cropH, 0, 0, cropW, cropH);
+
+      resetCapture(canvas.toDataURL('image/jpeg', 0.92));
+    };
+
+    img.src = rawSrc;
   }, []);
 
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -172,7 +226,7 @@ export default function Home() {
     setLoading(true);
     setAnalysisRun(false);
     try {
-      const res = await fetch(imgSrc);
+      const res  = await fetch(imgSrc);
       const blob = await res.blob();
       const formData = new FormData();
       formData.append('file', new File([blob], 'capture.jpg', { type: 'image/jpeg' }));
@@ -198,23 +252,19 @@ export default function Home() {
   const renderBoxes = () => {
     const img = previewImageRef.current;
     if (!img || !imgLoaded || analysisMode !== 'detection' || detections.length === 0) return null;
-    const nw = img.naturalWidth;
-    const nh = img.naturalHeight;
-    const cw = img.clientWidth;
-    const ch = img.clientHeight;
+    const nw = img.naturalWidth, nh = img.naturalHeight;
+    const cw = img.clientWidth,  ch = img.clientHeight;
     if (!nw || !nh || !cw || !ch) return null;
     const scale = Math.min(cw / nw, ch / nh);
-    const rw = nw * scale;
-    const rh = nh * scale;
-    const offsetX = (cw - rw) / 2;
-    const offsetY = (ch - rh) / 2;
+    const rw = nw * scale, rh = nh * scale;
+    const offsetX = (cw - rw) / 2, offsetY = (ch - rh) / 2;
     return (
       <div className="pointer-events-none absolute inset-0">
         {detections.map((det, idx) => {
           const [x1, y1, x2, y2] = det.box;
-          const left = offsetX + x1 * scale;
-          const top = offsetY + y1 * scale;
-          const width = Math.max(2, (x2 - x1) * scale);
+          const left   = offsetX + x1 * scale;
+          const top    = offsetY + y1 * scale;
+          const width  = Math.max(2, (x2 - x1) * scale);
           const height = Math.max(2, (y2 - y1) * scale);
           const urgent = URGENT_LABELS.has(det.label);
           return (
@@ -233,37 +283,59 @@ export default function Home() {
     );
   };
 
-  const phase: 'capture' | 'preview' | 'results' = !imgSrc ? 'capture' : !analysisRun ? 'preview' : 'results';
+  const phase: 'capture' | 'preview' | 'results' =
+    !imgSrc ? 'capture' : !analysisRun ? 'preview' : 'results';
+  const phaseIndex = { capture: 0, preview: 1, results: 2 }[phase];
 
   const allPredictions: ClassificationPrediction[] =
     analysisMode === 'detection'
       ? detections.map((d) => ({ label: d.label, confidence: d.confidence }))
       : topPredictions;
 
-  const topLabel = allPredictions[0]?.label ?? null;
-  const isUrgent = topLabel ? URGENT_LABELS.has(topLabel) : false;
+  const topLabel  = allPredictions[0]?.label ?? null;
+  const isUrgent  = topLabel ? URGENT_LABELS.has(topLabel) : false;
   const hasResults = analysisRun && !globalUncertain && allPredictions.length > 0;
 
-  return (
-    <main className="min-h-screen bg-slate-950 text-slate-100">
+  // CSS values derived from FRAME_* constants — keep in sync
+  const frameCss = {
+    left:   `${(FRAME_CX - FRAME_W / 2) * 100}%`,
+    top:    `${(FRAME_CY - FRAME_H / 2) * 100}%`,
+    width:  `${FRAME_W * 100}%`,
+    height: `${FRAME_H * 100}%`,
+  };
 
-      {/* Header */}
+  return (
+    <main className={`min-h-screen bg-slate-950 text-slate-100${phase === 'results' ? ' pb-28' : ''}`}>
+
+      {/* ── Header ── */}
       <header className="sticky top-0 z-10 border-b border-slate-800/80 bg-slate-950/90 backdrop-blur-sm">
         <div className="mx-auto flex max-w-lg items-center gap-3 px-4 py-3">
           <Stethoscope className="h-5 w-5 shrink-0 text-cyan-400" />
-          <div>
+          <div className="flex-1">
             <h1 className="text-sm font-bold leading-tight text-slate-100">DermaVision</h1>
             <p className="text-[11px] leading-tight text-slate-500">Wstępna analiza zmian skórnych · AI</p>
+          </div>
+          {/* Step dots */}
+          <div className="flex items-center gap-1.5" aria-label={`Krok ${phaseIndex + 1} z 3`}>
+            {[0, 1, 2].map((i) => (
+              <div
+                key={i}
+                className={`rounded-full transition-all duration-300 ${
+                  i === phaseIndex ? 'h-2 w-5 bg-cyan-400' :
+                  i  < phaseIndex  ? 'h-2 w-2 bg-cyan-700' :
+                                     'h-2 w-2 bg-slate-700'
+                }`}
+              />
+            ))}
           </div>
         </div>
       </header>
 
-      <div className="mx-auto max-w-lg space-y-4 px-4 py-5 pb-10">
+      <div className="mx-auto max-w-lg space-y-4 px-4 py-5">
 
-        {/* ── FAZA 1: Aparat ── */}
+        {/* ══ FAZA 1 — Aparat ══ */}
         {phase === 'capture' && (
           <>
-            {/* Wskazówki */}
             <div className="rounded-2xl border border-slate-800 bg-slate-900 p-4">
               <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-slate-500">
                 Jak wykonać dobre zdjęcie?
@@ -271,7 +343,7 @@ export default function Home() {
               <div className="space-y-2.5">
                 {[
                   'Zbliż aparat na 10–15 cm od skóry',
-                  'Ustaw zmianę w centrum kadru',
+                  'Ustaw zmianę w centrum ramki kadru',
                   'Zadbaj o dobre, równomierne oświetlenie',
                   'Trzymaj aparat nieruchomo przed naciśnięciem',
                 ].map((tip, i) => (
@@ -285,8 +357,11 @@ export default function Home() {
               </div>
             </div>
 
-            {/* Podgląd kamery */}
-            <div className="relative aspect-[3/4] sm:aspect-[4/3] overflow-hidden rounded-2xl bg-black">
+            {/* Kamera */}
+            <div
+              ref={webcamContainerRef}
+              className="relative aspect-[3/4] overflow-hidden rounded-2xl bg-black sm:aspect-[4/3]"
+            >
               <Webcam
                 audio={false}
                 ref={webcamRef}
@@ -295,71 +370,77 @@ export default function Home() {
                 videoConstraints={{ facingMode: 'environment' }}
               />
 
-              {/* Nakładka z ramką */}
+              {/* Nakładka */}
               <div className="pointer-events-none absolute inset-0">
                 <div className="absolute inset-x-0 top-0 h-16 bg-gradient-to-b from-black/60 to-transparent" />
-                <div className="absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-black/70 to-transparent" />
-                {/* Ramka prowadnicza */}
-                <div className="absolute left-1/2 top-[45%] h-[58%] w-[76%] -translate-x-1/2 -translate-y-1/2 rounded-2xl border-2 border-white/30" />
+                <div className="absolute inset-x-0 bottom-0 h-36 bg-gradient-to-t from-black/75 to-transparent" />
+
+                {/* Ramka kadru — zsynchronizowana z FRAME_* */}
+                <div
+                  className="absolute rounded-2xl border-2 border-white/40"
+                  style={frameCss}
+                />
                 {/* Narożniki */}
-                <div className="absolute left-[10%] top-[15%] h-5 w-5 rounded-tl border-l-2 border-t-2 border-white/70" />
-                <div className="absolute right-[10%] top-[15%] h-5 w-5 rounded-tr border-r-2 border-t-2 border-white/70" />
-                <div className="absolute bottom-[28%] left-[10%] h-5 w-5 rounded-bl border-b-2 border-l-2 border-white/70" />
-                <div className="absolute bottom-[28%] right-[10%] h-5 w-5 rounded-br border-b-2 border-r-2 border-white/70" />
-                <p className="absolute bottom-[22%] left-1/2 -translate-x-1/2 whitespace-nowrap text-xs text-white/50">
-                  Umieść zmianę w ramce
+                <div className="absolute left-[12%] top-[16%] h-5 w-5 rounded-tl border-l-2 border-t-2 border-white/80" />
+                <div className="absolute right-[12%] top-[16%] h-5 w-5 rounded-tr border-r-2 border-t-2 border-white/80" />
+                <div className="absolute bottom-[26%] left-[12%] h-5 w-5 rounded-bl border-b-2 border-l-2 border-white/80" />
+                <div className="absolute bottom-[26%] right-[12%] h-5 w-5 rounded-br border-b-2 border-r-2 border-white/80" />
+
+                {/* Podpis — informuje o przycinaniu */}
+                <p className="absolute bottom-[24%] left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-black/40 px-3 py-0.5 text-[11px] font-medium text-white/70">
+                  Zmiana zostanie przycięta do tej ramki
                 </p>
               </div>
 
-              {/* Zoom — tylko jeśli obsługiwany */}
+              {/* Zoom */}
               {zoomSupported && (
                 <div className="absolute left-3 top-1/2 flex -translate-y-1/2 flex-col gap-2">
                   <button
                     onClick={() => setZoom((z) => Math.min(+(z + zoomStep).toFixed(2), zoomMax))}
-                    className="rounded-full bg-black/50 p-2.5 text-white backdrop-blur-sm active:scale-90 transition-transform"
+                    className="flex h-11 w-11 items-center justify-center rounded-full bg-black/50 text-white backdrop-blur-sm transition-transform active:scale-90"
                     aria-label="Przybliż"
                   >
-                    <ZoomIn size={18} />
+                    <ZoomIn size={20} />
                   </button>
                   <button
                     onClick={() => setZoom((z) => Math.max(+(z - zoomStep).toFixed(2), zoomMin))}
-                    className="rounded-full bg-black/50 p-2.5 text-white backdrop-blur-sm active:scale-90 transition-transform"
+                    className="flex h-11 w-11 items-center justify-center rounded-full bg-black/50 text-white backdrop-blur-sm transition-transform active:scale-90"
                     aria-label="Oddal"
                   >
-                    <ZoomOut size={18} />
+                    <ZoomOut size={20} />
                   </button>
                 </div>
               )}
 
-              {/* Przycisk migawki */}
+              {/* Migawka — duży cel wg prawa Fittsa */}
               <button
                 onClick={capture}
-                className="absolute bottom-5 left-1/2 flex h-16 w-16 -translate-x-1/2 items-center justify-center rounded-full bg-white shadow-xl ring-4 ring-white/20 active:scale-95 transition-transform"
+                className="absolute bottom-5 left-1/2 flex h-16 w-16 -translate-x-1/2 items-center justify-center rounded-full bg-white shadow-xl ring-4 ring-white/25 transition-transform active:scale-95"
                 aria-label="Zrób zdjęcie"
               >
                 <Camera size={28} className="text-slate-800" />
               </button>
             </div>
 
-            {/* Alternatywa: upload z galerii */}
-            <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-slate-800 bg-slate-900/50 py-3 text-sm text-slate-500 transition-colors hover:border-slate-600 hover:text-slate-300">
-              <Upload size={15} />
+            {/* Alternatywa: galeria */}
+            <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-slate-700 bg-slate-900/50 py-4 text-sm font-medium text-slate-400 transition-colors hover:border-slate-500 hover:text-slate-200 active:scale-[0.98]">
+              <Upload size={16} />
               Wgraj zdjęcie z galerii
               <input type="file" accept="image/*" className="hidden" onChange={handleFileUpload} />
             </label>
           </>
         )}
 
-        {/* ── FAZA 2: Podgląd + analiza ── */}
+        {/* ══ FAZA 2 — Podgląd ══ */}
         {phase === 'preview' && (
           <>
-            <div className="relative aspect-[3/4] sm:aspect-[4/3] overflow-hidden rounded-2xl bg-black">
+            <div className="relative aspect-[3/4] overflow-hidden rounded-2xl bg-black sm:aspect-[4/3]">
               <img src={imgSrc!} alt="Zdjęcie zmiany" className="h-full w-full object-contain" />
 
               {loading && (
                 <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-black/65 backdrop-blur-sm">
                   <Loader2 className="animate-spin text-cyan-400" size={44} />
-                  <p className="text-sm font-medium text-white/80">Analizuję zmianę skórną...</p>
+                  <p className="text-sm font-medium text-white/80">Analizuję zmianę skórną…</p>
                   <p className="text-xs text-white/40">Może to potrwać kilka sekund</p>
                 </div>
               )}
@@ -367,8 +448,8 @@ export default function Home() {
               {!loading && (
                 <button
                   onClick={resetAll}
-                  className="absolute right-3 top-3 rounded-full bg-black/60 p-2 text-white backdrop-blur-sm"
-                  aria-label="Odrzuć zdjęcie"
+                  className="absolute right-3 top-3 flex h-11 w-11 items-center justify-center rounded-full bg-black/60 text-white backdrop-blur-sm transition-colors hover:bg-black/80"
+                  aria-label="Odrzuć zdjęcie i wróć do aparatu"
                 >
                   <X size={20} />
                 </button>
@@ -377,28 +458,30 @@ export default function Home() {
 
             {!loading && (
               <div className="space-y-3">
+                {/* Akcja główna */}
                 <button
                   onClick={analyzeImage}
                   className="flex w-full items-center justify-center gap-2 rounded-xl bg-cyan-500 py-4 text-base font-bold text-slate-950 shadow-lg transition-all hover:bg-cyan-400 active:scale-[0.98]"
                 >
                   Analizuj zmianę skórną
                 </button>
+                {/* Akcja drugorzędna — wyraźna, ale nieprzytłaczająca */}
                 <button
                   onClick={resetAll}
-                  className="flex w-full items-center justify-center gap-2 rounded-xl border border-slate-800 py-3 text-sm text-slate-500 transition-colors hover:border-slate-600 hover:text-slate-300"
+                  className="flex w-full items-center justify-center gap-2 rounded-xl border border-slate-700 bg-slate-900 py-4 text-sm font-medium text-slate-300 transition-colors hover:border-slate-500 hover:text-white active:scale-[0.98]"
                 >
-                  <RotateCcw size={14} /> Zrób nowe zdjęcie
+                  <RotateCcw size={15} />
+                  Zrób inne zdjęcie
                 </button>
               </div>
             )}
           </>
         )}
 
-        {/* ── FAZA 3: Wyniki ── */}
+        {/* ══ FAZA 3 — Wyniki ══ */}
         {phase === 'results' && (
           <>
-            {/* Zdjęcie z bounding boxami */}
-            <div className="relative aspect-[3/4] sm:aspect-[4/3] overflow-hidden rounded-2xl bg-black">
+            <div className="relative aspect-[3/4] overflow-hidden rounded-2xl bg-black sm:aspect-[4/3]">
               <img
                 ref={previewImageRef}
                 src={imgSrc!}
@@ -409,7 +492,6 @@ export default function Home() {
               {renderBoxes()}
             </div>
 
-            {/* Nie wykryto zmiany */}
             {globalUncertain && (
               <div className="rounded-2xl border border-amber-500/30 bg-amber-950/20 p-5 text-center">
                 <AlertTriangle className="mx-auto mb-3 text-amber-400" size={36} />
@@ -420,7 +502,6 @@ export default function Home() {
               </div>
             )}
 
-            {/* Baner pilności */}
             {hasResults && isUrgent && (
               <div className="rounded-2xl border-2 border-rose-500/50 bg-rose-950/25 p-4">
                 <div className="mb-1.5 flex items-center gap-2.5">
@@ -433,7 +514,6 @@ export default function Home() {
               </div>
             )}
 
-            {/* Niska pewność (bez pilności) */}
             {hasResults && uncertain && !isUrgent && (
               <div className="rounded-2xl border border-amber-500/30 bg-amber-950/15 p-4">
                 <div className="mb-1 flex items-center gap-2">
@@ -446,24 +526,22 @@ export default function Home() {
               </div>
             )}
 
-            {/* Wyniki */}
             {hasResults && (
               <div className="space-y-3">
                 <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">
                   Wynik analizy
                 </p>
 
-                {/* Główny wynik */}
                 <div className={`rounded-2xl border p-5 ${
                   isUrgent
                     ? 'border-rose-500/40 bg-rose-950/15'
                     : 'border-emerald-600/30 bg-emerald-950/10'
                 }`}>
                   <div className="mb-3 flex items-center justify-between gap-3">
-                    <div className="flex items-center gap-2.5 min-w-0">
+                    <div className="flex min-w-0 items-center gap-2.5">
                       {isUrgent
                         ? <AlertTriangle size={18} className="shrink-0 text-rose-400" />
-                        : <CheckCircle size={18} className="shrink-0 text-emerald-400" />
+                        : <CheckCircle   size={18} className="shrink-0 text-emerald-400" />
                       }
                       <span className="truncate text-lg font-bold text-slate-100">
                         {friendlyLabel(allPredictions[0].label)}
@@ -476,7 +554,6 @@ export default function Home() {
                   <ConfidenceBar confidence={allPredictions[0].confidence} urgent={isUrgent} />
                 </div>
 
-                {/* Pozostałe wyniki */}
                 {allPredictions.length > 1 && (
                   <div className="rounded-2xl border border-slate-800 bg-slate-900/60 p-4">
                     <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-slate-500">
@@ -500,7 +577,6 @@ export default function Home() {
               </div>
             )}
 
-            {/* Disclaimer */}
             <div className="rounded-2xl border border-slate-800/60 bg-slate-900/40 p-4">
               <p className="text-xs leading-relaxed text-slate-500">
                 <span className="font-semibold text-slate-400">Ważne:</span>{' '}
@@ -508,18 +584,26 @@ export default function Home() {
                 lekarskiej. W razie jakichkolwiek wątpliwości skonsultuj się z dermatologiem.
               </p>
             </div>
-
-            {/* Nowe zdjęcie */}
-            <button
-              onClick={resetAll}
-              className="flex w-full items-center justify-center gap-2 rounded-xl border border-slate-800 py-3 text-sm text-slate-500 transition-colors hover:border-slate-600 hover:text-slate-300"
-            >
-              <RotateCcw size={14} /> Analizuj nową zmianę
-            </button>
           </>
         )}
 
       </div>
+
+      {/* ── Pasek akcji na dole — widoczny w fazie wyników bez przewijania ── */}
+      {phase === 'results' && (
+        <div className="fixed inset-x-0 bottom-0 z-20 bg-gradient-to-t from-slate-950 via-slate-950/95 to-transparent">
+          <div className="mx-auto max-w-lg px-4 pb-6 pt-4">
+            <button
+              onClick={resetAll}
+              className="flex w-full items-center justify-center gap-2 rounded-xl border border-slate-700 bg-slate-900 py-4 text-sm font-semibold text-slate-200 shadow-lg transition-colors hover:bg-slate-800 hover:text-white active:scale-[0.98]"
+            >
+              <RotateCcw size={16} />
+              Analizuj nową zmianę
+            </button>
+          </div>
+        </div>
+      )}
+
     </main>
   );
 }
