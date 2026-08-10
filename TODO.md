@@ -78,6 +78,19 @@ To ma bezpośrednie znaczenie przy tak małych zbiorach jak SCIN-subset (56 zdj�
 2. Dla nowego Stage C (łuszczyca/AZS, mało danych): najpierw MedSigLIP/Derm Foundation embeddings + lekki klasyfikator, a dopiero jeśli wyniki będą niezadowalające, przejście na fine-tuning EfficientNet z mocną augmentacją. Oba podejścia implementuję za flagą (`--backbone efficientnet|medsiglip`) w nowym skrypcie Colab i porównuję empirycznie na tym samym splicie. To tani eksperyment, bo zmienia się tylko "featuryzator", nie cały pipeline.
 3. W obu przypadkach rezygnuję z ograniczenia, że musi to być model Ultralytics-cls. Stage B/C stają się zwykłymi modelami PyTorch (`timm` dla EfficientNet, `transformers`/HF dla MedSigLIP), eksportowanymi do ONNX/TorchScript i ładowanymi w FastAPI bez `ultralytics.YOLO(...)`. Stage A (detekcja) zostaje przy YOLOv8, bo to nadal dobry, standardowy wybór do samej detekcji.
 
+### Ograniczenie produkcyjne: RAM na VPS
+
+Serwer produkcyjny działa na VPS z 2.25 GB RAM. Obecny pipeline (YOLOv8n + YOLOv8-cls) się w tym mieści bez problemu, to małe modele. EfficientNet-B0/B3 dla Stage B też się zmieści, porównywalny rozmiar do dzisiejszego backbone'u.
+
+Problem to Stage C z MedSigLIP: 400M parametrów, to ~1.6 GB samych wag w fp32 (~800 MB w fp16), do tego aktywacje, proces FastAPI i system. Trzymając to obok już wczytanych Stage A/B w pamięci, na 2.25 GB się nie zmieści, zwłaszcza przy więcej niż jednym równoległym requeście. Derm Foundation jest lżejszy, ale też wyraźnie cięższy niż to, co jest teraz.
+
+Zanim wdrożę Stage C na tym VPS, wybieram jedno z:
+1. Kwantyzacja int8 modelu Stage C (ONNX Runtime / `torch.quantization`), realnie schodzi z ~1.6 GB do ~400 MB wag.
+2. Lazy loading, Stage C wczytywany do pamięci tylko na czas obsługi requestu i zwalniany, kosztem wyższej latencji pierwszego zapytania po "cold" stanie.
+3. Stage C jako osobny serwis poza tym VPS (np. Cloud Run / HF Inference Endpoint), VPS zostaje tylko przy Stage A/B jak dziś.
+4. Do wersji produkcyjnej Stage C brać EfficientNet zamiast MedSigLIP, nawet jeśli MedSigLIP wygra eksperyment jakościowo na Colabie, empiryczne porównanie z `--backbone` zostaje, ale decyzję o wdrożeniu podejmuję też pod kątem tego, co się zmieści w 2.25 GB.
+5. Upgrade VPS do min. 4 GB, najprostsze rozwiązanie, jeśli budżet na to pozwoli.
+
 ---
 
 ## 4. Niezbalansowanie klas, kalibracja, sprawiedliwość (fairness)
