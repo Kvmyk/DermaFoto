@@ -1,6 +1,6 @@
 # DermaVision
 
-Aplikacja wspomagająca analizę zmian skórnych przy użyciu AI (YOLOv8) oraz generująca opisy medyczne (Gemini AI).
+Aplikacja wspomagająca analizę zmian skórnych przy użyciu AI (YOLOv8).
 
 ## Jak zacząć
 
@@ -9,29 +9,21 @@ Projekt składa się z dwóch części: Backendu (Python/FastAPI) oraz Frontendu
 ### Krok 1: Konfiguracja
 
 1.  **Pobierz kod:** Sklonuj to repozytorium.
-2.  **Klucz API Gemini:**
-    *   Zarejestruj się na [Google AI Studio](https://aistudio.google.com/) i pobierz darmowy klucz API.
-    *   Wklej go do pliku `backend/.env` (zastąp `twoj_klucz_api_tutaj`).
-
----
-
-### Krok 2: Trening Modelu (Tylko na PC z GPU - RTX 4060)
-
-Ten krok wykonujesz raz, aby nauczyć AI rozpoznawać zmiany skórne.
-
-1.  Zainstaluj zależności backendu:
+2.  Zainstaluj zależności backendu:
     ```bash
     cd backend
     pip install -r requirements.txt
     ```
-2.  Przygotuj dane:
-    *   Pobierz dataset (np. "Skin Lesion" z Roboflow) w formacie YOLOv8.
-    *   Utwórz plik `backend/data.yaml` wskazujący na pobrane zdjęcia.
-3.  Uruchom trening:
-    ```bash
-    python train_model.py
-    ```
-4.  Po zakończeniu, skopiuj plik `runs/detect/yolov8n_skin/weights/best.pt` do głównego katalogu `backend/` i zmień mu nazwę na `best.pt`.
+
+---
+
+### Krok 2: Trening Modelu (Google Colab)
+
+Trening modelu wykonywany jest na Google Colab, nie lokalnie. Skrypty treningowe znajdują się w `backend/colab/`.
+
+1.  Przygotuj dane: pobierz i przygotuj dataset zmian skórnych w formacie YOLOv8.
+2.  Uruchom odpowiedni skrypt treningowy (np. `train_ham10000_colab.py`) w środowisku Google Colab.
+3.  Po zakończeniu treningu pobierz wytrenowany plik wag i skopiuj go do `backend/` jako `best.pt`.
 
 ---
 
@@ -62,5 +54,5 @@ To jest tryb, w którym korzystasz z aplikacji.
 2. Zezwól na dostęp do kamery.
 3. Zrób zdjęcie zmiany skórnej lub wgraj z dysku.
 4. Kliknij "Analizuj obraz".
-5. Kliknij na wykryty obszar, aby zobaczyć opis wygenerowany przez AI.
+5. Kliknij na wykryty obszar, aby zobaczyć szczegóły wykrycia.
 
