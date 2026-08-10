@@ -1,33 +1,152 @@
-# DermaVision - TODO
+# DermaVision: Roadmap rozwoju (rozszerzenie klas + nowy model)
 
-## 🔴 Wysokie priorytety
+> Plan oparty na researchu (datasety, architektury, publikacje) zebranym w sierpniu 2026. Zastępuje poprzednią, nieaktualną listę TODO.
 
-### 1. Rozszerzenie klasyfikacji zmian skórnych
-- [x] Zmienić model z jednej klasy `skin-lesions` na wiele klas
-- [x] Przygotować nowy dataset z etykietami dla każdej klasy (5 klas: Acne, Chicken Skin, Eczema, Healthy Skin, Psoriasis)
-- [ ] Wytrenować model na nowym zbiorze danych (użytkownik musi uruchomić `python train_model.py`)
-- [x] Zaktualizować konfigurację treningu (100 epok, 640px rozdzielczość)
+## 0. Streszczenie decyzji
 
-### 2. Naprawić pozycjonowanie znaczników detekcji na zdjęciu
-- [x] Zmienić stały rozmiar i pozycję na dynamiczną bazując na koordynatach `box`
-- [x] Przeliczyć współrzędniki względem rozmiaru obrazu wyświetlanego na stronie
-- [x] Dodać skalowanie bounding boxów dla różnych rozdzielczości ekranu
-- [x] Dodać ResizeObserver dla automatycznego przeliczania przy zmianach layoutu
-- [x] Naprawić obsługę letterboxingu (czarne paski przy object-fit: contain)
+1. **Nie używam popularnego datasetu "Dermnet" z Kaggle.** Zdjęcia pochodzą z dermnetnz.org, którego regulamin **wprost zakazuje** używania ich do trenowania/testowania modeli AI bez płatnej licencji ([dermnetnz.org/image-licence](https://dermnetnz.org/image-licence)). To najwygodniejszy dataset, bo ma gotowe klasy "Psoriasis" i "Atopic Dermatitis", ale prawnie ryzykowny, więc go pomijam.
+2. **Główne źródło nowych klas to dataset SCIN** (Google + Stanford Medicine, 2024). Zbierany za zgodą użytkowników, opisywany przez dermatologów, z metadanymi tonu skóry (Fitzpatrick + Monk Scale). Otwarty, dobrze udokumentowany. Zawiera łuszczycę i egzemę/AZS, ale w małych ilościach (patrz sekcja 1).
+3. **Zachowuję obecny pipeline detekcja → klasyfikacja dla zmian barwnikowych** (znamiona, czerniak, BCC itd.), bo to się sprawdza i literatura to potwierdza. **Dla łuszczycy/AZS dodaję osobną, równoległą ścieżkę klasyfikacji całego zdjęcia** (bez detekcji boxa), bo to choroby rozlane, a nie pojedyncze, ramkowalne zmiany. Uzasadnienie w sekcji 3.
+4. **Model: EfficientNet dla zmian barwnikowych** (dużo danych), **ale dla nowych klas testuję najpierw model fundamentalny Google** (MedSigLIP / Derm Foundation). Jest trenowany pod dermatologię, dostępny za darmo, i przy małych zbiorach historycznie bije klasyczny transfer learning o kilkanaście punktów procentowych. Szczegóły i porównanie w sekcji 3.
 
 ---
 
-## 🟢 Niskie priorytety
+## 1. Datasety
 
-### 5. Funkcjonalności dodatkowe
-- [ ] Eksport wyników do PDF
-- [ ] Integracja z kalendarzem lekarza
-- [ ] Tryb offline (cache modelu)
+### Obecny stan projektu
+- Stage A (detekcja): ISIC 2018 Task 1 (segmentacja) + PH2, skrypt `backend/colab/train_stage_a_detect_colab.py`
+- Stage B (klasyfikacja): HAM10000 (+ ISIC 2019 w wersji "balanced"), 7 klas: `melanocytic_nevus`, `melanoma`, `basal_cell_carcinoma`, `actinic_keratoses`, `benign_keratosis_like`, `dermatofibroma`, `vascular_lesion`
+
+### Kandydaci na nowe dane: ocena licencji
+
+| Dataset | Zawiera łuszczycę/AZS? | Licencja / ryzyko | Decyzja |
+|---|---|---|---|
+| **SCIN** (Google/Stanford, 2024) | Tak: psoriasis (~56 zdjęć), eczema (~485 zdjęć), w ramach szerszej kategorii "alergiczne/zapalne/infekcyjne" (89% zbioru) | "SCIN Data Use License" (dostępna w repo), dane zbierane za świadomą zgodą uczestników | **Główne źródło nowych klas.** Mało zdjęć na klasę, więc potrzebna augmentacja / few-shot / embeddingi z modelu fundamentalnego (sekcja 3). Repo: [github.com/google-research-datasets/scin](https://github.com/google-research-datasets/scin) |
+| **DermNet (Kaggle, 23 klasy, ~19 500 zdjęć)** | Tak, wprost jako osobne klasy | **Źródłowy regulamin dermnetnz.org zakazuje użycia do AI/ML bez płatnej licencji** | **Pomijam** zdjęcia. Sama lista nazw kategorii (nie chroniona prawem autorskim) może posłużyć jako inspiracja do taksonomii klas. |
+| **SD-198 / SD-260** | Częściowo (różne typy egzemy, nie wprost "atopic dermatitis") | Pochodzi z serwisu DermQuest (już nieistniejącego), "open access" w literaturze, ale bez jasnego tekstu licencji dla reużycia komercyjnego | Traktuję **ostrożnie**, jako dodatkowy zbiór testowy/benchmarkowy z ujawnionym pochodzeniem, nie jako główne źródło treningowe. |
+| **PAD-UFES-20** (2020, Brazylia) | Nie, 6 klas zmian barwnikowych/nowotworowych (BCC, SCC, AK, SEK, MEL, NEV) | **CC-BY 4.0**, jasna, permisywna licencja | **Dodaję do obecnych 7 klas** (więcej różnorodności, dane demograficzne, typ skóry Fitzpatrick). Dostępny też przez ISIC Archive: [api.isic-archive.com/collections/406](https://api.isic-archive.com/collections/406/) |
+| **ISIC Archive** (ciągle rozwijany) | Nie (zmiany barwnikowe) | Obrazy tagowane CC0/CC-BY per obraz | Kontynuuję jako trzon dla klas barwnikowych. |
+| **DERM12345 / Derm1M / SkinDisNet** (2024–2025, nowe) | Częściowo/nieznane | Nowe publikacje badawcze, dostęp i licencje do zweryfikowania indywidualnie | Monitoruję, ale nie blokuję się na nich w tej iteracji. |
+
+### Miks danych
+1. **Zmiany barwnikowe (obecne 7 klas):** HAM10000 + ISIC bez zmian, plus PAD-UFES-20 jako dodatek (nowa różnorodność, CC-BY).
+2. **Łuszczyca, AZS/egzema i inne stany zapalne:** SCIN jako główne źródło. Przy tak małej liczbie przykładów (psoriasis ~56) nie ma sensu trenować od zera, więc wykorzystuję embeddingi modelu fundamentalnego (sekcja 3) i mocną augmentację.
+3. **Decyzja taksonomiczna:** SCIN grupuje "atopic dermatitis" pod szerszą etykietą "eczema". Kliniczne rozróżnienie AZS od innych wyprysków częściowo wymaga wywiadu, nie samego obrazu, więc zaczynam od jednej klasy `eczema_atopic_dermatitis` zamiast sztucznie rozdzielać na dwie, dopóki nie będzie więcej dobrze zetykietowanych danych.
 
 ---
 
-## ✅ Ukończone
+## 2. Taksonomia klas (v2)
+
+**Zostają (barwnikowe/nowotworowe, detekcja + klasyfikacja jak dziś):**
+`melanocytic_nevus`, `melanoma`, `basal_cell_carcinoma`, `actinic_keratoses`, `benign_keratosis_like`, `dermatofibroma`, `vascular_lesion`
+
+**Nowe (zapalne/rozlane, nowa ścieżka, patrz sekcja 3):**
+- `psoriasis` (łuszczyca)
+- `eczema_atopic_dermatitis` (AZS/egzema)
+- opcjonalnie w kolejnej iteracji, jeśli SCIN da wystarczająco danych: `urticaria` (pokrzywka), `tinea` (grzybica skóry), `acne`
+
+**Nowa klasa techniczna:** `healthy_no_finding`, czyli jawna kategoria "brak istotnej zmiany", żeby model miał gdzie "odpowiedzieć negatywnie" zamiast na siłę dopasowywać zdrową skórę do jednej z chorobowych klas. Dobry pomysł z poprzedniej wersji TODO, więc go zachowuję.
+
+---
+
+## 3. Architektura
+
+### Problem z rozszerzeniem obecnego pipeline'u 1:1
+Obecny pipeline to Stage A (YOLOv8 detekcja), który wycina box, a potem Stage B (YOLOv8-cls klasyfikacja crop'a). Działa dobrze dla zmian barwnikowych, bo są to pojedyncze, dobrze odgraniczone zmiany, które da się ująć w ramkę.
+
+Łuszczyca i AZS nie są tego typu zmianami. To choroby rozlane, obejmujące często wiele okolic ciała jednocześnie, o nieregularnych, nieostrych granicach. Potwierdza to sam rynek danych: żaden ze znalezionych datasetów zapalnych chorób skóry (SCIN, DermNet, SD-198) nie ma adnotacji bounding-box, wszystkie etykietują całe zdjęcie. To nie przypadek, tylko odzwierciedlenie natury tych chorób: pole badawcze samo traktuje je jako problem klasyfikacji obrazu, nie detekcji obiektu.
+
+**Decyzja: pipeline hybrydowy**
+- Stage A + B bez zmian koncepcyjnych, nadal detekcja + klasyfikacja crop'a dla 7 klas barwnikowych, z PAD-UFES-20 dołożonym do treningu.
+- Nowy Stage C: klasyfikacja wieloetykietowa (multi-label) całego zdjęcia, uruchamiana równolegle do Stage A, dedykowana chorobom rozlanym (`psoriasis`, `eczema_atopic_dermatitis` i przyszłe). Multi-label, nie single-label, bo kilka schorzeń zapalnych może współwystępować na jednym zdjęciu, więc pojedyncza etykieta typu "top-1" byłaby nieadekwatna.
+- W `AnalysisResponse` dochodzi pole `diffuse_predictions: list[ClassificationPrediction]`, a `mode` dostaje trzecią wartość (`"diffuse"`) obok istniejących `"detection"`/`"classification"`.
+
+### Wybór modelu: EfficientNet czy model fundamentalny dermatologiczny
+
+**EfficientNet**
+Solidny, sprawdzony wybór. Publikacje pokazują EfficientNet-B0 bijący ResNet-50 na HAM10000 (AUC makro/mikro 0,93/0,97 wobec gorszego wyniku ResNet-50), a EfficientNet-B4 osiąga ~87,9% top-1 accuracy / 87% F1 na pełnym 7-klasowym HAM10000. To realna, mierzalna poprawa względem obecnego backbone'u Ultralytics-cls.
+
+**Modele fundamentalne Google dla dermatologii**
+Google (Health AI Developer Foundations) udostępnia za darmo, z otwartymi wagami, modele trenowane specjalnie pod obrazy dermatologiczne:
+- **Derm Foundation** (BiT-ResNet-101x3, trenowany kontrastywnie + fine-tuning diagnostyczny). Trening lekkiego klasyfikatora, np. regresji logistycznej, na jego embeddingach dawał w publikacjach 10–15 punktów procentowych wyższą dokładność niż standardowy transfer learning z tą samą ilością danych. Google oznacza go już jako "legacy" i poleca następcę.
+- **MedSigLIP** (2025, 400M parametrów, wagi w pełni otwarte). Trenowany też na obrazach dermatologicznych (obok RTG, histopatologii, OCT itd.), osiąga AUC 0,881 przy linear-probingu na 79 schorzeniach skóry.
+
+To ma bezpośrednie znaczenie przy tak małych zbiorach jak SCIN-subset (56 zdjęć łuszczycy): im mniej danych, tym większa przewaga gotowych embeddingów domenowych nad trenowaniem/fine-tuningiem sieci konwolucyjnej od zera czy z wag ImageNet.
+
+**Decyzja:**
+1. Dla Stage B (barwnikowe, dużo danych): EfficientNet-B0/B3 fine-tuning. Tu ma sens, danych jest sporo.
+2. Dla nowego Stage C (łuszczyca/AZS, mało danych): najpierw MedSigLIP/Derm Foundation embeddings + lekki klasyfikator, a dopiero jeśli wyniki będą niezadowalające, przejście na fine-tuning EfficientNet z mocną augmentacją. Oba podejścia implementuję za flagą (`--backbone efficientnet|medsiglip`) w nowym skrypcie Colab i porównuję empirycznie na tym samym splicie. To tani eksperyment, bo zmienia się tylko "featuryzator", nie cały pipeline.
+3. W obu przypadkach rezygnuję z ograniczenia, że musi to być model Ultralytics-cls. Stage B/C stają się zwykłymi modelami PyTorch (`timm` dla EfficientNet, `transformers`/HF dla MedSigLIP), eksportowanymi do ONNX/TorchScript i ładowanymi w FastAPI bez `ultralytics.YOLO(...)`. Stage A (detekcja) zostaje przy YOLOv8, bo to nadal dobry, standardowy wybór do samej detekcji.
+
+---
+
+## 4. Niezbalansowanie klas, kalibracja, sprawiedliwość (fairness)
+
+- **Niezbalansowanie:** nowe klasy będą mieć rzędy wielkości mniej danych niż `melanocytic_nevus`. Techniki: ważona funkcja straty / focal loss, class-balanced sampling, mocna augmentacja dla klas mniejszościowych.
+- **Kalibracja progów:** obecne `DERMAVISION_CLASSIFICATION_THRESHOLD` / `DERMAVISION_CLASSIFICATION_MARGIN_THRESHOLD` były dobrane pod 7-klasowy, stosunkowo zbalansowany model. Przy większej i bardziej niezbalansowanej liczbie klas stosuję temperature scaling po treningu, żeby confidence nadal miało sens jako sygnał niepewności.
+- **Stronniczość względem odcienia skóry.** To udokumentowany, poważny problem w literaturze dermatologii AI. Modele trenowane głównie na jasnej karnacji (a HAM10000/ISIC pochodzą w większości z Austrii/Australii, czyli populacji w większości jasnoskórych) systematycznie gorzej radzą sobie na ciemniejszych typach skóry. Badania z lat 2024–2025 pokazują istotnie niższą czułość/swoistość wykrywania czerniaka dla Fitzpatrick III–VI wobec I–II.
+  - Dlatego SCIN jest tu szczególnie wartościowy, bo ma metadane Fitzpatrick + Monk Skin Tone dla każdego zdjęcia.
+  - Raportuję metryki osobno dla każdej grupy odcienia skóry, nie tylko zagregowaną dokładność. Stosuję stratyfikowany podział train/val/test po odcieniu skóry i dokumentuję jawnie to ograniczenie w interfejsie/README, biorąc pod uwagę skład obecnych danych.
+
+---
+
+## 5. Nowy skrypt Colab
+
+Nowy plik: `backend/colab/train_diffuse_conditions_colab.py` (nazewnictwo spójne z istniejącymi `train_*_colab.py`).
+
+Zakres:
+- [ ] Pobieranie SCIN. Dane leżą w Google Cloud Storage (`gsutil`/`gcloud storage`), nie przez Kaggle API jak pozostałe skrypty, więc potrzebna inna konfiguracja dostępu niż `kaggle.json`
+- [ ] Pobieranie PAD-UFES-20 (Mendeley Data lub kolekcja ISIC Archive) jako dodatku do Stage B
+- [ ] Budowa zbalansowanego splitu train/val/test, stratyfikacja po klasie i (dla SCIN) po odcieniu skóry
+- [ ] Tryb `--backbone efficientnet` (fine-tuning EfficientNet-B0/B3 przez `timm`) i `--backbone medsiglip` (frozen embeddings + lekki klasyfikator), do empirycznego porównania
+- [ ] Domyślne parametry dostrojone pod Colab GPU (batch size, epoki), wzorem istniejących skryptów
+- [ ] Eksport modelu (ONNX) i osobny raport metryk: macro F1, recall per klasa (szczególnie ważny dla `melanoma`/`basal_cell_carcinoma`, bo czułość jest tu klinicznie istotniejsza niż accuracy), oraz metryki per Fitzpatrick/Monk (dla SCIN)
+
+---
+
+## 6. Zmiany w backendzie (`backend/main.py`, `requirements.txt`)
+
+- [ ] Dodać `timm` (i ewentualnie `transformers` dla MedSigLIP) do `requirements.txt`; `ultralytics` zostaje tylko dla Stage A
+- [ ] Nowe zmienne środowiskowe: ścieżka modelu Stage C, próg pewności dla klas rozlanych (osobny od klasyfikacji zmian barwnikowych, bo inna charakterystyka danych)
+- [ ] Nowa funkcja inferencji dla Stage C: działa na całym przesłanym obrazie, nie na crop'ie z detekcji, zwraca listę niezależnych predykcji (multi-label, nie top-1/top-3 z jednym softmax)
+- [ ] Rozszerzyć `AnalysisResponse` o pole `diffuse_predictions`; `mode` obsługuje trzecią wartość
+- [ ] Endpoint `/analyze` uruchamia Stage C równolegle do Stage A/B (albo jako osobny krok, decyzja przy implementacji: czy ma być zawsze, czy tylko gdy Stage A nic nie wykryje)
+
+## 7. Zmiany we frontendzie (`frontend/app/page.tsx`)
+
+- [ ] `LABEL_MAP`: dodać polskie tłumaczenia nowych klas (`psoriasis` → "Łuszczyca", `eczema_atopic_dermatitis` → "Egzema / atopowe zapalenie skóry")
+- [ ] Nowa sekcja wyników dla `diffuse_predictions`, inny layout niż pojedynczy wynik detekcji, bo to lista niezależnych, współwystępujących możliwości, a nie ranking top-3 jednej zmiany
+- [ ] `URGENT_LABELS`: łuszczyca/AZS to choroby przewlekłe, nie stany nagłe jak czerniak, więc potrzebują osobnego, spokojniejszego tonu komunikatu ("warto skonsultować się z dermatologiem w najbliższym czasie" zamiast "wymaga pilnej konsultacji")
+
+## 8. Walidacja, ewaluacja, disclaimer
+
+- [ ] Zbiór testowy trzymany osobno, stratyfikowany po klasie i (gdzie dostępne) po odcieniu skóry
+- [ ] Metryki: macro F1, recall per klasa (nie tylko accuracy, bo przy niezbalansowanych klasach accuracy łatwo maskuje słabą czułość na rzadkich klasach), krzywe kalibracji
+- [ ] Rozszerzyć widoczny w UI disclaimer. Przy większej liczbie klas, w tym przewlekłych i niekrytycznych, łatwiej o mylącą, "pewną siebie" pomyłkę. Obecny komunikat "wyłącznie do wstępnej analizy orientacyjnej" zostaje, ale dochodzi wzmianka, że model nie zastępuje wywiadu lekarskiego, bo część rozróżnień (np. AZS vs. inne wypryski) klinicznie wymaga historii pacjenta, nie tylko obrazu
+
+---
+
+## Źródła
+
+- DermNet NZ, regulamin, zakaz treningu AI: https://dermnetnz.org/image-licence
+- SCIN dataset (Google Research): https://github.com/google-research-datasets/scin
+- SCIN, ogłoszenie Google Research: https://research.google/blog/scin-a-new-resource-for-representative-dermatology-images/
+- PAD-UFES-20 (ISIC Archive collection, CC-BY): https://api.isic-archive.com/collections/406/
+- PAD-UFES-20 (Mendeley Data): https://data.mendeley.com/datasets/zr7vgbcyr2/1
+- Fitzpatrick17k dataset: https://github.com/openmedlab/Awesome-Medical-Dataset/blob/main/resources/Fitzpatrick17k.md
+- Derm Foundation model card (Google HAI-DEF): https://developers.google.com/health-ai-developer-foundations/derm-foundation/model-card
+- MedSigLIP model card (Google HAI-DEF): https://developers.google.com/health-ai-developer-foundations/medsiglip
+- Skin Lesion Classification: A Transfer Learning Approach Using EfficientNets: https://www.researchgate.net/publication/341652465_Skin_Lesion_Classification_A_Transfer_Learning_Approach_Using_EfficientNets
+- Multiclass skin cancer classification using EfficientNets (ScienceDirect): https://www.sciencedirect.com/science/article/pii/S2772528621000340
+- Scalp psoriasis vs. seborrheic dermatitis, dermoscopic deep learning: https://pmc.ncbi.nlm.nih.gov/articles/PMC9669613/
+- AI-generated dermatologic images show deficient skin tone diversity (JEADV 2025): https://onlinelibrary.wiley.com/doi/10.1111/jdv.20849
+- Artificial intelligence in dermatology: skin of color, challenges (Int. J. Dermatology 2024): https://onlinelibrary.wiley.com/doi/10.1111/ijd.17076
+- SD-198 origin (DermQuest), Sun et al. 2016: https://www.semanticscholar.org/paper/A-Benchmark-for-Automatic-Visual-Classification-of-Sun-Yang/cf6d04a970ad89de2f36c64af269e5e1e1f9c9ef
+
+---
+
+## ✅ Ukończone wcześniej
 - [x] Podstawowa integracja z kamerą
 - [x] Upload zdjęć z dysku
-- [x] Integracja z Gemini AI do opisów
-- [x] Linki do ZnanyLekarz
+- [x] Dwuetapowy pipeline detekcja → klasyfikacja (7 klas HAM10000)
+- [x] Migracja treningu na Google Colab
