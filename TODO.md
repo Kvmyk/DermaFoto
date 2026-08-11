@@ -79,6 +79,20 @@ To ma bezpośrednie znaczenie przy tak małych zbiorach jak SCIN-subset (56 zdj�
 2. Dla nowego Stage C (łuszczyca/AZS, mało danych): najpierw MedSigLIP/Derm Foundation embeddings + lekki klasyfikator, a dopiero jeśli wyniki będą niezadowalające, przejście na fine-tuning EfficientNet z mocną augmentacją. Oba podejścia implementuję za flagą (`--backbone efficientnet|medsiglip`) w nowym skrypcie Colab i porównuję empirycznie na tym samym splicie. To tani eksperyment, bo zmienia się tylko "featuryzator", nie cały pipeline.
 3. W obu przypadkach rezygnuję z ograniczenia, że musi to być model Ultralytics-cls. Stage B/C stają się zwykłymi modelami PyTorch (`timm` dla EfficientNet, `transformers`/HF dla MedSigLIP), eksportowanymi do ONNX/TorchScript i ładowanymi w FastAPI bez `ultralytics.YOLO(...)`. Stage A (detekcja) zostaje przy YOLOv8, bo to nadal dobry, standardowy wybór do samej detekcji.
 
+### Baseline: YOLOv8n-cls + PAD-UFES-20 + imgsz=224 (zmierzone, 2026-08-11)
+
+Zanim zdecydowałem się na EfficientNet, sprawdziłem najpierw tanim kosztem, ile daje sama poprawa danych/rozdzielczości bez zmiany architektury (`train_balanced_ham_isic_colab.py`, dodane PAD-UFES-20 + `imgsz` 128→224). Wcześniej nigdzie w repo nie było zapisanej realnej dokładności obecnego modelu, więc to pierwszy prawdziwy punkt odniesienia.
+
+Wynik na zbiorze testowym (1028 próbek, `test_metrics.json`):
+- **Accuracy: 71,3%, macro F1: 0,736**
+- Recall per klasa: `actinic_keratoses` 0,704, `basal_cell_carcinoma` 0,785, `benign_keratosis_like` 0,635, `dermatofibroma` 0,833, `melanocytic_nevus` 0,725, **`melanoma` 0,68**, `vascular_lesion` 0,88
+
+Najważniejsza obserwacja: **recall dla `melanoma` to tylko 0,68**, a z macierzy pomyłek wynika, że 14 z 200 czerniaków w teście model sklasyfikował jako `melanocytic_nevus`, czyli najgorszy możliwy błąd (znamię łagodne zamiast czerniaka). Kolejne 22 poszły jako `benign_keratosis_like`, 12 jako `basal_cell_carcinoma`, 12 jako `actinic_keratoses`. Razem 62/200 (31%) czerniaków źle sklasyfikowanych.
+
+`benign_keratosis_like` ma najniższy recall (0,635), myli się głównie z `melanoma` i `actinic_keratoses`, ale to mniej groźny kierunek pomyłki klinicznie (łagodna zmiana oznaczona jako podejrzana, nie odwrotnie).
+
+To jest teraz liczba do pobicia przez EfficientNet, trenowany na dokładnie tym samym splicie danych (`balanced_yolo_cls`), żeby porównanie było uczciwe. Priorytet przy porównaniu: recall `melanoma`, nie samo accuracy.
+
 ### Ograniczenie produkcyjne: RAM na VPS
 
 Serwer produkcyjny działa na VPS z 2.25 GB RAM. Obecny pipeline (YOLOv8n + YOLOv8-cls) się w tym mieści bez problemu, to małe modele. EfficientNet-B0/B3 dla Stage B też się zmieści, porównywalny rozmiar do dzisiejszego backbone'u.

@@ -1,4 +1,4 @@
-"""Repair DermaVision lesion classifier with HAM10000 + ISIC 2019.
+"""Repair DermaVision lesion classifier with HAM10000 + ISIC 2019 + PAD-UFES-20.
 
 Run in Google Colab or on a GPU machine:
     python train_balanced_ham_isic_colab.py
@@ -7,10 +7,12 @@ What it does:
 1) Downloads concrete Kaggle sources:
    - kmader/skin-cancer-mnist-ham10000
    - andrewmvd/isic-2019
+   - mahdavi1202/skin-cancer (PAD-UFES-20)
 2) Builds a YOLO classification dataset with the 7 app-supported classes.
 3) Reduces the nevus bias by capping validation/test counts and oversampling
    rare training classes to a common target.
-4) Trains YOLOv8 classification and exports best_ham.pt.
+4) Trains YOLOv8 classification, evaluates on the held-out test split, and
+   exports best_ham.pt plus a metrics report (accuracy/F1/recall per class).
 """
 
 from __future__ import annotations
@@ -28,6 +30,7 @@ from pathlib import Path
 
 HAM10000_SLUG = "kmader/skin-cancer-mnist-ham10000"
 ISIC_2019_SLUG = "andrewmvd/isic-2019"
+PAD_UFES_SLUG = "mahdavi1202/skin-cancer"
 
 APP_CLASSES = (
     "actinic_keratoses",
@@ -58,6 +61,17 @@ ISIC_COLUMN_MAP = {
     "NV": "melanocytic_nevus",
     "MEL": "melanoma",
     "VASC": "vascular_lesion",
+}
+
+# PAD-UFES-20 `diagnostic` values. SCC/BOD have no equivalent among the 7
+# app-supported classes, so those rows are skipped (same pattern as ISIC
+# 2019 columns outside ISIC_COLUMN_MAP).
+PAD_UFES_DIAGNOSTIC_MAP = {
+    "ACK": "actinic_keratoses",
+    "BCC": "basal_cell_carcinoma",
+    "SEK": "benign_keratosis_like",
+    "NEV": "melanocytic_nevus",
+    "MEL": "melanoma",
 }
 
 FOLDER_NAME_MAP = {
@@ -100,18 +114,33 @@ def parse_args() -> argparse.Namespace:
     )
     parser.add_argument("--workdir", default="/content/dermavision_cls_repair")
     parser.add_argument("--backend-dir", default=str(default_backend))
-    # Defaults tuned for Colab free T4 (~3-5 min training).
+    # Defaults tuned for Colab free T4.
     # Increase epochs/imgsz/target-train-per-class for higher accuracy at the cost of time.
+    # imgsz=224 (not 128) so this baseline isn't handicapped by low input resolution
+    # when compared against literature-reported EfficientNet results later.
     parser.add_argument("--epochs", type=int, default=30)
-    parser.add_argument("--imgsz", type=int, default=128)
+    parser.add_argument("--imgsz", type=int, default=224)
     parser.add_argument("--batch", type=int, default=256)
     parser.add_argument("--device", default="0")
     parser.add_argument("--workers", type=int, default=2)
     parser.add_argument("--target-train-per-class", type=int, default=1200)
+    parser.add_argument(
+        "--resize-to",
+        type=int,
+        default=320,
+        help="Max side length (px) images are shrunk to when the dataset is built, "
+        "before training/caching (default: 320, some margin above imgsz for augmentation)",
+    )
     parser.add_argument("--max-val-per-class", type=int, default=200)
     parser.add_argument("--max-test-per-class", type=int, default=200)
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--model", default="yolov8n-cls.pt")
+    parser.add_argument(
+        "--cache",
+        default="disk",
+        choices=["disk", "ram", "false"],
+        help="Ultralytics cache mode. 'ram' can OOM on free-tier Colab at imgsz=224 (default: disk)",
+    )
     parser.add_argument("--skip-download", action="store_true")
     parser.add_argument("--no-install", action="store_true")
     args, unknown = parser.parse_known_args()
@@ -291,9 +320,34 @@ def collect_isic2019(root: Path) -> list[Sample]:
     return collect_isic2019_from_folders(root)
 
 
+def collect_pad_ufes20(root: Path) -> list[Sample]:
+    import pandas as pd
+
+    metadata = find_first(root, ("metadata.csv",))
+    images = image_index(root)
+    df = pd.read_csv(metadata)
+
+    samples: list[Sample] = []
+    for row in df.itertuples(index=False):
+        diagnostic = str(getattr(row, "diagnostic", "")).strip().upper()
+        image_id = str(getattr(row, "img_id", "")).strip()
+        class_name = PAD_UFES_DIAGNOSTIC_MAP.get(diagnostic)
+        path = images.get(Path(image_id).stem)
+        if class_name and path:
+            samples.append(
+                Sample(
+                    path=path,
+                    class_name=class_name,
+                    source="pad_ufes20",
+                    key=f"pad_ufes20:{image_id}",
+                )
+            )
+    return samples
+
+
 def dedupe_samples(samples: list[Sample]) -> list[Sample]:
     deduped: dict[tuple[str, str], Sample] = {}
-    source_priority = {"isic2019": 0, "ham10000": 1}
+    source_priority = {"isic2019": 0, "pad_ufes20": 1, "ham10000": 2}
     for sample in samples:
         key = (sample.path.stem, sample.class_name)
         existing = deduped.get(key)
@@ -327,10 +381,23 @@ def split_class_samples(
     return train, val, test
 
 
-def copy_sample(sample: Sample, destination_dir: Path, suffix: str = "") -> None:
+def copy_sample(sample: Sample, destination_dir: Path, resize_to: int, suffix: str = "") -> None:
+    """Resize+re-encode instead of copying the source file as-is. Source images
+    (especially ISIC/PAD-UFES-20) can be several thousand pixels wide; copied at
+    original resolution, Ultralytics' disk cache later stores each one as an
+    uncompressed .npy array and blows past Colab's disk quota. Shrinking here
+    keeps both the dataset dir and any later cache small.
+    """
+    from PIL import Image
+
     destination_dir.mkdir(parents=True, exist_ok=True)
-    dst_name = f"{sample.path.stem}{suffix}{sample.path.suffix.lower()}"
-    shutil.copy2(sample.path, destination_dir / dst_name)
+    dst_name = f"{sample.path.stem}{suffix}.jpg"
+
+    with Image.open(sample.path) as img:
+        img = img.convert("RGB")
+        if max(img.size) > resize_to:
+            img.thumbnail((resize_to, resize_to), Image.LANCZOS)
+        img.save(destination_dir / dst_name, "JPEG", quality=90)
 
 
 def build_yolo_dataset(
@@ -340,6 +407,7 @@ def build_yolo_dataset(
     max_val_per_class: int,
     max_test_per_class: int,
     seed: int,
+    resize_to: int,
 ) -> None:
     from PIL import Image
     from tqdm import tqdm
@@ -375,7 +443,7 @@ def build_yolo_dataset(
                 desc=f"Copy {split_name}/{class_name}",
                 leave=False,
             ):
-                copy_sample(sample, output_dir / split_name / class_name)
+                copy_sample(sample, output_dir / split_name / class_name, resize_to=resize_to)
 
         if len(train) >= target_train_per_class:
             selected_train = train[:target_train_per_class]
@@ -393,7 +461,9 @@ def build_yolo_dataset(
             count = seen_names.get(sample.path.stem, 0)
             seen_names[sample.path.stem] = count + 1
             suffix = "" if count == 0 else f"__dup{count:04d}"
-            copy_sample(sample, output_dir / "train" / class_name, suffix=suffix)
+            copy_sample(
+                sample, output_dir / "train" / class_name, resize_to=resize_to, suffix=suffix
+            )
 
         manifest[class_name] = {
             "raw_total": len(class_samples),
@@ -429,7 +499,8 @@ def train_classifier(
     device: str,
     workers: int,
     seed: int,
-) -> None:
+    cache: str,
+) -> Path:
     from ultralytics import YOLO
 
     model = YOLO(model_name)
@@ -450,7 +521,10 @@ def train_classifier(
         workers=workers,
         patience=8,
         seed=seed,
-        cache=True,
+        # "ram" (Ultralytics' cache=True) loads the whole dataset as arrays into
+        # system memory, which OOMs on free-tier Colab at imgsz=224 with this
+        # dataset size. "disk" caches resized images to disk instead.
+        cache=cache,
         verbose=True,
     )
 
@@ -467,6 +541,73 @@ def train_classifier(
     print(f"Exported copy: {export_dir / 'best_ham.pt'}")
     print(f"Backend copy: {backend_dir / 'best_ham.pt'}")
 
+    return best_path
+
+
+def evaluate_on_test(
+    best_path: Path,
+    data_dir: Path,
+    imgsz: int,
+    device: str,
+    report_path: Path,
+) -> None:
+    """Run the trained model on the held-out test split and save accuracy/F1/recall
+    per class. This is the baseline this experiment exists to produce, so the
+    "is EfficientNet actually worth it" comparison has real numbers to compare against.
+    """
+    from sklearn.metrics import classification_report, confusion_matrix
+    from ultralytics import YOLO
+
+    test_dir = data_dir / "test"
+    model = YOLO(str(best_path))
+    class_names = [model.names[i] for i in range(len(model.names))]
+
+    y_true: list[str] = []
+    y_pred: list[str] = []
+    for class_name in sorted(d.name for d in test_dir.iterdir() if d.is_dir()):
+        image_paths = [
+            p for p in (test_dir / class_name).iterdir()
+            if p.suffix.lower() in IMAGE_EXTENSIONS
+        ]
+        if not image_paths:
+            continue
+        results = model.predict(
+            source=[str(p) for p in image_paths],
+            imgsz=imgsz,
+            device=device,
+            verbose=False,
+        )
+        for result in results:
+            top1 = int(result.probs.top1)
+            y_true.append(class_name)
+            y_pred.append(class_names[top1])
+
+    report_dict = classification_report(
+        y_true, y_pred, labels=class_names, output_dict=True, zero_division=0
+    )
+    report_text = classification_report(
+        y_true, y_pred, labels=class_names, zero_division=0
+    )
+    matrix = confusion_matrix(y_true, y_pred, labels=class_names)
+
+    report_path.write_text(
+        json.dumps(
+            {
+                "n_test_samples": len(y_true),
+                "classification_report": report_dict,
+                "confusion_matrix": matrix.tolist(),
+                "class_order": class_names,
+            },
+            indent=2,
+        ),
+        encoding="utf-8",
+    )
+
+    print("\n=== Test set evaluation (baseline for EfficientNet comparison) ===")
+    print(f"n = {len(y_true)}")
+    print(report_text)
+    print(f"Full report saved to: {report_path}")
+
 
 def main() -> None:
     args = parse_args()
@@ -475,6 +616,7 @@ def main() -> None:
     raw_dir = workdir / "raw"
     ham_dir = raw_dir / "ham10000"
     isic_dir = raw_dir / "isic2019"
+    pad_ufes_dir = raw_dir / "pad_ufes20"
     yolo_data_dir = workdir / "balanced_yolo_cls"
 
     ensure_python_packages(args.no_install)
@@ -483,13 +625,16 @@ def main() -> None:
     if not args.skip_download:
         download_kaggle_dataset(HAM10000_SLUG, ham_dir, "HAM10000_metadata.csv")
         download_kaggle_dataset(ISIC_2019_SLUG, isic_dir, "*GroundTruth*.csv")
+        download_kaggle_dataset(PAD_UFES_SLUG, pad_ufes_dir, "metadata.csv")
 
     ham_samples = collect_ham10000(ham_dir)
     isic_samples = collect_isic2019(isic_dir)
-    all_samples = dedupe_samples(ham_samples + isic_samples)
+    pad_ufes_samples = collect_pad_ufes20(pad_ufes_dir)
+    all_samples = dedupe_samples(ham_samples + isic_samples + pad_ufes_samples)
 
     print(f"HAM10000 samples: {len(ham_samples)}")
     print(f"ISIC 2019 samples: {len(isic_samples)}")
+    print(f"PAD-UFES-20 samples: {len(pad_ufes_samples)}")
     print(f"Combined deduped samples: {len(all_samples)}")
 
     build_yolo_dataset(
@@ -499,9 +644,10 @@ def main() -> None:
         max_val_per_class=args.max_val_per_class,
         max_test_per_class=args.max_test_per_class,
         seed=args.seed,
+        resize_to=args.resize_to,
     )
 
-    train_classifier(
+    best_path = train_classifier(
         data_dir=yolo_data_dir,
         workdir=workdir,
         backend_dir=backend_dir,
@@ -512,6 +658,15 @@ def main() -> None:
         device=args.device,
         workers=args.workers,
         seed=args.seed,
+        cache=False if args.cache == "false" else args.cache,
+    )
+
+    evaluate_on_test(
+        best_path=best_path,
+        data_dir=yolo_data_dir,
+        imgsz=args.imgsz,
+        device=args.device,
+        report_path=workdir / "export" / "test_metrics.json",
     )
 
 

@@ -6,10 +6,14 @@ Use this when the classifier keeps predicting `melanocytic_nevus`.
 The repair script downloads and merges:
 - `kmader/skin-cancer-mnist-ham10000`
 - `andrewmvd/isic-2019`
+- `mahdavi1202/skin-cancer` (PAD-UFES-20)
 
-It keeps the 7 classes currently supported by the app, ignores ISIC classes outside
-that set, builds a balanced YOLO classification dataset, trains the classifier, and
-exports `best_ham.pt`.
+It keeps the 7 classes currently supported by the app, ignores rows from any source
+that don't map to one of them (e.g. ISIC classes outside that set, or PAD-UFES-20's
+SCC/Bowen's disease), builds a balanced YOLO classification dataset, trains the
+classifier at `imgsz=224`, evaluates it on a held-out test split, and exports
+`best_ham.pt` plus a `test_metrics.json` report (accuracy, per-class precision/recall/F1,
+confusion matrix).
 
 ## Colab steps
 1. Open Google Colab and enable GPU runtime.
@@ -29,16 +33,17 @@ exports `best_ham.pt`.
   - `/content/dermavision_cls_repair/balanced_yolo_cls`
 - Training run:
   - `/content/dermavision_cls_repair/runs/balanced_ham_isic_cls`
-- Exported model:
+- Exported model + metrics:
   - `/content/dermavision_cls_repair/export/best_ham.pt`
+  - `/content/dermavision_cls_repair/export/test_metrics.json`
 
 Copy `best_ham.pt` into `backend/` locally if you trained in Colab.
 
 ## Useful options
 ```bash
 python train_balanced_ham_isic_colab.py --epochs 100 --target-train-per-class 3000
-python train_balanced_ham_isic_colab.py --batch 32
+python train_balanced_ham_isic_colab.py --batch 128
 ```
 
-Default training is tuned for about 15 GB VRAM: `batch=1024`, `workers=12`.
-Lower `--batch` to `768`, `512`, or `256` if Colab runs out of GPU memory.
+Default `--batch` is 256, tuned to be safe on a free-tier Colab T4 (~15 GB VRAM).
+Lower it to `128` or `64` if Colab runs out of GPU memory; raise it if you have more.
