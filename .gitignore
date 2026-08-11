@@ -19,3 +19,6 @@ AGENTS.md
 !backend/best.pt
 !backend/best_ham.pt
 TODO.md
+
+# Pobrane próbki datasetów (zdjęcia osób, nie trafiają do repo)
+backend/colab/scin_sample*/

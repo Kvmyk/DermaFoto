@@ -108,7 +108,12 @@ Zanim wdrożę Stage C na tym VPS, wybieram jedno z:
 
 Nowy plik: `backend/colab/train_diffuse_conditions_colab.py` (nazewnictwo spójne z istniejącymi `train_*_colab.py`).
 
-Poprzedza go `backend/colab/explore_scin_dataset.py` (już gotowy), który pobiera `scin_cases.csv`/`scin_labels.csv` bezpośrednio przez HTTPS (publiczny bucket, bez `gsutil`/auth) i liczy realne rozkłady klas oraz pokrycie Fitzpatrick/Monk. Wyniki z niego już wykorzystane w sekcji 1.
+Poprzedza go `backend/colab/explore_scin_dataset.py` (już gotowy), który pobiera `scin_cases.csv`/`scin_labels.csv` bezpośrednio przez HTTPS (publiczny bucket, bez `gsutil`/auth) i liczy realne rozkłady klas oraz pokrycie Fitzpatrick/Monk. Wyniki z niego już wykorzystane w sekcji 1. Skrypt umie też pobrać (`--sample-images N`) próbkę obrazów per klasa i sprawdzić rozdzielczość/typ ujęcia.
+
+Z przeglądu próbki obrazów (5 na klasę) wynika kilka rzeczy istotnych dla treningu:
+- Rozdzielczości są nierówne (od ok. 350x600 do 810x1080), więc resize/crop do stałego rozmiaru wejścia to obowiązkowy krok w pipeline.
+- Część zdjęć ma czarne, ręcznie narysowane obszary zasłaniające elementy identyfikujące (biżuteria, ekrany, tablice rejestracyjne w tle). To celowa anonimizacja po stronie SCIN, ale model nie powinien się "nauczyć" traktować czarnych plam jako cechy diagnostycznej, więc trzeba to mieć na uwadze przy augmentacji (np. unikać augmentacji, które by tę maskę imitowały losowym cutout w innym miejscu).
+- To zdjęcia robione telefonem w warunkach domowych/codziennych (wnętrze samochodu, różne tła, różne oświetlenie), nie zdjęcia kliniczne/dermoskopowe jak HAM10000/ISIC. Realny gap domenowy względem obecnego Stage A/B, który trzeba uwzględnić przy doborze augmentacji i przy interpretacji wyników walidacji.
 
 Zakres:
 - [ ] Pobieranie SCIN. Dane leżą w Google Cloud Storage (`gsutil`/`gcloud storage`), nie przez Kaggle API jak pozostałe skrypty, więc potrzebna inna konfiguracja dostępu niż `kaggle.json`
