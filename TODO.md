@@ -87,11 +87,23 @@ Wynik na zbiorze testowym (1028 próbek, `test_metrics.json`):
 - **Accuracy: 71,3%, macro F1: 0,736**
 - Recall per klasa: `actinic_keratoses` 0,704, `basal_cell_carcinoma` 0,785, `benign_keratosis_like` 0,635, `dermatofibroma` 0,833, `melanocytic_nevus` 0,725, **`melanoma` 0,68**, `vascular_lesion` 0,88
 
-Najważniejsza obserwacja: **recall dla `melanoma` to tylko 0,68**, a z macierzy pomyłek wynika, że 14 z 200 czerniaków w teście model sklasyfikował jako `melanocytic_nevus`, czyli najgorszy możliwy błąd (znamię łagodne zamiast czerniaka). Kolejne 22 poszły jako `benign_keratosis_like`, 12 jako `basal_cell_carcinoma`, 12 jako `actinic_keratoses`. Razem 62/200 (31%) czerniaków źle sklasyfikowanych.
+Najważniejsza obserwacja: **recall dla `melanoma` to tylko 0,68**, a z macierzy pomyłek wynika, że 14 z 200 czerniaków w teście model sklasyfikował jako `melanocytic_nevus`, czyli najgorszy możliwy błąd (znamię łagodne zamiast czerniaka). Kolejne 22 poszły jako `benign_keratosis_like`, 12 jako `basal_cell_carcinoma`, 12 jako `actinic_keratoses`. Razem 64/200 (32%) czerniaków źle sklasyfikowanych.
 
 `benign_keratosis_like` ma najniższy recall (0,635), myli się głównie z `melanoma` i `actinic_keratoses`, ale to mniej groźny kierunek pomyłki klinicznie (łagodna zmiana oznaczona jako podejrzana, nie odwrotnie).
 
-To jest teraz liczba do pobicia przez EfficientNet, trenowany na dokładnie tym samym splicie danych (`balanced_yolo_cls`), żeby porównanie było uczciwe. Priorytet przy porównaniu: recall `melanoma`, nie samo accuracy.
+### Baseline: YOLO26n-cls, ten sam split (zmierzone, 2026-08-12)
+
+Zanim przeszedłem do EfficientNetu, sprawdziłem jeszcze tanim kosztem (jedna flaga `--model`), czy sama zmiana na najnowszą generację YOLO (YOLO26, styczeń 2026, ma gotowe wagi ImageNet do klasyfikacji i architekturę NMS-free szybszą na CPU) coś daje, zanim przejdę do architektury spoza rodziny YOLO.
+
+Wynik na tym samym splicie testowym (1028 próbek):
+- **Accuracy: 71,7%, macro F1: 0,741** (YOLOv8n-cls: 71,3% / 0,736)
+- Recall melanoma: **0,705** (YOLOv8n-cls: 0,68), ale recall `actinic_keratoses` spadł do 0,670 (z 0,704), a `dermatofibroma` do 0,75 (z 0,833)
+
+To praktycznie remis. Przy 200 próbkach na klasę błąd standardowy dla proporcji to ~3,2 pp, więc różnice rzędu 0,4 pp accuracy czy nawet 2,5 pp recall melanoma mieszczą się w szumie statystycznym. Co więcej, mimo nominalnej poprawy recall melanoma, **liczba czerniaków błędnie sklasyfikowanych jako `melanocytic_nevus` (najgroźniejszy błąd) wzrosła z 14/200 do 21/200** — patrzenie tylko na zagregowany recall może maskować pogorszenie w najważniejszym konkretnym typie pomyłki.
+
+**Wniosek:** nowsza generacja w rodzinie YOLO nie daje realnej poprawy. Potwierdza to hipotezę z sekcji "Wybór modelu" — problem nie jest w numerze wersji, tylko w tym, że cała rodzina YOLO-cls to architektury zoptymalizowane pod detekcję/edge, nie pod czystą klasyfikację. Nie szukam dalej w rodzinie YOLO, przechodzę do EfficientNetu.
+
+To jest teraz liczba do pobicia przez EfficientNet, trenowany na dokładnie tym samym splicie danych (`balanced_yolo_cls`), żeby porównanie było uczciwe. Priorytet przy porównaniu: recall `melanoma` i konkretnie liczba pomyłek melanoma→nevus, nie samo accuracy.
 
 ### Ograniczenie produkcyjne: RAM na VPS
 

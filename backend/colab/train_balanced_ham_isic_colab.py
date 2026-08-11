@@ -134,7 +134,11 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--max-val-per-class", type=int, default=200)
     parser.add_argument("--max-test-per-class", type=int, default=200)
     parser.add_argument("--seed", type=int, default=42)
-    parser.add_argument("--model", default="yolov8n-cls.pt")
+    # yolo26n-cls.pt (Jan 2026): newest Ultralytics classify family with pretrained
+    # ImageNet weights (yolo12n-cls has no pretrained weights, would train from
+    # scratch), and NMS-free architecture that's notably faster on CPU inference,
+    # relevant given production runs on a CPU-only, RAM-constrained VPS.
+    parser.add_argument("--model", default="yolo26n-cls.pt")
     parser.add_argument(
         "--cache",
         default="disk",
