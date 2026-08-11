@@ -21,7 +21,7 @@
 
 | Dataset | Zawiera łuszczycę/AZS? | Licencja / ryzyko | Decyzja |
 |---|---|---|---|
-| **SCIN** (Google/Stanford, 2024) | Tak: psoriasis (~56 zdjęć), eczema (~485 zdjęć), w ramach szerszej kategorii "alergiczne/zapalne/infekcyjne" (89% zbioru) | "SCIN Data Use License" (dostępna w repo), dane zbierane za świadomą zgodą uczestników | **Główne źródło nowych klas.** Mało zdjęć na klasę, więc potrzebna augmentacja / few-shot / embeddingi z modelu fundamentalnego (sekcja 3). Repo: [github.com/google-research-datasets/scin](https://github.com/google-research-datasets/scin) |
+| **SCIN** (Google/Stanford, 2024) | Tak: psoriasis (171 przypadków), eczema/AZS (729 przypadków), zmierzone bezpośrednio na `scin_cases.csv`/`scin_labels.csv` przy progu wagi etykiety ≥0.3 (`backend/colab/explore_scin_dataset.py`) | "SCIN Data Use License" (dostępna w repo), dane zbierane za świadomą zgodą uczestników | **Główne źródło nowych klas.** Więcej danych niż wstępnie szacowałem, wystarczy na fine-tuning z mocną augmentacją, nie tylko czysty few-shot (sekcja 3). Repo: [github.com/google-research-datasets/scin](https://github.com/google-research-datasets/scin) |
 | **DermNet (Kaggle, 23 klasy, ~19 500 zdjęć)** | Tak, wprost jako osobne klasy | **Źródłowy regulamin dermnetnz.org zakazuje użycia do AI/ML bez płatnej licencji** | **Pomijam** zdjęcia. Sama lista nazw kategorii (nie chroniona prawem autorskim) może posłużyć jako inspiracja do taksonomii klas. |
 | **SD-198 / SD-260** | Częściowo (różne typy egzemy, nie wprost "atopic dermatitis") | Pochodzi z serwisu DermQuest (już nieistniejącego), "open access" w literaturze, ale bez jasnego tekstu licencji dla reużycia komercyjnego | Traktuję **ostrożnie**, jako dodatkowy zbiór testowy/benchmarkowy z ujawnionym pochodzeniem, nie jako główne źródło treningowe. |
 | **PAD-UFES-20** (2020, Brazylia) | Nie, 6 klas zmian barwnikowych/nowotworowych (BCC, SCC, AK, SEK, MEL, NEV) | **CC-BY 4.0**, jasna, permisywna licencja | **Dodaję do obecnych 7 klas** (więcej różnorodności, dane demograficzne, typ skóry Fitzpatrick). Dostępny też przez ISIC Archive: [api.isic-archive.com/collections/406](https://api.isic-archive.com/collections/406/) |
@@ -30,8 +30,9 @@
 
 ### Miks danych
 1. **Zmiany barwnikowe (obecne 7 klas):** HAM10000 + ISIC bez zmian, plus PAD-UFES-20 jako dodatek (nowa różnorodność, CC-BY).
-2. **Łuszczyca, AZS/egzema i inne stany zapalne:** SCIN jako główne źródło. Przy tak małej liczbie przykładów (psoriasis ~56) nie ma sensu trenować od zera, więc wykorzystuję embeddingi modelu fundamentalnego (sekcja 3) i mocną augmentację.
-3. **Decyzja taksonomiczna:** SCIN grupuje "atopic dermatitis" pod szerszą etykietą "eczema". Kliniczne rozróżnienie AZS od innych wyprysków częściowo wymaga wywiadu, nie samego obrazu, więc zaczynam od jednej klasy `eczema_atopic_dermatitis` zamiast sztucznie rozdzielać na dwie, dopóki nie będzie więcej dobrze zetykietowanych danych.
+2. **Łuszczyca, AZS/egzema i inne stany zapalne:** SCIN jako główne źródło. Przy 171 (psoriasis) i 729 (eczema) przypadkach ma sens fine-tuning z mocną augmentacją, nie tylko czyste embeddingi z modelu fundamentalnego, choć oba podejścia i tak porównuję empirycznie (sekcja 3).
+3. **Decyzja taksonomiczna:** SCIN grupuje "atopic dermatitis" pod szerszą etykietą "eczema" (zweryfikowane: dopasowanie po samej frazie "atopic dermatitis" w etykietach dermatologów dało 0 wyników, wszystko jest podpięte pod "eczema"). Kliniczne rozróżnienie AZS od innych wyprysków częściowo wymaga wywiadu, nie samego obrazu, więc zaczynam od jednej klasy `eczema_atopic_dermatitis` zamiast sztucznie rozdzielać na dwie, dopóki nie będzie więcej dobrze zetykietowanych danych.
+4. **Ton skóry w danych psoriasis/eczema nie jest równomierny.** Z 830 unikalnych przypadków (obie klasy razem) >99% ma metadane Fitzpatrick/Monk, więc stratyfikacja z sekcji 4 jest wykonalna, ale rozkład jest przesunięty w stronę jaśniejszych odcieni (Monk 2-3 dominuje, Monk 8-10 to pojedyncze przypadki). To ograniczenie zostaje jawnie udokumentowane, nie da się go w pełni zniwelować przy obecnym rozmiarze zbioru.
 
 ---
 
@@ -106,6 +107,8 @@ Zanim wdrożę Stage C na tym VPS, wybieram jedno z:
 ## 5. Nowy skrypt Colab
 
 Nowy plik: `backend/colab/train_diffuse_conditions_colab.py` (nazewnictwo spójne z istniejącymi `train_*_colab.py`).
+
+Poprzedza go `backend/colab/explore_scin_dataset.py` (już gotowy), który pobiera `scin_cases.csv`/`scin_labels.csv` bezpośrednio przez HTTPS (publiczny bucket, bez `gsutil`/auth) i liczy realne rozkłady klas oraz pokrycie Fitzpatrick/Monk. Wyniki z niego już wykorzystane w sekcji 1.
 
 Zakres:
 - [ ] Pobieranie SCIN. Dane leżą w Google Cloud Storage (`gsutil`/`gcloud storage`), nie przez Kaggle API jak pozostałe skrypty, więc potrzebna inna konfiguracja dostępu niż `kaggle.json`
