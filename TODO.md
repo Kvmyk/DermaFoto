@@ -163,19 +163,26 @@ Z przeglądu próbki obrazów (5 na klasę) wynika kilka rzeczy istotnych dla tr
 - Część zdjęć ma czarne, ręcznie narysowane obszary zasłaniające elementy identyfikujące (biżuteria, ekrany, tablice rejestracyjne w tle). To celowa anonimizacja po stronie SCIN, ale model nie powinien się "nauczyć" traktować czarnych plam jako cechy diagnostycznej, więc trzeba to mieć na uwadze przy augmentacji (np. unikać augmentacji, które by tę maskę imitowały losowym cutout w innym miejscu).
 - To zdjęcia robione telefonem w warunkach domowych/codziennych (wnętrze samochodu, różne tła, różne oświetlenie), nie zdjęcia kliniczne/dermoskopowe jak HAM10000/ISIC. Realny gap domenowy względem obecnego Stage A/B, który trzeba uwzględnić przy doborze augmentacji i przy interpretacji wyników walidacji.
 
-Zakres:
+Zakres (dla `train_diffuse_conditions_colab.py`, Stage C — plik jeszcze nie istnieje):
 - [ ] Pobieranie SCIN. Dane leżą w Google Cloud Storage (`gsutil`/`gcloud storage`), nie przez Kaggle API jak pozostałe skrypty, więc potrzebna inna konfiguracja dostępu niż `kaggle.json`
-- [ ] Pobieranie PAD-UFES-20 (Mendeley Data lub kolekcja ISIC Archive) jako dodatku do Stage B
+- [x] Pobieranie PAD-UFES-20 (Mendeley Data lub kolekcja ISIC Archive) jako dodatku do Stage B — zrobione, ale w istniejących skryptach Stage B (`train_balanced_ham_isic_colab.py`, `train_efficientnet_cls_colab.py`), nie w nowym pliku dla Stage C
 - [ ] Budowa zbalansowanego splitu train/val/test, stratyfikacja po klasie i (dla SCIN) po odcieniu skóry
 - [ ] Tryb `--backbone efficientnet` (fine-tuning EfficientNet-B0/B3 przez `timm`) i `--backbone medsiglip` (frozen embeddings + lekki klasyfikator), do empirycznego porównania
 - [ ] Domyślne parametry dostrojone pod Colab GPU (batch size, epoki), wzorem istniejących skryptów
 - [ ] Eksport modelu (ONNX) i osobny raport metryk: macro F1, recall per klasa (szczególnie ważny dla `melanoma`/`basal_cell_carcinoma`, bo czułość jest tu klinicznie istotniejsza niż accuracy), oraz metryki per Fitzpatrick/Monk (dla SCIN)
 
+Osobno, dla Stage B (barwnikowe, już wdrożone), zrobione w tej iteracji:
+- [x] `train_efficientnet_cls_colab.py` — fine-tuning EfficientNet-B0/B3 przez `timm`, samodzielny (paste-into-one-cell), buduje split sam jeśli nie istnieje
+- [x] Zmierzony baseline YOLOv8n-cls (`test_metrics.json`) i YOLO26n-cls (`test_metrics_yolo26n.json`)
+- [x] Wytrenowany i zmierzony EfficientNet-B0 (`test_metrics_efficientnet_b0.json`) i EfficientNet-B3 (`test_metrics_efficientnet_b3.json`) na identycznym splicie — patrz sekcja "Baseline" wyżej
+- [x] `explore_scin_dataset.py` — pobiera `scin_cases.csv`/`scin_labels.csv`, liczy realne rozkłady klas i pokrycie Fitzpatrick/Monk (wyniki już wykorzystane w sekcji 1)
+
 ---
 
 ## 6. Zmiany w backendzie (`backend/main.py`, `requirements.txt`)
 
-- [ ] Dodać `timm` (i ewentualnie `transformers` dla MedSigLIP) do `requirements.txt`; `ultralytics` zostaje tylko dla Stage A
+- [x] Dodać `timm` do `requirements.txt` — zrobione (commit `b3ccecc`). `transformers` dla MedSigLIP jeszcze nie dodany (Stage C nie zaimplementowany). `ultralytics` **nie** jest jeszcze ograniczony tylko do Stage A — Stage B nadal wspiera oba backendy (`yolo`/`efficientnet`) przez `DERMAVISION_CLASSIFICATION_BACKEND`, więc `ultralytics` zostaje jako zależność również dla klasyfikacji, dopóki `best_ham.pt` nie zostanie ostatecznie zastąpiony
+- [x] Backend Stage B przerobiony na wymienny (`ClassifierBackend` protocol, `YoloClassifierBackend`/`EfficientNetClassifierBackend`), sterowany `DERMAVISION_CLASSIFICATION_BACKEND` — to nie było w oryginalnym planie tej sekcji, ale było niezbędne, żeby w ogóle móc porównać EfficientNet z YOLO-cls bez przepisywania `/analyze` (commit `b3ccecc`)
 - [ ] Nowe zmienne środowiskowe: ścieżka modelu Stage C, próg pewności dla klas rozlanych (osobny od klasyfikacji zmian barwnikowych, bo inna charakterystyka danych)
 - [ ] Nowa funkcja inferencji dla Stage C: działa na całym przesłanym obrazie, nie na crop'ie z detekcji, zwraca listę niezależnych predykcji (multi-label, nie top-1/top-3 z jednym softmax)
 - [ ] Rozszerzyć `AnalysisResponse` o pole `diffuse_predictions`; `mode` obsługuje trzecią wartość
