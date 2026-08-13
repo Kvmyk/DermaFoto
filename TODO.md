@@ -105,6 +105,28 @@ To praktycznie remis. Przy 200 próbkach na klasę błąd standardowy dla propor
 
 To jest teraz liczba do pobicia przez EfficientNet, trenowany na dokładnie tym samym splicie danych (`balanced_yolo_cls`), żeby porównanie było uczciwe. Priorytet przy porównaniu: recall `melanoma` i konkretnie liczba pomyłek melanoma→nevus, nie samo accuracy.
 
+### EfficientNet-B0 i B3, ten sam split (zmierzone, 2026-08-13) — finalny wynik na razie
+
+Wytrenowałem EfficientNet-B0 i B3 (`timm`, `train_efficientnet_cls_colab.py`) na dokładnie tym samym splicie testowym (1028 próbek) co powyższe baseline'y YOLO.
+
+| Metryka | YOLOv8n-cls | YOLO26n-cls | EfficientNet-B0 | **EfficientNet-B3** |
+|---|---|---|---|---|
+| Accuracy | 71,3% | 71,7% | 72,9% | **76,3%** |
+| Macro F1 | 0,736 | 0,741 | 0,744 | **0,806** |
+| Recall `melanoma` | 0,68 | 0,705 | 0,71 | **0,725** |
+| Recall `dermatofibroma` | 0,833 | 0,75 | 0,792 | **0,917** |
+| Recall `vascular_lesion` | 0,88 | 0,88 | 0,88 | **1,0** |
+| **melanoma → melanocytic_nevus** | **14/200** | 21/200 | 20/200 | **22/200 (najgorzej)** |
+| Łącznie źle sklasyfikowanych melanoma | 64/200 | 59/200 | 58/200 | **55/200 (najlepiej)** |
+
+**EfficientNet-B3 jest wyraźnie najsilniejszym z czterech przetestowanych modeli** — lepszy praktycznie na każdej osi: accuracy, macro F1, recall niemal każdej klasy z osobna, a nawet łączna liczba błędnie sklasyfikowanych czerniaków (55/200, najmniej ze wszystkich).
+
+**Ale utrzymuje się niepokojący wzorzec z poprzednich dwóch eksperymentów:** konkretnie pomyłka melanoma→melanocytic_nevus (najgroźniejszy możliwy błąd kliniczny) jest tu najgorsza ze wszystkich czterech modeli — 22/200. To już **czwarty eksperyment z rzędu, gdzie ten typ błędu rośnie monotonicznie wraz z siłą modelu** (14→21→20→22), mimo że każdy kolejny model jest ogólnie lepszy. Hipoteza: silniejsze modele odwzorowują dokładniej rzeczywiste podobieństwo wizualne melanoma/nevus (klinicznie też bywają trudne do odróżnienia), więc zamiast rozkładać błąd na wiele klas jak słabszy model, konsekwentnie "decydują się" akurat na nevus jako najbliższego sąsiada.
+
+Niezweryfikowane jeszcze złagodzenie: aplikacja i tak flaguje `uncertain=true`, gdy margines między top-1 a top-2 < `DERMAVISION_CLASSIFICATION_MARGIN_THRESHOLD` (0,1). Jeśli te 22 pomyłki mają w większości niski margines, user i tak zobaczy ostrzeżenie o niepewności zamiast fałszywie pewnego wyniku "to znamię" — ale tego jeszcze nie zmierzyłem osobno.
+
+**Decyzja:** EfficientNet-B3 jako kandydat do produkcji na Stage B, backend już to obsługuje (`DERMAVISION_CLASSIFICATION_BACKEND=efficientnet`, wspólny interfejs `ClassifierBackend` w `backend/main.py`, commit `b3ccecc`). Test na realnym VPS (2,25GB RAM, CPU-only) — czas inferencji i zużycie pamięci — to następny krok przed ostateczną decyzją o zamianie `best_ham.pt` w produkcji.
+
 ### Ograniczenie produkcyjne: RAM na VPS
 
 Serwer produkcyjny działa na VPS z 2.25 GB RAM. Obecny pipeline (YOLOv8n + YOLOv8-cls) się w tym mieści bez problemu, to małe modele. EfficientNet-B0/B3 dla Stage B też się zmieści, porównywalny rozmiar do dzisiejszego backbone'u.
