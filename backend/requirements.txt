@@ -4,3 +4,6 @@ python-multipart
 pillow
 ultralytics
 python-dotenv
+timm
+torch
+torchvision

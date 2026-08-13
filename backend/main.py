@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import io
 import os
-from typing import Any
+from typing import Any, Protocol
 
 from dotenv import load_dotenv
 from fastapi import FastAPI, File, HTTPException, UploadFile
@@ -33,11 +33,84 @@ DETECTION_CONFIDENCE_THRESHOLD = float(
     os.getenv("DERMAVISION_DETECTION_THRESHOLD", "0.45")
 )
 DETECTION_MODEL_PATH = os.getenv("DERMAVISION_DETECTION_MODEL_PATH", "best.pt")
-CLASSIFICATION_MODEL_PATH = os.getenv(
-    "DERMAVISION_CLASSIFICATION_MODEL_PATH", "best_ham.pt"
+# "yolo" (default, backward-compatible): CLASSIFICATION_MODEL_PATH is a YOLO-cls
+# checkpoint loaded via ultralytics.YOLO. "efficientnet": CLASSIFICATION_MODEL_PATH
+# is a torch.save state_dict checkpoint produced by
+# backend/colab/train_efficientnet_cls_colab.py (keys: model_state_dict, classes,
+# backbone, imgsz).
+CLASSIFICATION_BACKEND = os.getenv("DERMAVISION_CLASSIFICATION_BACKEND", "yolo").lower()
+_default_classification_model_path = (
+    "best_ham.pt" if CLASSIFICATION_BACKEND == "yolo" else "best_efficientnet_b3.pt"
 )
+CLASSIFICATION_MODEL_PATH = os.getenv(
+    "DERMAVISION_CLASSIFICATION_MODEL_PATH", _default_classification_model_path
+)
+
+
+class ClassifierBackend(Protocol):
+    def predict(self, crop: Image.Image) -> list[tuple[str, float]]:
+        """Return (label, confidence) for every class, sorted by confidence desc."""
+        ...
+
+
+class YoloClassifierBackend:
+    def __init__(self, model_path: str) -> None:
+        self.model = YOLO(model_path)
+
+    def predict(self, crop: Image.Image) -> list[tuple[str, float]]:
+        result = self.model(crop, verbose=False)[0]
+        probs: Any = getattr(result, "probs", None)
+        if probs is None or probs.data is None:
+            return []
+        indexed = [
+            (str(self.model.names[class_id]), float(confidence))
+            for class_id, confidence in enumerate(probs.data.tolist())
+        ]
+        indexed.sort(key=lambda item: item[1], reverse=True)
+        return indexed
+
+
+class EfficientNetClassifierBackend:
+    def __init__(self, model_path: str) -> None:
+        import torch
+        import timm
+        from torchvision import transforms
+
+        checkpoint = torch.load(model_path, map_location="cpu")
+        self.classes: list[str] = checkpoint["classes"]
+        backbone = checkpoint.get("backbone", "efficientnet_b3")
+        imgsz = checkpoint.get("imgsz", 224)
+
+        self.model = timm.create_model(
+            backbone, pretrained=False, num_classes=len(self.classes)
+        )
+        self.model.load_state_dict(checkpoint["model_state_dict"])
+        self.model.eval()
+
+        imagenet_mean = [0.485, 0.456, 0.406]
+        imagenet_std = [0.229, 0.224, 0.225]
+        self.transform = transforms.Compose(
+            [
+                transforms.Resize(int(imgsz * 1.14)),
+                transforms.CenterCrop(imgsz),
+                transforms.ToTensor(),
+                transforms.Normalize(imagenet_mean, imagenet_std),
+            ]
+        )
+        self._torch = torch
+
+    def predict(self, crop: Image.Image) -> list[tuple[str, float]]:
+        tensor = self.transform(crop.convert("RGB")).unsqueeze(0)
+        with self._torch.no_grad():
+            logits = self.model(tensor)
+            probs = self._torch.softmax(logits, dim=1)[0].tolist()
+        indexed = list(zip(self.classes, probs))
+        indexed.sort(key=lambda item: item[1], reverse=True)
+        return indexed
+
+
 det_model: YOLO | None = None
-cls_model: YOLO | None = None
+cls_backend: ClassifierBackend | None = None
 
 if os.path.exists(DETECTION_MODEL_PATH):
     print(f"Loading detection model: {DETECTION_MODEL_PATH}")
@@ -49,13 +122,19 @@ else:
     )
 
 if os.path.exists(CLASSIFICATION_MODEL_PATH):
-    print(f"Loading classification model: {CLASSIFICATION_MODEL_PATH}")
-    cls_model = YOLO(CLASSIFICATION_MODEL_PATH)
+    print(
+        f"Loading classification model ({CLASSIFICATION_BACKEND}): {CLASSIFICATION_MODEL_PATH}"
+    )
+    cls_backend = (
+        EfficientNetClassifierBackend(CLASSIFICATION_MODEL_PATH)
+        if CLASSIFICATION_BACKEND == "efficientnet"
+        else YoloClassifierBackend(CLASSIFICATION_MODEL_PATH)
+    )
 else:
     print(
         "Classification model file not found. Set "
         "DERMAVISION_CLASSIFICATION_MODEL_PATH or copy your trained weights file "
-        "to backend/best_ham.pt"
+        f"to backend/{_default_classification_model_path}"
     )
 
 class Detection(BaseModel):
@@ -139,25 +218,18 @@ async def analyze_image(file: UploadFile = File(...)) -> AnalysisResponse:
                 label = "lesion"
                 final_conf = det_conf
                 crop_predictions: list[ClassificationPrediction] = []
-                if cls_model is not None:
-                    cls_result = cls_model(crop, verbose=False)[0]
-                    probs: Any = getattr(cls_result, "probs", None)
-                    if probs is not None and probs.data is not None:
-                        probs_list = probs.data.tolist()
-                        indexed = list(enumerate(probs_list))
-                        indexed.sort(key=lambda item: item[1], reverse=True)
+                if cls_backend is not None:
+                    indexed = cls_backend.predict(crop)
+                    if indexed:
                         crop_predictions = [
-                            ClassificationPrediction(
-                                label=str(cls_model.names[int(class_id)]),
-                                confidence=float(confidence),
-                            )
-                            for class_id, confidence in indexed[:3]
+                            ClassificationPrediction(label=class_label, confidence=confidence)
+                            for class_label, confidence in indexed[:3]
                         ]
 
-                        top_class, top1 = indexed[0]
+                        top_label, top1 = indexed[0]
                         top2 = indexed[1][1] if len(indexed) > 1 else 0.0
                         margin = float(top1 - top2)
-                        label = str(cls_model.names[int(top_class)])
+                        label = top_label
                         final_conf = float(top1)
 
                         if final_conf < CLASSIFICATION_CONFIDENCE_THRESHOLD:
