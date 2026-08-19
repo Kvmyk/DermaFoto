@@ -127,6 +127,33 @@ Niezweryfikowane jeszcze złagodzenie: aplikacja i tak flaguje `uncertain=true`,
 
 **Decyzja:** EfficientNet-B3 jako kandydat do produkcji na Stage B, backend już to obsługuje (`DERMAVISION_CLASSIFICATION_BACKEND=efficientnet`, wspólny interfejs `ClassifierBackend` w `backend/main.py`, commit `b3ccecc`). Test na realnym VPS (2,25GB RAM, CPU-only) — czas inferencji i zużycie pamięci — to następny krok przed ostateczną decyzją o zamianie `best_ham.pt` w produkcji.
 
+### EfficientNet-B5 + naprawione balansowanie klas (zmierzone, 2026-08-19) — wycofane z produkcji
+
+Dwie zmiany naraz w `train_efficientnet_cls_colab.py`: `--backbone efficientnet_b5`, i naprawa balansowania klas (wcześniej `--target-train-per-class=1200` obcinał klasy większościowe i dopychał mniejszościowe fizycznymi duplikatami zdjęć; teraz limit tylko przycina klasy nadreprezentowane, a niedobór klas mniejszościowych kompensuje `CrossEntropyLoss(weight=...)` liczony z realnych liczności, bez duplikacji).
+
+Wynik na tym samym splicie testowym (1028 próbek, `test_metrics_efficientnet_b5.json`):
+- **Accuracy: 81,5%** (B3: 76,3%), macro F1 0,841 (B3: 0,806)
+- **Recall `melanoma`: 0,84** (B3: 0,725) — spory skok
+- `melanoma → melanocytic_nevus`: **20/200** (B3: 22/200) — pierwszy spadek w tej serii pomiarów po trzech eksperymentach z rzędu, gdzie rosło (14→21→20→22→**20**)
+- `benign_keratosis_like` (najsłabsza klasa w B3, recall 0,63) poprawiła się do 0,79 recall
+
+**Ale w drugą stronę: `melanocytic_nevus → melanoma` wzrosła z 25/200 (B3) do 34/200 (B5).** To 65% wszystkich fałszywych predykcji "melanoma" w tym runie to w rzeczywistości zwykłe znamiona — precyzja `melanoma` spadła do 76,4%. Potwierdzone praktycznym testem: typowe zdjęcie znamienia melanocytarnego dostało 56% pewności na "melanoma".
+
+Przy tej okazji znaleziony osobny, niezależny bug w froncie: backend poprawnie liczy `uncertain=true` (56% < próg 65%) z powodem `low_classification_confidence`, ale `frontend/app/page.tsx:517` (`hasResults && uncertain && !isUrgent`) **ukrywa banner "Wynik z niską pewnością" właśnie wtedy, gdy etykieta jest "pilna"** (`melanoma`/`basal_cell_carcinoma` w `URGENT_LABELS`) — użytkownik widzi tylko pewnie wyglądający czerwony banner "Wymagana konsultacja dermatologa" bez kontekstu, że model wcale nie jest tego pewny. Dotyczy każdego backendu klasyfikacji, nie tylko B5.
+
+**Decyzja: zostajemy na EfficientNet-B3 w produkcji** — mimo gorszych zagregowanych metryk, w praktycznych testach zachowuje się lepiej (mniej fałszywych alarmów na zwykłych znamionach).
+
+**Diagnoza przyczyny (zmierzone z logów treningu B5):** sprawdzone, czy to asymetria wag klas między `melanoma` i `melanocytic_nevus` — **nie jest.** Log treningu (`Class weights: {...}`) pokazuje, że obie klasy dostały **identyczną wagę 0,633** (obie przekroczyły cap `--target-train-per-class=3000` — 13119 i 4574 surowych zdjęć — więc `CrossEntropyLoss(weight=...)` nie faworyzuje żadnej z nich względem drugiej). To wyklucza najprostszą hipotezę i wskazuje na dwie inne, bardziej prawdopodobne przyczyny:
+1. **Ekstremalny rozstrzał wag innych klas** — `dermatofibroma` (9,939) i `vascular_lesion` (9,352) mają wagi ~15x wyższe niż melanoma/nevus/bcc (0,633). Tak duży rozstrzał mógł zdominować wczesne gradienty i pośrednio przesunąć całą wspólną przestrzeń cech (w tym granicę melanoma/nevus), mimo że same te dwie klasy mają wagę równą.
+2. **Zwykły recall/precyzja tradeoff** — melanoma i nevus dostały w B5 2,5x więcej realnych zdjęć treningowych niż w starym B3 (cap 1200→3000, obie klasy zawsze w pełni nasycały limit w obu wariantach) plus większy backbone. To mogło samo z siebie przesunąć operating point modelu w stronę wyższej czułości na melanoma kosztem precyzji, niezależnie od mechanizmu ważenia klas.
+
+Do zrobienia później, w kolejności od najtańszego:
+- [ ] **Temperature scaling / kalibracja progu** na już wytrenowanym B5 (bez ponownego treningu) — nie zmienia rankingu predykcji, ale realistyczniej zepchnie graniczne przypadki melanoma/nevus poniżej progu 0,65, więc trafią do `uncertain` zamiast wyglądać na pewny wynik
+- [ ] **Ensemble B3 + B5** (uśrednianie prawdopodobieństw, oba checkpointy już wytrenowane, zero kosztu treningu) — B3 ma mniej fałszywych alarmów nevus→melanoma (25/200 vs 34/200), B5 lepszy recall melanoma ogółem (0,84 vs 0,725); uśrednienie może dać rozsądny środek
+- [ ] **Przycięty/łagodniejszy rozstrzał wag klas** (np. `sqrt()` zamiast surowej odwrotności częstości, albo twardy cap na max/min ratio) — test hipotezy #1 powyżej, czy ekstremalne wagi df/vasc (~15x) destabilizują trening; wymaga ponownego treningu na Colabie
+- [ ] Naprawić `frontend/app/page.tsx:517` — pokazywać banner niskiej pewności razem z bannerem "pilne", nie zamiast niego, niezależnie od tego który backend/model jest w produkcji (znaleziony przy okazji testowania B5, dotyczy każdego backendu)
+- [ ] Po naprawie powyższych, ponownie rozważyć B5 do produkcji
+
 ### Ograniczenie produkcyjne: RAM na VPS
 
 Serwer produkcyjny działa na VPS z 2.25 GB RAM. Obecny pipeline (YOLOv8n + YOLOv8-cls) się w tym mieści bez problemu, to małe modele. EfficientNet-B0/B3 dla Stage B też się zmieści, porównywalny rozmiar do dzisiejszego backbone'u.
