@@ -13,7 +13,8 @@ What it does:
    same seed/split logic) as train_balanced_ham_isic_colab.py, under
    `balanced_yolo_cls`. Skipped automatically if that dataset already exists at
    --workdir (e.g. built by an earlier run, persisted on Drive).
-2) Fine-tunes an EfficientNet (timm), default efficientnet_b0.
+2) Fine-tunes an EfficientNet (timm), default efficientnet_b3 (also supports
+   efficientnet_b0 and efficientnet_b5 via --backbone).
 3) Evaluates on the held-out test split, same metrics/format as the YOLO
    script's test_metrics.json (accuracy, per-class precision/recall/F1,
    confusion matrix), so results are directly comparable.
@@ -124,14 +125,14 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--backbone",
         default="efficientnet_b3",
-        choices=["efficientnet_b0", "efficientnet_b3"],
+        choices=["efficientnet_b0", "efficientnet_b3", "efficientnet_b5"],
     )
     parser.add_argument("--epochs", type=int, default=30)
     parser.add_argument("--imgsz", type=int, default=224)
-    # efficientnet_b3 has ~2-3x the params/activations of b0; 64 is a safer
-    # default on a free-tier Colab T4 (~15 GB VRAM). Raise it back up if you
-    # switch --backbone to efficientnet_b0.
-    parser.add_argument("--batch", type=int, default=64)
+    # Per-backbone activation memory scales roughly b0 < b3 < b5. Left unset
+    # (None), the batch size is picked automatically below based on --backbone;
+    # pass --batch explicitly to override.
+    parser.add_argument("--batch", type=int, default=None)
     parser.add_argument("--lr", type=float, default=3e-4)
     parser.add_argument("--weight-decay", type=float, default=1e-4)
     parser.add_argument("--dropout", type=float, default=0.2)
@@ -141,7 +142,11 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--no-install", action="store_true")
     # Dataset-build params, only used if balanced_yolo_cls doesn't exist yet at --workdir.
-    parser.add_argument("--target-train-per-class", type=int, default=1200)
+    # Cap for classes with MORE real images than this (e.g. melanocytic_nevus);
+    # classes with fewer keep all their real images uncapped, no duplication.
+    # Raised from the old 1200 now that this is a pure cap, not a
+    # duplicate-until-balanced target.
+    parser.add_argument("--target-train-per-class", type=int, default=3000)
     parser.add_argument("--max-val-per-class", type=int, default=200)
     parser.add_argument("--max-test-per-class", type=int, default=200)
     parser.add_argument("--resize-to", type=int, default=320)
@@ -150,6 +155,13 @@ def parse_args() -> argparse.Namespace:
     if unknown:
         print(f"Ignoring notebook/runtime arguments: {' '.join(unknown)}")
     return args
+
+
+_DEFAULT_BATCH_BY_BACKBONE = {
+    "efficientnet_b0": 256,
+    "efficientnet_b3": 64,
+    "efficientnet_b5": 24,
+}
 
 
 def run(cmd: list[str], cwd: Path | None = None) -> None:
@@ -410,19 +422,16 @@ def build_dataset(
             for sample in tqdm(split_samples, desc=f"Copy {split_name}/{class_name}", leave=False):
                 copy_sample(sample, output_dir / split_name / class_name, resize_to=resize_to)
 
-        if len(train) >= target_train_per_class:
-            selected_train = train[:target_train_per_class]
-        else:
-            selected_train = train[:]
-            while len(selected_train) < target_train_per_class:
-                selected_train.append(rng.choice(train))
+        # Cap only trims classes that have MORE real images than the cap (e.g.
+        # melanocytic_nevus). Classes with fewer real images than the cap keep
+        # all of them, uncapped and un-duplicated — imbalance is handled by
+        # class-weighted loss at train time instead of padding with literal
+        # copies of the same image (which just teaches the model to
+        # memorize duplicates rather than generalize).
+        selected_train = train[:target_train_per_class] if len(train) > target_train_per_class else train[:]
 
-        seen_names: dict[str, int] = {}
         for sample in tqdm(selected_train, desc=f"Copy train/{class_name}", leave=False):
-            count = seen_names.get(sample.path.stem, 0)
-            seen_names[sample.path.stem] = count + 1
-            suffix = "" if count == 0 else f"__dup{count:04d}"
-            copy_sample(sample, output_dir / "train" / class_name, resize_to=resize_to, suffix=suffix)
+            copy_sample(sample, output_dir / "train" / class_name, resize_to=resize_to)
 
         manifest[class_name] = {
             "raw_total": len(class_samples),
@@ -541,7 +550,13 @@ def build_dataloaders(data_dir: Path, imgsz: int, batch: int, workers: int):
     test_loader = torch.utils.data.DataLoader(
         test_set, batch_size=batch, shuffle=False, num_workers=workers, pin_memory=True
     )
-    return train_loader, val_loader, test_loader, train_set.classes
+
+    class_counts = [0] * len(train_set.classes)
+    for _, class_idx in train_set.samples:
+        class_counts[class_idx] += 1
+    print(f"Train samples per class (post-cap, no duplication): {dict(zip(train_set.classes, class_counts))}")
+
+    return train_loader, val_loader, test_loader, train_set.classes, class_counts
 
 
 def build_model(backbone: str, num_classes: int, dropout: float):
@@ -592,14 +607,25 @@ def run_epoch(model, loader, device, criterion, optimizer=None, scaler=None):
 
 
 def train_efficientnet(
-    model, train_loader, val_loader, device: str, epochs: int, lr: float, weight_decay: float, patience: int
+    model,
+    train_loader,
+    val_loader,
+    device: str,
+    epochs: int,
+    lr: float,
+    weight_decay: float,
+    patience: int,
+    class_weights: list[float] | None = None,
 ) -> dict:
     import copy
 
     import torch
 
     model = model.to(device)
-    criterion = torch.nn.CrossEntropyLoss(label_smoothing=0.1)
+    weight_tensor = (
+        torch.tensor(class_weights, dtype=torch.float32, device=device) if class_weights else None
+    )
+    criterion = torch.nn.CrossEntropyLoss(weight=weight_tensor, label_smoothing=0.1)
     optimizer = torch.optim.AdamW(model.parameters(), lr=lr, weight_decay=weight_decay)
     scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=epochs)
     scaler = torch.cuda.amp.GradScaler() if device.startswith("cuda") else None
@@ -676,6 +702,9 @@ def evaluate_on_test(model, test_loader, class_names: list[str], device: str, re
 
 def main() -> None:
     args = parse_args()
+    if args.batch is None:
+        args.batch = _DEFAULT_BATCH_BY_BACKBONE[args.backbone]
+        print(f"--batch not set, defaulting to {args.batch} for {args.backbone}")
     workdir = Path(args.workdir).resolve()
     data_dir = Path(args.data_dir).resolve() if args.data_dir else workdir / "balanced_yolo_cls"
     backend_dir = Path(args.backend_dir).resolve()
@@ -691,10 +720,18 @@ def main() -> None:
     if device != args.device:
         print(f"CUDA not available, falling back to device={device}")
 
-    train_loader, val_loader, test_loader, class_names = build_dataloaders(
+    train_loader, val_loader, test_loader, class_names, class_counts = build_dataloaders(
         data_dir=data_dir, imgsz=args.imgsz, batch=args.batch, workers=args.workers
     )
     print(f"Classes ({len(class_names)}): {class_names}")
+
+    # Inverse-frequency weighting: rarer classes (fewer real train images,
+    # since we no longer duplicate them up to a target) get a
+    # proportionally larger loss weight instead.
+    total_train = sum(class_counts)
+    num_classes = len(class_names)
+    class_weights = [total_train / (num_classes * count) for count in class_counts]
+    print(f"Class weights: {dict(zip(class_names, (round(w, 3) for w in class_weights)))}")
 
     model = build_model(args.backbone, num_classes=len(class_names), dropout=args.dropout)
 
@@ -707,6 +744,7 @@ def main() -> None:
         lr=args.lr,
         weight_decay=args.weight_decay,
         patience=args.patience,
+        class_weights=class_weights,
     )
 
     export_dir = workdir / "export"
