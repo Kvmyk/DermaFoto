@@ -7,7 +7,7 @@ services:
     env_file:
       - ./backend/.env
     ports:
-      - "[${VPS_IPV6_ADDR}]:8000:8000"
+      - "127.0.0.1:8000:8000"
 
   frontend:
     build:
@@ -16,5 +16,7 @@ services:
     container_name: dermavision-frontend
     depends_on:
       - backend
+    environment:
+      - NEXT_PUBLIC_API_BASE_URL=/api
     ports:
       - "3000:3000"
