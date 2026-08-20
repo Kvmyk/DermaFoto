@@ -514,7 +514,7 @@ export default function Home() {
               </div>
             )}
 
-            {hasResults && uncertain && !isUrgent && (
+            {hasResults && uncertain && (
               <div className="rounded-2xl border border-amber-500/30 bg-amber-950/15 p-4">
                 <div className="mb-1 flex items-center gap-2">
                   <AlertTriangle size={15} className="shrink-0 text-amber-400" />

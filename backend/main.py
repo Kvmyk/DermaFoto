@@ -45,6 +45,24 @@ _default_classification_model_path = (
 CLASSIFICATION_MODEL_PATH = os.getenv(
     "DERMAVISION_CLASSIFICATION_MODEL_PATH", _default_classification_model_path
 )
+# Only used when DERMAVISION_CLASSIFICATION_BACKEND=ensemble. Weight order
+# matches path order; default blend (B3=0.7, B5=0.3) is the best-performing
+# sweep point measured in backend/colab/calibrate_ensemble_efficientnet_colab.py
+# (see TODO.md) -- but that measurement used a B3 checkpoint that turned out to
+# differ from the one actually deployed, so re-verify before trusting it blindly.
+ENSEMBLE_MODEL_PATHS = [
+    path.strip()
+    for path in os.getenv(
+        "DERMAVISION_CLASSIFICATION_ENSEMBLE_MODEL_PATHS",
+        "best_efficientnet_b3.pt,best_efficientnet_b5.pt",
+    ).split(",")
+    if path.strip()
+]
+ENSEMBLE_WEIGHTS = [
+    float(weight.strip())
+    for weight in os.getenv("DERMAVISION_CLASSIFICATION_ENSEMBLE_WEIGHTS", "0.7,0.3").split(",")
+    if weight.strip()
+]
 
 
 class ClassifierBackend(Protocol):
@@ -109,6 +127,27 @@ class EfficientNetClassifierBackend:
         return indexed
 
 
+class EnsembleClassifierBackend:
+    """Averages softmax probabilities across multiple EfficientNet checkpoints
+    (e.g. B3 + B5). Weight order matches model_paths order. See TODO.md for
+    the measured B3+B5 blend results.
+    """
+
+    def __init__(self, model_paths: list[str], weights: list[float]) -> None:
+        if len(model_paths) != len(weights):
+            raise ValueError("model_paths and weights must have the same length")
+        self.backends = [EfficientNetClassifierBackend(path) for path in model_paths]
+        self.weights = weights
+
+    def predict(self, crop: Image.Image) -> list[tuple[str, float]]:
+        combined: dict[str, float] = {}
+        for backend, weight in zip(self.backends, self.weights):
+            for label, confidence in backend.predict(crop):
+                combined[label] = combined.get(label, 0.0) + weight * confidence
+        indexed = sorted(combined.items(), key=lambda item: item[1], reverse=True)
+        return indexed
+
+
 det_model: YOLO | None = None
 cls_backend: ClassifierBackend | None = None
 
@@ -121,7 +160,17 @@ else:
         "weights file to backend/best.pt"
     )
 
-if os.path.exists(CLASSIFICATION_MODEL_PATH):
+if CLASSIFICATION_BACKEND == "ensemble":
+    missing_ensemble_paths = [path for path in ENSEMBLE_MODEL_PATHS if not os.path.exists(path)]
+    if missing_ensemble_paths:
+        print(
+            f"Ensemble classification models not found: {missing_ensemble_paths}. Set "
+            "DERMAVISION_CLASSIFICATION_ENSEMBLE_MODEL_PATHS or copy the weights files into backend/."
+        )
+    else:
+        print(f"Loading ensemble classification models: {ENSEMBLE_MODEL_PATHS} (weights {ENSEMBLE_WEIGHTS})")
+        cls_backend = EnsembleClassifierBackend(ENSEMBLE_MODEL_PATHS, ENSEMBLE_WEIGHTS)
+elif os.path.exists(CLASSIFICATION_MODEL_PATH):
     print(
         f"Loading classification model ({CLASSIFICATION_BACKEND}): {CLASSIFICATION_MODEL_PATH}"
     )

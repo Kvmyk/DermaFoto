@@ -148,11 +148,37 @@ Przy tej okazji znaleziony osobny, niezależny bug w froncie: backend poprawnie 
 2. **Zwykły recall/precyzja tradeoff** — melanoma i nevus dostały w B5 2,5x więcej realnych zdjęć treningowych niż w starym B3 (cap 1200→3000, obie klasy zawsze w pełni nasycały limit w obu wariantach) plus większy backbone. To mogło samo z siebie przesunąć operating point modelu w stronę wyższej czułości na melanoma kosztem precyzji, niezależnie od mechanizmu ważenia klas.
 
 Do zrobienia później, w kolejności od najtańszego:
-- [ ] **Temperature scaling / kalibracja progu** na już wytrenowanym B5 (bez ponownego treningu) — nie zmienia rankingu predykcji, ale realistyczniej zepchnie graniczne przypadki melanoma/nevus poniżej progu 0,65, więc trafią do `uncertain` zamiast wyglądać na pewny wynik
-- [ ] **Ensemble B3 + B5** (uśrednianie prawdopodobieństw, oba checkpointy już wytrenowane, zero kosztu treningu) — B3 ma mniej fałszywych alarmów nevus→melanoma (25/200 vs 34/200), B5 lepszy recall melanoma ogółem (0,84 vs 0,725); uśrednienie może dać rozsądny środek
+- [x] **Temperature scaling / kalibracja progu** na już wytrenowanym B5 — zmierzone 2026-08-20, zerowy efekt, patrz sekcja poniżej
+- [x] **Ensemble B3 + B5** — zmierzone 2026-08-20, wygrywa z obydwoma modelami osobno, patrz sekcja poniżej
 - [ ] **Przycięty/łagodniejszy rozstrzał wag klas** (np. `sqrt()` zamiast surowej odwrotności częstości, albo twardy cap na max/min ratio) — test hipotezy #1 powyżej, czy ekstremalne wagi df/vasc (~15x) destabilizują trening; wymaga ponownego treningu na Colabie
-- [ ] Naprawić `frontend/app/page.tsx:517` — pokazywać banner niskiej pewności razem z bannerem "pilne", nie zamiast niego, niezależnie od tego który backend/model jest w produkcji (znaleziony przy okazji testowania B5, dotyczy każdego backendu)
-- [ ] Po naprawie powyższych, ponownie rozważyć B5 do produkcji
+- [x] Naprawić `frontend/app/page.tsx:517` — zrobione 2026-08-20, usunięty warunek `!isUrgent`, banner niskiej pewności pokazuje się teraz razem z bannerem "pilne"
+- [ ] Po ewentualnym wdrożeniu ensemble, ponownie rozważyć samodzielne B5 do produkcji (albo porzucić na rzecz ensemble, jeśli ten sprawdzi się w praktyce)
+
+### Temperature scaling + ensemble B3+B5 (zmierzone, 2026-08-20)
+
+Zmierzone skryptem `backend/colab/calibrate_ensemble_efficientnet_colab.py` (nowy, samodzielny, nie trenuje niczego — tylko liczy logity na już wytrenowanych checkpointach B3/B5 na tym samym splicie testowym).
+
+**Temperature scaling — zerowy efekt.** Dopasowany `T = 1,002` na splicie walidacyjnym (LBFGS, minimalizacja NLL) — praktycznie brak zmiany (val NLL 0,9182→0,9185). Model już był blisko skalibrowany zagregowanie. Ważniejsze odkrycie przy okazji: **28 z 34** fałszywych alarmów `melanocytic_nevus→melanoma` w teście B5 **już dziś ma pewność poniżej progu 0,65**, więc backend i tak je flaguje jako `uncertain` — i to się nie zmienia po kalibracji. Realne ryzyko to więc nie "34 fałszywe alarmy", tylko **6 przypadków, gdzie model jest pewnie zły** — a tych nie da się naprawić samą kalibracją (to nie problem przesunięcia pewności, tylko złego rankingu). Wynik zapisany w `temperature_efficientnet_b5.json`.
+
+**Ensemble B3+B5 — wygrywa.** Uśrednianie softmax przy wadze B5=0,3 (`ensemble_w0.3`) bije oba modele osobno na wszystkich trzech osiach jednocześnie:
+
+| Wariant | Accuracy | Recall `melanoma` | mel→nev (przeoczony rak) | nev→mel (fałszywy alarm) |
+|---|---|---|---|---|
+| B3 only | 78,1% | 82,5% | 19 | 30 |
+| B5 only | 81,5% | 84,0% | 20 | 34 |
+| **ensemble (B5=0,3)** | 81,1% | **85,0%** | **16** | **25** |
+| ensemble (B5=0,5) | **83,7%** | 86,5% | **15** | 27 |
+| ensemble (B5=0,7) | 82,4% | 84,0% | 22 | 32 |
+
+`w=0,3` ma najmniej fałszywych alarmów (priorytet, bo to dokładnie ten problem, który wywalił B5 z produkcji), `w=0,5` ma lepszą ogólną accuracy/recall i mniej przeoczonych czerniaków kosztem odrobinę więcej fałszywych alarmów — obie sensowne, `w=0,3` bezpieczniejsza. Pełne wyniki w `test_metrics_ensemble_*.json` / `ensemble_summary.json`.
+
+**Ważne zastrzeżenie odkryte przy okazji:** przeliczone tu "B3 only" (30 fałszywych alarmów) **nie zgadza się** z wcześniej zapisanym wynikiem (`test_metrics_efficientnet_b3.json`, 25 fałszywych alarmów). B5 zgadza się idealnie z wcześniejszym pomiarem, więc split jest ten sam — różni się sam checkpoint B3 na Drive (prawdopodobnie nadpisany późniejszym uruchomieniem skryptu treningowego, którego domyślny `--backbone` to wciąż `efficientnet_b3`). Lokalna kopia w repo (`backend/best_efficientnet_b3.pt`, sha256 `b8f6469d09af62355d09ad0f8010d39011bff4b0890ab1aa78a169786da0a30a`, z 2026-08-13) to prawdopodobnie ten sam plik co na VPS-ie — **do zweryfikowania przez porównanie hasha na serwerze**, zanim zaufamy wagom `0,7/0,3` bezkrytycznie. Jeśli hash się nie zgadza, ensemble trzeba przeliczyć jeszcze raz z właściwym B3.
+
+**Zaimplementowane w kodzie (2026-08-20):** `EnsembleClassifierBackend` w `backend/main.py`, aktywowany przez `DERMAVISION_CLASSIFICATION_BACKEND=ensemble`, ścieżki i wagi konfigurowalne przez `DERMAVISION_CLASSIFICATION_ENSEMBLE_MODEL_PATHS`/`DERMAVISION_CLASSIFICATION_ENSEMBLE_WEIGHTS` (domyślnie B3=0,7/B5=0,3). Jeszcze **nie wdrożone na VPS** — do zrobienia:
+- [ ] Zweryfikować hash `best_efficientnet_b3.pt` na VPS vs. lokalny/Drive (patrz wyżej)
+- [ ] Wgrać `best_efficientnet_b5.pt` na VPS (obok już tam stojącego B3)
+- [ ] Ustawić 3 zmienne środowiskowe w `backend/.env` na VPS, `git pull` + `docker compose up -d --build`
+- [ ] Sprawdzić realne zużycie RAM z dwoma modelami naraz wczytanymi (limit 2,25 GB) — nowy element ryzyka, którego wcześniej nie było przy pojedynczym backendzie
 
 ### Ograniczenie produkcyjne: RAM na VPS
 

@@ -1,0 +1,36 @@
+### Komórka 1: Kaggle credentials (nie zapisuje się na stałe w notebooku)
+import os
+from getpass import getpass
+
+os.environ["KAGGLE_USERNAME"] = getpass("Kaggle username: ")
+os.environ["KAGGLE_KEY"] = getpass("Kaggle API key: ")
+
+### Komórka 2: podpięcie Google Drive (do trzymania wyników/wag między sesjami)
+from google.colab import drive
+from pathlib import Path
+
+drive.mount("/content/drive")
+
+WORKDIR = "/content/drive/MyDrive/dermavision_cls_repair"
+Path(WORKDIR).mkdir(parents=True, exist_ok=True)
+print(f"WORKDIR = {WORKDIR}")
+
+### Komórka 3: przeniesienie raw/ (surowe dane z Kaggle: HAM10000, ISIC 2019,
+### PAD-UFES-20) z lokalnego /content na Drive, żeby kolejne sesje Colaba nie
+### musiały pobierać ich ponownie. Uruchom PO treningu/eksploracji, kiedy
+### raw/ jest już zbudowane pod LOCAL_WORKDIR poniżej (domyślny --workdir
+### skryptów, jeśli nie podałeś własnego).
+from pathlib import Path
+
+LOCAL_WORKDIR = Path("/content/dermavision_cls_repair")  # dopasuj, jeśli używałeś innego --workdir
+LOCAL_RAW = LOCAL_WORKDIR / "raw"
+DRIVE_RAW = Path(WORKDIR) / "raw"  # WORKDIR z komórki 2
+
+if not LOCAL_RAW.exists():
+    raise FileNotFoundError(f"Brak {LOCAL_RAW} -- nic do przeniesienia (jeszcze nie pobrane albo już na Drive).")
+
+DRIVE_RAW.mkdir(parents=True, exist_ok=True)
+# rsync zamiast cp -r: da się bezpiecznie przerwać i wznowić (np. gdy sesja
+# Colaba się rozłączy w trakcie kopiowania kilku GB), pomija już skopiowane pliki.
+!rsync -ah --info=progress2 "{LOCAL_RAW}/" "{DRIVE_RAW}/"
+print(f"Skopiowano {LOCAL_RAW} -> {DRIVE_RAW}")
