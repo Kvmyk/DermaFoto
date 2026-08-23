@@ -150,8 +150,11 @@ Przy tej okazji znaleziony osobny, niezależny bug w froncie: backend poprawnie 
 Do zrobienia później, w kolejności od najtańszego:
 - [x] **Temperature scaling / kalibracja progu** na już wytrenowanym B5 — zmierzone 2026-08-20, zerowy efekt, patrz sekcja poniżej
 - [x] **Ensemble B3 + B5** — zmierzone 2026-08-20, wygrywa z obydwoma modelami osobno, patrz sekcja poniżej
-- [ ] **Przycięty/łagodniejszy rozstrzał wag klas** (np. `sqrt()` zamiast surowej odwrotności częstości, albo twardy cap na max/min ratio) — test hipotezy #1 powyżej, czy ekstremalne wagi df/vasc (~15x) destabilizują trening; wymaga ponownego treningu na Colabie
+- [x] **Przycięty/łagodniejszy rozstrzał wag klas** — zmierzone 2026-08-23, **pogorszyło dokładnie ten problem, który miało naprawić** (nie wdrożone), patrz sekcja poniżej
 - [x] Naprawić `frontend/app/page.tsx:517` — zrobione 2026-08-20, usunięty warunek `!isUrgent`, banner niskiej pewności pokazuje się teraz razem z bannerem "pilne"
+- [x] **Wyższa rozdzielczość (imgsz 224→320) + focal loss**, pojedynczy B5 — zmierzone 2026-08-23, **też nie pomogło** (`test_metrics_efficientnet_b5_v3.json`), patrz sekcja poniżej
+- [ ] **Destylacja z ensemble** (B3+B5 → pojedynczy student) — zaimplementowane 2026-08-23, nowy plik `backend/colab/distill_ensemble_efficientnet_colab.py` (samodzielny, jak pozostałe skrypty Colab). Nauczyciel = zamrożony ensemble B3+B5 (te same wagi 0,7/0,3 co w produkcji), student = pojedynczy EfficientNet (domyślnie B5, `imgsz=224` — celowo bez stackowania z rozdzielczością/focal loss powyżej, żeby to był czysty test samej destylacji). Loss = `--distill-alpha` (domyślnie 0,7) ważona kombinacja KL-divergence do miękkich etykiet nauczyciela + zwykły CrossEntropy do twardej etykiety, plus opcjonalny `--distill-temperature` łagodzący rozkład nauczyciela. Eksportuje do osobnego pliku (`--run-tag distilled` domyślnie), nie nadpisuje `best_efficientnet_b5.pt` ani checkpointów nauczycieli. **Jeszcze nieuruchomione.**
+- [ ] **Inny backbone** (np. EfficientNetV2/ConvNeXt zamiast EfficientNet-B5) jako osobny, kolejny eksperyment po powyższym — nie łączyć w jednym runie, bo różne architektury zwykle potrzebują innych hiperparametrów (LR/augmentacja), co utrudniłoby przypisanie efektu
 - [ ] Po ewentualnym wdrożeniu ensemble, ponownie rozważyć samodzielne B5 do produkcji (albo porzucić na rzecz ensemble, jeśli ten sprawdzi się w praktyce)
 
 ### Temperature scaling + ensemble B3+B5 (zmierzone, 2026-08-20)
@@ -179,6 +182,36 @@ Zmierzone skryptem `backend/colab/calibrate_ensemble_efficientnet_colab.py` (now
 - [ ] Wgrać `best_efficientnet_b5.pt` na VPS (obok już tam stojącego B3)
 - [ ] Ustawić 3 zmienne środowiskowe w `backend/.env` na VPS, `git pull` + `docker compose up -d --build`
 - [ ] Sprawdzić realne zużycie RAM z dwoma modelami naraz wczytanymi (limit 2,25 GB) — nowy element ryzyka, którego wcześniej nie było przy pojedynczym backendzie
+
+### Złagodzone wagi klas, B5 samodzielnie (zmierzone, 2026-08-23) — odrzucone
+
+Przetrenowany B5 od zera na tym samym splicie (1028 próbek testowych), jedyna zmiana względem oryginalnego treningu B5 z sekcji wyżej: `compute_class_weights()` z `--class-weight-power 0,5` (pierwiastek zamiast surowej odwrotności częstości — rozstrzał wag df/vasc vs melanoma/nevus spada z ~15,7x do ~4x). Wynik w `test_metrics_efficientnet_b5_v2.json`.
+
+| Metryka | B5 oryginalny | **B5 + złagodzone wagi** | ensemble (B5=0,3), dla porównania |
+|---|---|---|---|
+| Accuracy | 81,5% | **82,4%** | 81,1% |
+| Recall `melanoma` | 0,84 | **0,85** | 0,85 |
+| `melanoma → melanocytic_nevus` (przeoczony rak) | 20 | **23 (gorzej)** | **16** |
+| `melanocytic_nevus → melanoma` (fałszywy alarm) | 34 | **38 (gorzej)** | **25** |
+
+**Hipoteza z sekcji wyżej odrzucona.** Złagodzenie rozstrzału wag klas rzeczywiście podniosło ogólną accuracy i recall melanoma (mniej "przesady" wagowej pomogło klasom jak `actinic_keratoses`), ale **konkretnie para melanoma/nevus pogorszyła się w obu kierunkach jednocześnie**, mimo że to właśnie tę parę miało naprawić. Możliwe wyjaśnienie (niezweryfikowane): zmniejszenie wag rzadkich klas (df/vasc) proporcjonalnie zwiększa udział gradientu przypadający na melanoma/nevus podczas treningu, co mogło pogłębić ich wzajemne "entanglement" zamiast je rozdzielić.
+
+**Decyzja: nie wdrażać `best_efficientnet_b5_v2.pt`.** Ensemble (B5=0,3) nadal jest jedyną zmierzoną opcją, która bije bazowy B5 na obu kierunkach pomyłki melanoma/nevus jednocześnie — zostaje priorytetem do wdrożenia na VPS (checklist w sekcji "Temperature scaling + ensemble" wyżej). Kolejna próba w kierunku pojedynczego modelu: wyższa rozdzielczość + focal loss (patrz checklist wyżej), potem ewentualnie inny backbone — każde jako osobny, izolowany eksperyment.
+
+### Wyższa rozdzielczość + focal loss, B5 samodzielnie (zmierzone, 2026-08-23) — też odrzucone
+
+Drugi z rzędu eksperyment na samym B5: `--imgsz 224→320` (dane i tak już zapisane do 320px, więc trening przy 224 tracił dostępny detal) + focal loss zamiast zwykłego ważonego CrossEntropy (miało skupić gradient na trudnych przykładach granicznych melanoma/nevus, niezależnie od częstości klas). Wynik w `test_metrics_efficientnet_b5_v3.json`.
+
+| Metryka | B5 oryginalny | B5 + softened weights (v2) | **B5 + res320+focal (v3)** | ensemble (B5=0,3), dla porównania |
+|---|---|---|---|---|
+| Accuracy | 81,5% | 82,4% | **80,9% (gorzej niż baseline)** | 81,1% |
+| Recall `melanoma` | 0,84 | 0,85 | **0,82 (gorzej niż baseline)** | 0,85 |
+| `melanoma → melanocytic_nevus` | 20 | 23 | **23 (gorzej)** | **16** |
+| `melanocytic_nevus → melanoma` | 34 | 38 | **33 (w granicach szumu, ~bez zmian)** | **25** |
+
+**Też nie zadziałało — tym razem pogorszyło się nawet accuracy i recall melanoma, nie tylko para melanoma/nevus.** Podczas treningu widać było narastający rozjazd train/val (train_acc doszło do 98,5% do epoki 23, przy val_acc oscylującym 72–80%) — prawdopodobnie mniejszy batch (12 zamiast 24, wymuszony przez wyższą rozdzielczość) w połączeniu z większym obrazem dał więcej przeuczenia, które zjadło potencjalny zysk z lepszej widoczności detali.
+
+**To już drugi z rzędu eksperyment na samym B5, który nie dogania ensemble na obu kierunkach pomyłki jednocześnie.** Decyzja: nie wdrażać `best_efficientnet_b5_v3.pt`. Zamiast kolejnych heurystyk treningowych, następny krok to **destylacja z ensemble** (patrz checklist wyżej) — bezpośrednio celuje w to, co faktycznie działa w ensemble, zamiast zgadywać.
 
 ### Ograniczenie produkcyjne: RAM na VPS
 

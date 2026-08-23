@@ -124,11 +124,15 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--backend-dir", default=str(default_backend))
     parser.add_argument(
         "--backbone",
-        default="efficientnet_b3",
+        default="efficientnet_b5",
         choices=["efficientnet_b0", "efficientnet_b3", "efficientnet_b5"],
     )
     parser.add_argument("--epochs", type=int, default=30)
-    parser.add_argument("--imgsz", type=int, default=224)
+    # 320 (not 224) to match --resize-to below: the stored dataset images are
+    # already saved at up to 320px, so training at 224 was silently downscaling
+    # data that had already been collected at higher resolution. Raised for the
+    # melanoma/nevus fine-grained confusion investigation (TODO.md).
+    parser.add_argument("--imgsz", type=int, default=320)
     # Per-backbone activation memory scales roughly b0 < b3 < b5. Left unset
     # (None), the batch size is picked automatically below based on --backbone;
     # pass --batch explicitly to override.
@@ -136,6 +140,22 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--lr", type=float, default=3e-4)
     parser.add_argument("--weight-decay", type=float, default=1e-4)
     parser.add_argument("--dropout", type=float, default=0.2)
+    # Class-weight softening (TODO.md, EfficientNet-B5 regression diagnosis
+    # hypothesis #1): raw inverse-frequency weighting gave dermatofibroma/
+    # vascular_lesion ~15x the weight of melanoma/nevus/bcc, which may have
+    # destabilized early gradients and shifted the melanoma/nevus decision
+    # boundary even though those two classes had equal weight. --class-weight-power
+    # dampens the spread (1.0 = old raw inverse-frequency behavior, 0.5 = sqrt,
+    # 0.0 = no weighting/uniform). --class-weight-max-ratio additionally hard-caps
+    # the highest weight as a multiple of the lowest one (None = no cap).
+    parser.add_argument("--class-weight-power", type=float, default=0.5)
+    parser.add_argument("--class-weight-max-ratio", type=float, default=None)
+    # Focal loss (Lin et al. 2017): down-weights already-easy examples so
+    # gradient concentrates on hard ones (e.g. borderline melanoma/nevus
+    # crops), independent of class frequency -- complements, not replaces,
+    # the class weights above (used as focal loss's alpha).
+    parser.add_argument("--loss", default="focal", choices=["ce", "focal"])
+    parser.add_argument("--focal-gamma", type=float, default=2.0)
     parser.add_argument("--patience", type=int, default=8)
     parser.add_argument("--workers", type=int, default=2)
     parser.add_argument("--device", default="cuda")
@@ -151,6 +171,11 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--max-test-per-class", type=int, default=200)
     parser.add_argument("--resize-to", type=int, default=320)
     parser.add_argument("--skip-download", action="store_true")
+    # Appended to exported weights/metrics filenames (best_<backbone><tag>.pt),
+    # so re-running an experiment on the same backbone doesn't silently
+    # overwrite a previous checkpoint -- see TODO.md's B3 checkpoint mismatch,
+    # caused by exactly that.
+    parser.add_argument("--run-tag", default=None)
     args, unknown = parser.parse_known_args()
     if unknown:
         print(f"Ignoring notebook/runtime arguments: {' '.join(unknown)}")
@@ -559,6 +584,22 @@ def build_dataloaders(data_dir: Path, imgsz: int, batch: int, workers: int):
     return train_loader, val_loader, test_loader, train_set.classes, class_counts
 
 
+def compute_class_weights(
+    class_counts: list[int], power: float, max_ratio: float | None
+) -> list[float]:
+    total_train = sum(class_counts)
+    num_classes = len(class_counts)
+    raw_weights = [total_train / (num_classes * count) for count in class_counts]
+    weights = [weight**power for weight in raw_weights]
+
+    if max_ratio is not None:
+        min_weight = min(weights)
+        cap = min_weight * max_ratio
+        weights = [min(weight, cap) for weight in weights]
+
+    return weights
+
+
 def build_model(backbone: str, num_classes: int, dropout: float):
     import timm
 
@@ -616,16 +657,36 @@ def train_efficientnet(
     weight_decay: float,
     patience: int,
     class_weights: list[float] | None = None,
+    loss_fn: str = "focal",
+    focal_gamma: float = 2.0,
 ) -> dict:
     import copy
 
     import torch
+    import torch.nn.functional as F
+
+    class FocalLoss(torch.nn.Module):
+        def __init__(self, alpha, gamma: float, label_smoothing: float) -> None:
+            super().__init__()
+            self.alpha = alpha
+            self.gamma = gamma
+            self.label_smoothing = label_smoothing
+
+        def forward(self, inputs, targets):
+            ce_loss = F.cross_entropy(
+                inputs, targets, weight=self.alpha, label_smoothing=self.label_smoothing, reduction="none"
+            )
+            pt = torch.exp(-ce_loss)
+            return ((1 - pt) ** self.gamma * ce_loss).mean()
 
     model = model.to(device)
     weight_tensor = (
         torch.tensor(class_weights, dtype=torch.float32, device=device) if class_weights else None
     )
-    criterion = torch.nn.CrossEntropyLoss(weight=weight_tensor, label_smoothing=0.1)
+    if loss_fn == "focal":
+        criterion = FocalLoss(alpha=weight_tensor, gamma=focal_gamma, label_smoothing=0.1)
+    else:
+        criterion = torch.nn.CrossEntropyLoss(weight=weight_tensor, label_smoothing=0.1)
     optimizer = torch.optim.AdamW(model.parameters(), lr=lr, weight_decay=weight_decay)
     scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=epochs)
     scaler = torch.cuda.amp.GradScaler() if device.startswith("cuda") else None
@@ -703,8 +764,13 @@ def evaluate_on_test(model, test_loader, class_names: list[str], device: str, re
 def main() -> None:
     args = parse_args()
     if args.batch is None:
-        args.batch = _DEFAULT_BATCH_BY_BACKBONE[args.backbone]
-        print(f"--batch not set, defaulting to {args.batch} for {args.backbone}")
+        base_batch = _DEFAULT_BATCH_BY_BACKBONE[args.backbone]
+        # Base batch sizes above are tuned at imgsz=224; activation memory scales
+        # roughly with pixel count, so scale batch down for larger inputs to
+        # avoid OOM (e.g. b5 @ 320px: 24 -> 12).
+        scale = (224 / args.imgsz) ** 2
+        args.batch = max(4, round(base_batch * scale / 4) * 4)
+        print(f"--batch not set, defaulting to {args.batch} for {args.backbone} at imgsz={args.imgsz}")
     workdir = Path(args.workdir).resolve()
     data_dir = Path(args.data_dir).resolve() if args.data_dir else workdir / "balanced_yolo_cls"
     backend_dir = Path(args.backend_dir).resolve()
@@ -726,11 +792,12 @@ def main() -> None:
     print(f"Classes ({len(class_names)}): {class_names}")
 
     # Inverse-frequency weighting: rarer classes (fewer real train images,
-    # since we no longer duplicate them up to a target) get a
-    # proportionally larger loss weight instead.
-    total_train = sum(class_counts)
-    num_classes = len(class_names)
-    class_weights = [total_train / (num_classes * count) for count in class_counts]
+    # since we no longer duplicate them up to a target) get a proportionally
+    # larger loss weight instead. --class-weight-power/--class-weight-max-ratio
+    # soften the raw inverse-frequency spread (see TODO.md).
+    class_weights = compute_class_weights(
+        class_counts, power=args.class_weight_power, max_ratio=args.class_weight_max_ratio
+    )
     print(f"Class weights: {dict(zip(class_names, (round(w, 3) for w in class_weights)))}")
 
     model = build_model(args.backbone, num_classes=len(class_names), dropout=args.dropout)
@@ -745,11 +812,14 @@ def main() -> None:
         weight_decay=args.weight_decay,
         patience=args.patience,
         class_weights=class_weights,
+        loss_fn=args.loss,
+        focal_gamma=args.focal_gamma,
     )
 
     export_dir = workdir / "export"
     export_dir.mkdir(parents=True, exist_ok=True)
-    weights_filename = f"best_{args.backbone}.pt"
+    tag_suffix = f"_{args.run_tag}" if args.run_tag else ""
+    weights_filename = f"best_{args.backbone}{tag_suffix}.pt"
     weights_path = export_dir / weights_filename
     torch.save(
         {
@@ -774,7 +844,7 @@ def main() -> None:
         test_loader=test_loader,
         class_names=class_names,
         device=device,
-        report_path=export_dir / f"test_metrics_{args.backbone}.json",
+        report_path=export_dir / f"test_metrics_{args.backbone}{tag_suffix}.json",
     )
 
 
