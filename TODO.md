@@ -153,8 +153,8 @@ Do zrobienia później, w kolejności od najtańszego:
 - [x] **Przycięty/łagodniejszy rozstrzał wag klas** — zmierzone 2026-08-23, **pogorszyło dokładnie ten problem, który miało naprawić** (nie wdrożone), patrz sekcja poniżej
 - [x] Naprawić `frontend/app/page.tsx:517` — zrobione 2026-08-20, usunięty warunek `!isUrgent`, banner niskiej pewności pokazuje się teraz razem z bannerem "pilne"
 - [x] **Wyższa rozdzielczość (imgsz 224→320) + focal loss**, pojedynczy B5 — zmierzone 2026-08-23, **też nie pomogło** (`test_metrics_efficientnet_b5_v3.json`), patrz sekcja poniżej
-- [ ] **Destylacja z ensemble** (B3+B5 → pojedynczy student) — zaimplementowane 2026-08-23, nowy plik `backend/colab/distill_ensemble_efficientnet_colab.py` (samodzielny, jak pozostałe skrypty Colab). Nauczyciel = zamrożony ensemble B3+B5 (te same wagi 0,7/0,3 co w produkcji), student = pojedynczy EfficientNet (domyślnie B5, `imgsz=224` — celowo bez stackowania z rozdzielczością/focal loss powyżej, żeby to był czysty test samej destylacji). Loss = `--distill-alpha` (domyślnie 0,7) ważona kombinacja KL-divergence do miękkich etykiet nauczyciela + zwykły CrossEntropy do twardej etykiety, plus opcjonalny `--distill-temperature` łagodzący rozkład nauczyciela. Eksportuje do osobnego pliku (`--run-tag distilled` domyślnie), nie nadpisuje `best_efficientnet_b5.pt` ani checkpointów nauczycieli. **Jeszcze nieuruchomione.**
-- [ ] **Inny backbone** (np. EfficientNetV2/ConvNeXt zamiast EfficientNet-B5) jako osobny, kolejny eksperyment po powyższym — nie łączyć w jednym runie, bo różne architektury zwykle potrzebują innych hiperparametrów (LR/augmentacja), co utrudniłoby przypisanie efektu
+- [x] **Destylacja z ensemble** (B3+B5 → pojedynczy student) — zmierzone 2026-08-23, **częściowy sukces, nie zastępuje ensemble**, patrz sekcja poniżej
+- [x] **Inny backbone** (ConvNeXt-Tiny zamiast EfficientNet-B5) — zmierzone 2026-08-24, **najlepszy pojedynczy model dotąd, ale asymetryczny profil błędów**, patrz sekcja poniżej
 - [ ] Po ewentualnym wdrożeniu ensemble, ponownie rozważyć samodzielne B5 do produkcji (albo porzucić na rzecz ensemble, jeśli ten sprawdzi się w praktyce)
 
 ### Temperature scaling + ensemble B3+B5 (zmierzone, 2026-08-20)
@@ -177,11 +177,11 @@ Zmierzone skryptem `backend/colab/calibrate_ensemble_efficientnet_colab.py` (now
 
 **Ważne zastrzeżenie odkryte przy okazji:** przeliczone tu "B3 only" (30 fałszywych alarmów) **nie zgadza się** z wcześniej zapisanym wynikiem (`test_metrics_efficientnet_b3.json`, 25 fałszywych alarmów). B5 zgadza się idealnie z wcześniejszym pomiarem, więc split jest ten sam — różni się sam checkpoint B3 na Drive (prawdopodobnie nadpisany późniejszym uruchomieniem skryptu treningowego, którego domyślny `--backbone` to wciąż `efficientnet_b3`). Lokalna kopia w repo (`backend/best_efficientnet_b3.pt`, sha256 `b8f6469d09af62355d09ad0f8010d39011bff4b0890ab1aa78a169786da0a30a`, z 2026-08-13) to prawdopodobnie ten sam plik co na VPS-ie — **do zweryfikowania przez porównanie hasha na serwerze**, zanim zaufamy wagom `0,7/0,3` bezkrytycznie. Jeśli hash się nie zgadza, ensemble trzeba przeliczyć jeszcze raz z właściwym B3.
 
-**Zaimplementowane w kodzie (2026-08-20):** `EnsembleClassifierBackend` w `backend/main.py`, aktywowany przez `DERMAVISION_CLASSIFICATION_BACKEND=ensemble`, ścieżki i wagi konfigurowalne przez `DERMAVISION_CLASSIFICATION_ENSEMBLE_MODEL_PATHS`/`DERMAVISION_CLASSIFICATION_ENSEMBLE_WEIGHTS` (domyślnie B3=0,7/B5=0,3). Jeszcze **nie wdrożone na VPS** — do zrobienia:
-- [ ] Zweryfikować hash `best_efficientnet_b3.pt` na VPS vs. lokalny/Drive (patrz wyżej)
-- [ ] Wgrać `best_efficientnet_b5.pt` na VPS (obok już tam stojącego B3)
-- [ ] Ustawić 3 zmienne środowiskowe w `backend/.env` na VPS, `git pull` + `docker compose up -d --build`
-- [ ] Sprawdzić realne zużycie RAM z dwoma modelami naraz wczytanymi (limit 2,25 GB) — nowy element ryzyka, którego wcześniej nie było przy pojedynczym backendzie
+**Zaimplementowane w kodzie (2026-08-20):** `EnsembleClassifierBackend` w `backend/main.py`, aktywowany przez `DERMAVISION_CLASSIFICATION_BACKEND=ensemble`, ścieżki i wagi konfigurowalne przez `DERMAVISION_CLASSIFICATION_ENSEMBLE_MODEL_PATHS`/`DERMAVISION_CLASSIFICATION_ENSEMBLE_WEIGHTS` (domyślnie B3=0,7/B5=0,3). **Wdrożone na VPS (2026-08-23)** — działa w produkcji, poniższe kroki nie zostały jednak jawnie potwierdzone/udokumentowane po fakcie, dopisać jeśli pojawi się potrzeba retroaktywnej weryfikacji:
+- [ ] Zweryfikować hash `best_efficientnet_b3.pt` na VPS vs. lokalny/Drive (patrz wyżej) — deployment działa, więc plik na pewno tam jest, ale nie potwierdzono, czy to dokładnie ten checkpoint co w pomiarach ensemble/destylacji powyżej
+- [x] Wgrać `best_efficientnet_b5.pt` na VPS (obok już tam stojącego B3) — musiało się wydarzyć, żeby wdrożenie zadziałało
+- [x] Ustawić 3 zmienne środowiskowe w `backend/.env` na VPS, `git pull` + `docker compose up -d --build` — musiało się wydarzyć, żeby wdrożenie zadziałało
+- [ ] Sprawdzić realne zużycie RAM z dwoma modelami naraz wczytanymi (limit 2,25 GB) — działa, więc się zmieściło, ale dokładna liczba niezmierzona
 
 ### Złagodzone wagi klas, B5 samodzielnie (zmierzone, 2026-08-23) — odrzucone
 
@@ -212,6 +212,45 @@ Drugi z rzędu eksperyment na samym B5: `--imgsz 224→320` (dane i tak już zap
 **Też nie zadziałało — tym razem pogorszyło się nawet accuracy i recall melanoma, nie tylko para melanoma/nevus.** Podczas treningu widać było narastający rozjazd train/val (train_acc doszło do 98,5% do epoki 23, przy val_acc oscylującym 72–80%) — prawdopodobnie mniejszy batch (12 zamiast 24, wymuszony przez wyższą rozdzielczość) w połączeniu z większym obrazem dał więcej przeuczenia, które zjadło potencjalny zysk z lepszej widoczności detali.
 
 **To już drugi z rzędu eksperyment na samym B5, który nie dogania ensemble na obu kierunkach pomyłki jednocześnie.** Decyzja: nie wdrażać `best_efficientnet_b5_v3.pt`. Zamiast kolejnych heurystyk treningowych, następny krok to **destylacja z ensemble** (patrz checklist wyżej) — bezpośrednio celuje w to, co faktycznie działa w ensemble, zamiast zgadywać.
+
+### Destylacja z ensemble, B5 jako student (zmierzone, 2026-08-23) — częściowy sukces, nie zastępuje ensemble
+
+Skrypt `backend/colab/distill_ensemble_efficientnet_colab.py`: student B5 (`imgsz=224`, bez stackowania z rozdzielczością/focal z eksperymentu v3) trenowany na `0,7 × KL(ensemble_probs ‖ student_probs) + 0,3 × CrossEntropy(student, prawdziwa_etykieta)`, nauczyciel = zamrożony ensemble B3+B5 (wagi 0,7/0,3, jak w produkcji). Wynik w `test_metrics_efficientnet_b5_distilled.json`.
+
+| Metryka | B5 oryginalny | B5 v2 (softened weights) | B5 v3 (res320+focal) | **B5 distilled** | ensemble (B5=0,3) |
+|---|---|---|---|---|---|
+| Accuracy | 81,5% | 82,4% | 80,9% | 81,9% | 81,1% |
+| Recall `melanoma` | 0,84 | 0,85 | 0,82 | 0,845 | 0,85 |
+| `melanoma → melanocytic_nevus` (przeoczony rak) | 20 | 23 | 23 | **18 (najlepszy wynik solo)** | 16 |
+| `melanocytic_nevus → melanoma` (fałszywy alarm) | 34 | 38 | 33 | **38 (bez poprawy)** | 25 |
+
+**Pierwszy eksperyment na samym B5, który realnie poprawił `melanoma → melanocytic_nevus`** (20→18, klinicznie ważniejszy kierunek: przeoczony czerniak) — jedyny z czterech solo-B5 wariantów lepszy od oryginału na tej osi. Ale `melanocytic_nevus → melanoma` (fałszywy alarm) w ogóle się nie ruszył — 38/200, tak samo źle jak w najgorszym dotychczasowym wariancie (v2).
+
+**Wniosek po czterech próbach na samym B5 (softened weights, res+focal, destylacja + wcześniejszy baseline):** żadna nie dogoniła ensemble na obu kierunkach pomyłki jednocześnie — `nevus→melanoma` wygląda na uporczywą cechę pojedynczego B5 przy tym zbiorze danych, nie coś, co dają się odkręcić samymi sztuczkami treningowymi. Destylacja jest najbliżej (poprawia jedną z dwóch osi wyraźnie), ale nie zastępuje w pełni ensemble.
+
+**Decyzja (2026-08-23): ensemble (B3+B5, w=0,3) zostaje w produkcji — wdrożone.** Zob. checklist wdrożenia niżej (część kroków potwierdzona przez działające wdrożenie, ale hash B3/RAM na VPS nie zostały jawnie zweryfikowane — do doprecyzowania, jeśli pojawi się potrzeba). **Zrewidowane 2026-08-24, patrz eksperyment z ConvNeXt-Tiny poniżej.**
+
+### Inny backbone: ConvNeXt-Tiny samodzielnie (zmierzone, 2026-08-24) — najlepszy pojedynczy model dotąd
+
+Skrypt `backend/colab/train_altbackbone_cls_colab.py`: ConvNeXt-Tiny (~28,6M parametrów, podobny rozmiar do B5) zamiast EfficientNet, ten sam przepis co oryginalny baseline B5 poza architekturą (`imgsz=224`, surowe wagi klas `power=1,0`, zwykły CrossEntropy) — jedyna zmienna to backbone. Wymagało dodania LR warmupu (`--warmup-epochs`, domyślnie 2) i obniżenia `--lr` z 3e-4 do 1e-4 — bez tego pierwsza epoka miała accuracy poniżej losowego zgadywania (LayerNorm w ConvNeXt jest dużo wrażliwszy na duży pierwszy krok optymalizatora niż BatchNorm w EfficientNet). Wynik w `test_metrics_convnext_tiny.json`.
+
+| Metryka | B5 oryginalny | B5 distilled (najlepszy solo EfficientNet) | **ConvNeXt-Tiny** | ensemble (B5=0,3) |
+|---|---|---|---|---|
+| Accuracy | 81,5% | 81,9% | **84,2% (najlepszy)** | 81,1% |
+| Recall `melanoma` | 0,84 | 0,845 | **0,895 (najlepszy)** | 0,85 |
+| `melanoma → melanocytic_nevus` (przeoczony rak) | 20 | 18 | **10 (najlepszy, prawie 2x lepiej niż baseline)** | 16 |
+| `melanocytic_nevus → melanoma` (fałszywy alarm) | 34 | 38 | 35 (bez poprawy, w okolicy najgorszych wyników) | **25 (najlepszy)** |
+
+**Pierwszy pojedynczy model, który realnie pobił ensemble na trzech z czterech osi jednocześnie** (accuracy, recall melanoma, przeoczone raki) — i to wyraźnie, nie w granicach szumu. `melanoma → melanocytic_nevus` spadło do 10/200, najniżej ze wszystkich siedmiu dotąd zmierzonych wariantów (baseline, v2, v3, distilled, ensemble w0.3/0.5/0.7).
+
+**Ale `nevus → melanoma` nadal nie ruszone** — 35/200, w tej samej złej okolicy co najgorsze próby na EfficientNet. Interpretacja: ConvNeXt przesunął punkt pracy modelu wyraźnie w stronę czułości ("w razie wątpliwości, zgłoś czerniaka") — kosztem więcej fałszywych alarmów na zwykłych znamionach, ale z radykalnie mniej przeoczonymi prawdziwymi czerniakami. Klinicznie to prawdopodobnie korzystniejszy kierunek asymetrii niż odwrotny (fałszywy alarm = niepotrzebna wizyta u dermatologa; przeoczony rak = brak leczenia), więc mimo że to nie jest pełne rozwiązanie problemu z obu stron naraz, może być lepszym kompromisem niż ensemble w praktyce.
+
+**Rozmiar:** ~110-115 MB (state_dict fp32), porównywalny z B5 — podmiana na pojedynczy ConvNeXt nie zwiększa zużycia RAM/miejsca względem obecnego ensemble, a **upraszcza produkcję do jednego modelu** (adresuje architektoniczne zastrzeżenie z 2026-08-23 o trzymaniu dwóch modeli naraz).
+
+**Decyzja (2026-08-24): wdrożenie `best_convnext_tiny.pt` na VPS w toku**, jako potencjalny zamiennik dla ensemble B3+B5 — `EfficientNetClassifierBackend` w `backend/main.py` jest już w pełni generyczny (`backbone`/`imgsz` wczytywane z checkpointu przez `timm.create_model`), więc nie wymaga zmian w kodzie, tylko: wgranie pliku wag na VPS + `DERMAVISION_CLASSIFICATION_BACKEND=efficientnet` + `DERMAVISION_CLASSIFICATION_MODEL_PATH=best_convnext_tiny.pt` w `backend/.env`. Do zrobienia po wdrożeniu:
+- [ ] Porównać w praktyce z ensemble na realnych zdjęciach (nie tylko test split) — zwłaszcza subiektywne wrażenie liczby fałszywych alarmów na zwykłych znamionach
+- [ ] Sprawdzić, ile z 35 `nevus→melanoma` fałszywych alarmów już łapie próg pewności 0,65 (analogicznie do analizy temperature scaling dla B5) — może realne ryzyko jest mniejsze niż surowa liczba sugeruje
+- [ ] Zdecydować: ConvNeXt-Tiny zamiast ensemble (prostsza produkcja, jeden model) czy zostawić ensemble (mniej fałszywych alarmów) — do ustalenia po powyższych punktach
 
 ### Ograniczenie produkcyjne: RAM na VPS
 
