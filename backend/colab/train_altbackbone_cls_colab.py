@@ -26,11 +26,23 @@ tf_efficientnetv2_m, resnet50 (classic, very different inductive bias, useful
 as a sanity check). ConvNeXt in particular sometimes wants a lower --lr than
 EfficientNet's 3e-4 default here -- if training looks unstable, try --lr 1e-4.
 
+Two-phase (freeze-then-unfreeze) fine-tuning (TODO.md, 2026-08-24): every
+prior experiment (this script included, single-phase) fine-tuned the whole
+network from epoch 1. Literature on a comparable melanoma-sensitivity task
+reports a further sensitivity gain from a two-phase protocol instead: Phase 1
+trains only the freshly-initialized classifier head with the pretrained
+backbone completely frozen (--freeze-epochs, default 5, at --freeze-lr,
+default 1e-3 -- can be higher than --lr since the pretrained backbone weights
+aren't touched yet); Phase 2 unfreezes everything and fine-tunes jointly at
+the low --lr (with warmup, as before) for --epochs epochs. Set
+--freeze-epochs 0 to fall back to the old single-phase behavior unchanged.
+
 Usage (Colab), assuming the Kaggle-credentials and Drive-mount cells from
 snippet_kaggle_and_drive.txt already ran:
 
     sys.argv = ["train_altbackbone_cls_colab.py",
-                "--workdir", "/content/drive/MyDrive/dermavision_cls_repair"]
+                "--workdir", "/content/drive/MyDrive/dermavision_cls_repair",
+                "--run-tag", "2phase"]
     main()
 
 Exports to a SEPARATE file (best_<backbone>.pt / test_metrics_<backbone>.json
@@ -169,6 +181,10 @@ def parse_args() -> argparse.Namespace:
     # Lower default + warmup below are the standard ConvNeXt fine-tuning fix.
     parser.add_argument("--lr", type=float, default=1e-4)
     parser.add_argument("--warmup-epochs", type=int, default=2)
+    # Phase 1 (see module docstring): 0 disables the two-phase protocol and
+    # reproduces the old single-phase behavior exactly.
+    parser.add_argument("--freeze-epochs", type=int, default=5)
+    parser.add_argument("--freeze-lr", type=float, default=1e-3)
     parser.add_argument("--weight-decay", type=float, default=1e-4)
     parser.add_argument("--dropout", type=float, default=0.2)
     # Raw inverse-frequency weighting (power=1.0), matching the ORIGINAL B5
@@ -583,11 +599,47 @@ def build_model(backbone: str, num_classes: int, dropout: float):
     return timm.create_model(backbone, pretrained=True, num_classes=num_classes, drop_rate=dropout)
 
 
-def run_epoch(model, loader, device, criterion, optimizer=None, scaler=None):
+def set_backbone_trainable(model, trainable: bool) -> None:
+    """Freezes/unfreezes every param except the classifier head (Phase 1/2 switch).
+
+    Uses timm's model.get_classifier() rather than guessing attribute names
+    (fc/head/classifier differ per architecture family), so this works for
+    any --backbone value, not just convnext_tiny.
+    """
+    for param in model.parameters():
+        param.requires_grad = trainable
+    for param in model.get_classifier().parameters():
+        param.requires_grad = True
+
+
+def frozen_batchnorm_modules(model) -> list:
+    """BatchNorm modules outside the head, to force into eval() during Phase 1.
+
+    Freezing params via requires_grad alone stops gradient updates but does
+    NOT stop BatchNorm from updating its running mean/var while in train()
+    mode -- that would keep drifting the "frozen" backbone's stats. ConvNeXt
+    (the default backbone here) uses LayerNorm, which has no running stats
+    and isn't affected either way; this only matters for BatchNorm-based
+    --backbone choices like resnet50 or the EfficientNet family.
+    """
+    import torch.nn as nn
+
+    head_modules = set(model.get_classifier().modules())
+    return [
+        module
+        for module in model.modules()
+        if isinstance(module, (nn.BatchNorm1d, nn.BatchNorm2d, nn.BatchNorm3d)) and module not in head_modules
+    ]
+
+
+def run_epoch(model, loader, device, criterion, optimizer=None, scaler=None, frozen_bn_modules=None):
     import torch
 
     is_train = optimizer is not None
     model.train(is_train)
+    if is_train and frozen_bn_modules:
+        for module in frozen_bn_modules:
+            module.eval()
 
     total_loss = 0.0
     correct = 0
@@ -635,6 +687,7 @@ def train_model(
     patience: int,
     class_weights: list[float] | None = None,
     warmup_epochs: int = 0,
+    freeze_backbone: bool = False,
 ) -> dict:
     import copy
 
@@ -645,7 +698,12 @@ def train_model(
         torch.tensor(class_weights, dtype=torch.float32, device=device) if class_weights else None
     )
     criterion = torch.nn.CrossEntropyLoss(weight=weight_tensor, label_smoothing=0.1)
-    optimizer = torch.optim.AdamW(model.parameters(), lr=lr, weight_decay=weight_decay)
+    # Only pass trainable params to the optimizer -- during Phase 1
+    # (freeze_backbone=True) that's the head alone, so AdamW's per-param
+    # moment estimates aren't wasted tracking params that never get a gradient.
+    trainable_params = [param for param in model.parameters() if param.requires_grad]
+    optimizer = torch.optim.AdamW(trainable_params, lr=lr, weight_decay=weight_decay)
+    frozen_bn_modules = frozen_batchnorm_modules(model) if freeze_backbone else None
 
     warmup_epochs = min(max(warmup_epochs, 0), max(epochs - 1, 0))
     if warmup_epochs > 0:
@@ -668,7 +726,9 @@ def train_model(
     epochs_without_improvement = 0
 
     for epoch in range(1, epochs + 1):
-        train_loss, train_acc = run_epoch(model, train_loader, device, criterion, optimizer, scaler)
+        train_loss, train_acc = run_epoch(
+            model, train_loader, device, criterion, optimizer, scaler, frozen_bn_modules=frozen_bn_modules
+        )
         val_loss, val_acc = run_epoch(model, val_loader, device, criterion)
         scheduler.step()
 
@@ -769,6 +829,32 @@ def main() -> None:
     print(f"Class weights: {dict(zip(class_names, (round(w, 3) for w in class_weights)))}")
 
     model = build_model(args.backbone, num_classes=len(class_names), dropout=args.dropout)
+
+    if args.freeze_epochs > 0:
+        print(
+            f"\n=== Phase 1/2: backbone frozen, head only "
+            f"({args.freeze_epochs} epochs, lr={args.freeze_lr}) ==="
+        )
+        set_backbone_trainable(model, trainable=False)
+        train_model(
+            model=model,
+            train_loader=train_loader,
+            val_loader=val_loader,
+            device=device,
+            epochs=args.freeze_epochs,
+            lr=args.freeze_lr,
+            weight_decay=args.weight_decay,
+            # No early stopping in this short warm-up phase -- it always runs
+            # its full --freeze-epochs.
+            patience=args.freeze_epochs + 1,
+            class_weights=class_weights,
+            warmup_epochs=0,
+            freeze_backbone=True,
+        )
+        print(f"\n=== Phase 2/2: full fine-tune, backbone unfrozen ({args.epochs} epochs, lr={args.lr}) ===")
+        set_backbone_trainable(model, trainable=True)
+    else:
+        print("\n=== Single-phase training (--freeze-epochs 0) ===")
 
     train_model(
         model=model,

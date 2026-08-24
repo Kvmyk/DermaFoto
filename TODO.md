@@ -252,6 +252,54 @@ Skrypt `backend/colab/train_altbackbone_cls_colab.py`: ConvNeXt-Tiny (~28,6M par
 - [ ] Sprawdzić, ile z 35 `nevus→melanoma` fałszywych alarmów już łapie próg pewności 0,65 (analogicznie do analizy temperature scaling dla B5) — może realne ryzyko jest mniejsze niż surowa liczba sugeruje
 - [ ] Zdecydować: ConvNeXt-Tiny zamiast ensemble (prostsza produkcja, jeden model) czy zostawić ensemble (mniej fałszywych alarmów) — do ustalenia po powyższych punktach
 
+### Dwuetapowy (freeze→unfreeze) fine-tuning ConvNeXt (zmierzone, 2026-08-24) — odrzucone, hipoteza się nie potwierdziła
+
+**Zaobserwowane 2026-08-24 (użytkownik, testy poza test-splitem):** `nevus→melanoma` sprawia w praktyce wrażenie częstsze, niż liczba 35/200 z testu sugeruje — traktowane jako realny, nieodłożony problem, nie tylko artefakt jednego pomiaru.
+
+**Hipoteza (literatura):** praca 2026 na ResNet50 (wysokoczuła detekcja czerniaka) notuje zysk czułości >4pp z dwuetapowego fine-tuningu (Faza 1: backbone zamrożony, trenuje się tylko głowica; Faza 2: cały model odmrożony, fine-tuning przy niskim LR) względem jednofazowego, na analogicznym zadaniu. Zaimplementowane jako `--freeze-epochs`/`--freeze-lr` w `train_altbackbone_cls_colab.py` (domyślnie 5 epok fazy 1 przy lr=1e-3, potem faza 2 identyczna jak dotychczasowy jednofazowy przepis — imgsz=224, surowe wagi klas, warmup+lr=1e-4).
+
+Wynik w `best_convnext_tiny_freeze.json`:
+
+| Metryka | ConvNeXt jednofazowy (baseline, 2026-08-24) | **ConvNeXt dwuetapowy (freeze→unfreeze)** |
+|---|---|---|
+| Accuracy | 84,2% | **83,7% (gorzej)** |
+| Recall `melanoma` | 0,895 | **0,87 (gorzej)** |
+| `melanoma → melanocytic_nevus` (przeoczony rak) | 10 (najlepszy dotychczasowy wynik) | **14 (gorzej — zgubiliśmy dotychczasową przewagę)** |
+| `melanocytic_nevus → melanoma` (fałszywy alarm) | 35 | **37 (lekko gorzej, w zasadzie bez zmiany)** |
+
+**Hipoteza z literatury się nie potwierdziła na naszych danych.** Dwuetapowy protokół nie tylko nie poprawił `nevus→melanoma` (dokładnie tego, co miał naprawić — 35→37, w granicach szumu, ale na pewno nie lepiej), ale też pogorszył wszystko inne, łącznie z `melanoma→nevus`, gdzie jednofazowy ConvNeXt miał dotąd najlepszy wynik ze wszystkich eksperymentów (10/200 → 14/200).
+
+Możliwe wyjaśnienie (niezweryfikowane): głowica trenowana samodzielnie w fazie 1 (lr=1e-3, backbone zamrożony) mogła osiąść w gorszym lokalnym optimum niż głowica trenowana od razu razem z całą siecią pod warmupem — literatura była na ResNet50 (BatchNorm, inna architektura, inny dataset), nie na ConvNeXt z tym konkretnym splitem.
+
+**Decyzja: nie wdrażać `best_convnext_tiny_freeze.pt`.** Zostaje `best_convnext_tiny.pt` (jednofazowy, sekcja wyżej) jako najlepszy pojedynczy model dotąd. To już siódmy z rzędu eksperyment (złagodzone wagi, res+focal, destylacja, inny backbone, teraz dwuetapowy trening), gdzie `nevus→melanoma` konkretnie nie chce ustąpić samym trikom treningowym na tym samym zbiorze danych — coraz mocniejszy sygnał, że to nie jest coś, co odkręci kolejna wariacja receptury treningowej.
+
+**Rekomendacja #2 (jedyna nieprzetestowana jeszcze, większy zakres):** segmentacja zmiany przed klasyfikacją (usunięcie zdrowej skóry/włosów/artefaktów z kadru zamiast całego bounding-boxa) — literatura wskazuje to jako dominującą metodologię redukcji fałszywych alarmów w tym zadaniu, bo nieregularność brzegu (kluczowa cecha odróżniająca czerniaka od znamienia) jest trudna do oceny, gdy w kadrze miesza się zmiana ze zdrową skórą. Dane wejściowe teoretycznie już mamy — Stage A był trenowany na ISIC 2018 Task 1, który ma maski segmentacyjne, tylko skonwertowane do bounding-boxów pod YOLO detekcję. Wymaga jednak przebudowy pipeline'u (YOLO-seg albo osobny model segmentacji + zmiana logiki przycinania w `backend/main.py`) — osobna sesja, nie jednorazowa zmiana skryptu.
+
+Źródła: [Two-Stage Fine-Tuning of ResNet50 for High-Sensitivity Melanoma Detection](https://arxiv.org/pdf/2606.17504), [Two-Stage Deep Neural Network via Ensemble Learning for Melanoma Classification](https://pmc.ncbi.nlm.nih.gov/articles/PMC8804371/), [A Collaborative Learning Model for Skin Lesion Segmentation and Classification](https://pmc.ncbi.nlm.nih.gov/articles/PMC10001355/), [Melanoma and Nevus Classification Using Handcraft and Deep Learning Feature Fusion](https://www.ncbi.nlm.nih.gov/pmc/articles/PMC7516968/)
+
+### Cross-architektoniczny ensemble: EfficientNet-B3 + ConvNeXt-Tiny (zmierzone, 2026-08-24) — nowy najlepszy wynik
+
+Po odrzuceniu dwuetapowego fine-tuningu (wyżej) i segmentacji (za duży zakres na teraz) użytkownik zwrócił uwagę, że we własnym prywatnym teście ensemble B3+B5 sprawdzał się najlepiej praktycznie — warto więc sprawdzić ensemble złożony z **różnych rodzin architektur** (B3=EfficientNet, ConvNeXt-Tiny), nie tylko różnych rozmiarów tej samej rodziny jak dotychczasowy B3+B5. Zmierzone nowym, samodzielnym skryptem `backend/colab/ensemble_crossarch_colab.py` (uogólniona wersja `calibrate_ensemble_efficientnet_colab.py`, działa dla dowolnej pary checkpointów `timm`, nie tylko B3/B5) — tylko pomiar, bez treningu, na tym samym splicie testowym.
+
+| Wariant | Accuracy | Recall `melanoma` | `melanoma→nevus` (przeoczony rak) | `nevus→melanoma` (fałszywy alarm) |
+|---|---|---|---|---|
+| B3 samodzielnie | 78,1% | 82,5% | 19 | 30 |
+| ConvNeXt-Tiny samodzielnie | 84,2% | 89,5% | 10 | 35 |
+| ensemble w(ConvNeXt)=0,3 | 80,6% | 86,0% | 16 | 30 |
+| **ensemble w(ConvNeXt)=0,5** | **84,2%** | **88,0%** | **14** | **27** |
+| ensemble w(ConvNeXt)=0,7 | 84,6% | 89,0% | 12 | 35 (zero synergii) |
+| B3+B5 (w=0,3), wdrożony w produkcji | 81,1% | 85,0% | 16 | 25 |
+| B3+B5 (w=0,5) | 83,7% | 86,5% | 15 | 27 |
+
+**w=0,5 (B3 i ConvNeXt po równo) to nowy najlepszy zmierzony wynik ensemble w całym projekcie:** ta sama accuracy co sam ConvNeXt (84,2%, zero kosztu za dodanie B3), recall melanoma blisko ConvNeXt (0,88 vs 0,895), `mel→nev` wyraźnie lepszy niż B3 (14 vs 19), a `nev→mel` spada z problematycznych 35 (ConvNeXt solo, najgorszy dotychczasowy pojedynczy wynik) do 27 — w okolicy najlepszego dotąd zmierzonego wyniku (25, obecnie wdrożony B3+B5 w0,3), przy jednocześnie wyraźnie lepszej accuracy i recall melanoma niż ten wdrożony wariant. Bije wdrożony B3+B5 (w=0,3) na 3 z 4 osi (accuracy, recall, mel→nev), przegrywa tylko nieznacznie na `nev→mel` (27 vs 25, różnica 2/200).
+
+**Ciekawy, nieoczekiwany wzorzec:** synergia na `nev→mel` jest punktowa, nie monotoniczna względem wagi — przy w=0,7 (przewaga ConvNeXt) `nev→mel` wraca dokładnie do 35, identycznie jak ConvNeXt samodzielnie, czyli zero efektu uśredniania przy tej wadze. Synergia koncentruje się konkretnie wokół zbalansowanej wagi 0,5, nie rośnie/maleje płynnie wraz z wagą.
+
+**Decyzja: kandydat do zamiany produkcyjnego ensemble.** `best_efficientnet_b3.pt` + `best_convnext_tiny.pt` z wagą 0,5/0,5 zamiast obecnego B3+B5 (0,7/0,3) — rozmiar porównywalny (ConvNeXt-Tiny ~110-115MB, podobnie do B5, więc łączne zużycie RAM na VPS nie powinno się istotnie zmienić względem już działającego wdrożenia). Wymaga tylko: wgrania `best_convnext_tiny.pt` na VPS obok istniejącego B3, i zmiany `DERMAVISION_CLASSIFICATION_ENSEMBLE_MODEL_PATHS`/`_WEIGHTS` w `backend/.env` — `EnsembleClassifierBackend` już to obsługuje bez zmian w kodzie.
+
+- [ ] Zdecydować ostatecznie: wdrożyć B3+ConvNeXt (w=0,5) w miejsce B3+B5, czy zostać przy obecnym B3+B5 (różnica jest mała — głównie kwestia tego, czy wolimy nieco lepszą ogólną skuteczność, czy 2 mniej fałszywych alarmów)
+- [ ] Jeśli wdrożenie: wgrać `best_convnext_tiny.pt` na VPS, zaktualizować `.env`, `git pull` + `docker compose up -d --build`
+
 ### Ograniczenie produkcyjne: RAM na VPS
 
 Serwer produkcyjny działa na VPS z 2.25 GB RAM. Obecny pipeline (YOLOv8n + YOLOv8-cls) się w tym mieści bez problemu, to małe modele. EfficientNet-B0/B3 dla Stage B też się zmieści, porównywalny rozmiar do dzisiejszego backbone'u.
