@@ -301,6 +301,16 @@ Po odrzuceniu dwuetapowego fine-tuningu (wyżej) i segmentacji (za duży zakres 
 - [x] Zweryfikować w praktyce (nie tylko na test-splicie) — użytkownik przetestował realnym zdjęciem znamienia melanocytarnego: model dał `melanoma` jako top-1 (spodziewane, mieści się w zmierzonych 27/200 `nev→mel`), **ale poprawnie pokazał baner "niska pewność"** (próg pewności/marginesu złapał ten przypadek) — mechanizm bezpieczeństwa zadziałał zgodnie z projektem, użytkownik nie zobaczył fałszywie pewnego wyniku
 - [ ] Dalsza obserwacja w praktyce na większej liczbie zdjęć, żeby potwierdzić, że to nie odosobniony dobry przypadek
 
+### Od tego zaczynamy (następna sesja): Stage A nie wykrywa `vascular_lesion`
+
+**Zaobserwowane (użytkownik, 2026-08-25):** dla zdjęć zmian naczyniowych Stage A (detektor) często **w ogóle nie rysuje ramki** — zdjęcie nigdy nie trafia do klasyfikatora, niezależnie od tego, jaki mamy ensemble w Stage B. To osobny problem od wszystkiego, czym zajmowaliśmy się dotąd w tej sesji (Stage B/klasyfikacja) — dotyczy wcześniejszego etapu pipeline'u.
+
+**Zdiagnozowana przyczyna (sprawdzone w kodzie):** `train_stage_a_detect_colab.py` trenuje detektor wyłącznie na ISIC 2018 Task 1 (maski segmentacyjne → boxy), gdzie zmiany naczyniowe są rzadkie/nieobecne — ISIC Archive historycznie zdominowany przez zmiany barwnikowe. Detektor prawdopodobnie nigdy nie widział wystarczająco przykładów tego wzorca wizualnego (rozlana czerwień, brak wyraźnej pigmentowanej granicy), więc nie rozpoznaje go jako "zmiana do zaznaczenia" (albo daje pewność poniżej `DERMAVISION_DETECTION_THRESHOLD=0,45`). Przy okazji znaleziony martwy kod: skrypt **pobiera** PH2 (`ensure_raw_datasets()`), ale nigdy go nie używa do budowy datasetu (`bootstrap_dataset()` wywołuje tylko `build_from_isic()`, nie ma `build_from_ph2()`) — nieistotne dla tego konkretnego problemu (PH2 to same zmiany melanocytarne, brak naczyniowych), ale warto odnotować jako osobną, mniejszą sprawę do ewentualnego posprzątania.
+
+**Plan naprawy (NIE zaimplementowane jeszcze):** dorzucić do treningu Stage A zdjęcia `vascular_lesion` z HAM10000/ISIC 2019 (te same źródła co Stage B, ~kilkaset zdjęć), z przybliżonym, heurystycznym boxem (np. ~85% ramki, wyśrodkowany) zamiast prawdziwej maski segmentacyjnej — uzasadnione tym, że zdjęcia dermoskopowe są z założenia wykadrowane na środek zmiany. Świadomie tylko do splitu **train** (nie val/test), żeby nie zanieczyszczać metryki walidacyjnej przybliżonymi/niepewnymi etykietami. Wymaga dopisania do `train_stage_a_detect_colab.py`: parsowania metadanych HAM10000/ISIC2019 (reużycie logiki z `train_efficientnet_cls_colab.py`), pobrania tych dwóch datasetów (obecnie Stage A ich nie ściąga), i funkcji generującej słabą etykietę zamiast maski.
+
+**Po tym wracamy do Stage B** — otwarte, nieprzetestowane pomysły czekają: ensemble 3-way (B3+B5+ConvNeXt, tani do zmierzenia, wynik niepewny — brak zmierzonej interakcji B5×ConvNeXt), stacking/meta-learner zamiast stałej wagi (droższy, ale celuje bezpośrednio w `nev→mel`, patrz rozważania wyżej).
+
 ### Ograniczenie produkcyjne: RAM na VPS
 
 Serwer produkcyjny działa na VPS z 2.25 GB RAM. Obecny pipeline (YOLOv8n + YOLOv8-cls) się w tym mieści bez problemu, to małe modele. EfficientNet-B0/B3 dla Stage B też się zmieści, porównywalny rozmiar do dzisiejszego backbone'u.
