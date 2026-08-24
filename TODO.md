@@ -295,10 +295,11 @@ Po odrzuceniu dwuetapowego fine-tuningu (wyżej) i segmentacji (za duży zakres 
 
 **Ciekawy, nieoczekiwany wzorzec:** synergia na `nev→mel` jest punktowa, nie monotoniczna względem wagi — przy w=0,7 (przewaga ConvNeXt) `nev→mel` wraca dokładnie do 35, identycznie jak ConvNeXt samodzielnie, czyli zero efektu uśredniania przy tej wadze. Synergia koncentruje się konkretnie wokół zbalansowanej wagi 0,5, nie rośnie/maleje płynnie wraz z wagą.
 
-**Decyzja: kandydat do zamiany produkcyjnego ensemble.** `best_efficientnet_b3.pt` + `best_convnext_tiny.pt` z wagą 0,5/0,5 zamiast obecnego B3+B5 (0,7/0,3) — rozmiar porównywalny (ConvNeXt-Tiny ~110-115MB, podobnie do B5, więc łączne zużycie RAM na VPS nie powinno się istotnie zmienić względem już działającego wdrożenia). Wymaga tylko: wgrania `best_convnext_tiny.pt` na VPS obok istniejącego B3, i zmiany `DERMAVISION_CLASSIFICATION_ENSEMBLE_MODEL_PATHS`/`_WEIGHTS` w `backend/.env` — `EnsembleClassifierBackend` już to obsługuje bez zmian w kodzie.
+**Decyzja: zamiana produkcyjnego ensemble — wdrożone (2026-08-25).** `best_efficientnet_b3.pt` + `best_convnext_tiny.pt` z wagą 0,5/0,5 zastąpiły B3+B5 (0,7/0,3) na VPS. Rozmiar porównywalny (ConvNeXt-Tiny ~110-115MB, podobnie do B5), więc zużycie RAM nie powinno się istotnie zmienić względem poprzedniego działającego wdrożenia. `EnsembleClassifierBackend` obsłużył to bez żadnych zmian w kodzie — tylko wgranie pliku wag i zmiana `DERMAVISION_CLASSIFICATION_ENSEMBLE_MODEL_PATHS`/`_WEIGHTS` w `backend/.env`.
 
-- [ ] Zdecydować ostatecznie: wdrożyć B3+ConvNeXt (w=0,5) w miejsce B3+B5, czy zostać przy obecnym B3+B5 (różnica jest mała — głównie kwestia tego, czy wolimy nieco lepszą ogólną skuteczność, czy 2 mniej fałszywych alarmów)
-- [ ] Jeśli wdrożenie: wgrać `best_convnext_tiny.pt` na VPS, zaktualizować `.env`, `git pull` + `docker compose up -d --build`
+- [x] Wgrać `best_convnext_tiny.pt` na VPS obok istniejącego B3, zaktualizować `.env`, `docker compose up -d --build` — zrobione
+- [x] Zweryfikować w praktyce (nie tylko na test-splicie) — użytkownik przetestował realnym zdjęciem znamienia melanocytarnego: model dał `melanoma` jako top-1 (spodziewane, mieści się w zmierzonych 27/200 `nev→mel`), **ale poprawnie pokazał baner "niska pewność"** (próg pewności/marginesu złapał ten przypadek) — mechanizm bezpieczeństwa zadziałał zgodnie z projektem, użytkownik nie zobaczył fałszywie pewnego wyniku
+- [ ] Dalsza obserwacja w praktyce na większej liczbie zdjęć, żeby potwierdzić, że to nie odosobniony dobry przypadek
 
 ### Ograniczenie produkcyjne: RAM na VPS
 
