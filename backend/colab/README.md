@@ -73,22 +73,44 @@ Output:
 - `export/test_metrics_<backbone>.json` — same format as `test_metrics.json`, for direct comparison
 - Weights are also auto-copied into `--backend-dir` (default `backend/`), same as the YOLO script
 
-Recorded results so far (`TODO.md`, same 1028-sample test split): YOLOv8n-cls 71.3%
-accuracy / melanoma recall 0.68, YOLO26n-cls 71.7% / 0.705, EfficientNet-B0 72.9% / 0.71
-— but melanoma→`melanocytic_nevus` misclassifications (the clinically worst error)
-went 14→21→20 across those three, so EfficientNet-B0 isn't an unambiguous win. B3
-comparison pending.
+Early recorded results (`TODO.md`, same 1028-sample test split): YOLOv8n-cls 71.3%
+accuracy / melanoma recall 0.68, YOLO26n-cls 71.7% / 0.705, EfficientNet-B0 72.9% / 0.71.
+The full experiment log (B3, B5, distillation, ConvNeXt, ensembles) is in `TODO.md`.
+
+## Current production Stage B
+
+Ensemble of EfficientNet-B3 + ConvNeXt-Tiny, weights 0.5/0.5 (deployed 2026-08-25):
+84.2% accuracy, melanoma recall 0.88, mel→nev 14/200, nev→mel 27/200. The baseline
+was re-verified against `lesion_id` leakage with `audit_lesion_split_colab.py`.
+
+## Script index
+
+| Script | Stage | Status |
+|---|---|---|
+| `train_stage_a_detect_colab.py` | A — detector (ISIC 2018 Task 1 masks → boxes) | production `best.pt` |
+| `train_stage_a_detect_vasc_colab.py` | A — detector + weak-box `vascular_lesion` images | rolled back, needs revision before reuse |
+| `train_ham10000_colab.py` | B — YOLO-cls, HAM10000 only | legacy |
+| `train_balanced_ham_isic_colab.py` | B — YOLO-cls, HAM10000 + ISIC 2019 + PAD-UFES-20 | legacy baseline |
+| `train_efficientnet_cls_colab.py` | B — EfficientNet (B0/B3/B5) | B3 in production ensemble |
+| `train_altbackbone_cls_colab.py` | B — alternative backbones (ConvNeXt-Tiny) | ConvNeXt-Tiny in production ensemble |
+| `calibrate_ensemble_efficientnet_colab.py` | B — temperature scaling + B3/B5 blend sweep | superseded |
+| `distill_ensemble_efficientnet_colab.py` | B — distillation into a single B5 | rejected |
+| `ensemble_crossarch_colab.py` | B — B3 + ConvNeXt blend sweep (measurement only) | selected the production 0.5/0.5 blend |
+| `audit_lesion_split_colab.py` | B — lesion-disjoint re-evaluation (measurement only) | done |
+| `explore_scin_dataset.py` | C — SCIN exploration | archived, Stage C dropped 2026-09-13 |
 
 ## Deploying a trained classifier to the backend
 
 `backend/main.py` picks the Stage B backend via `DERMAVISION_CLASSIFICATION_BACKEND`:
 - `yolo` (default): expects a YOLO-cls checkpoint (`best_ham.pt`) at `DERMAVISION_CLASSIFICATION_MODEL_PATH`.
-- `efficientnet`: expects a `train_efficientnet_cls_colab.py` checkpoint (default path
-  `best_efficientnet_b3.pt`) at `DERMAVISION_CLASSIFICATION_MODEL_PATH`.
+- `efficientnet`: expects a `timm` state-dict checkpoint (EfficientNet or ConvNeXt; the
+  backbone name is stored in the checkpoint) at `DERMAVISION_CLASSIFICATION_MODEL_PATH`.
+- `ensemble`: weighted softmax average over several `timm` checkpoints.
 
-To try an EfficientNet checkpoint locally/on the VPS, in `backend/.env`:
+Production configuration in `backend/.env`:
 ```
-DERMAVISION_CLASSIFICATION_BACKEND=efficientnet
-DERMAVISION_CLASSIFICATION_MODEL_PATH=best_efficientnet_b3.pt
+DERMAVISION_CLASSIFICATION_BACKEND=ensemble
+DERMAVISION_CLASSIFICATION_ENSEMBLE_MODEL_PATHS=best_efficientnet_b3.pt,best_convnext_tiny.pt
+DERMAVISION_CLASSIFICATION_ENSEMBLE_WEIGHTS=0.5,0.5
 ```
 and make sure `timm`/`torch`/`torchvision` are installed (`pip install -r requirements.txt`).

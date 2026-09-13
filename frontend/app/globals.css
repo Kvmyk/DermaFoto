@@ -1,26 +1,62 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/*
+ * DermaVision design tokens.
+ * Clinical, light palette: warm paper canvas, ink text, deep petrol accent.
+ * Risk colours are reserved for clinical meaning only — low risk is neutral
+ * slate on purpose, so a "benign-looking" result never reads as an all-clear.
+ */
+@theme {
+  --font-sans: var(--font-plex-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-plex-mono), ui-monospace, "SFMono-Regular", monospace;
+
+  --color-canvas: #f5f4f0;
+  --color-surface: #ffffff;
+  --color-surface-muted: #faf9f6;
+  --color-line: #e2e0d9;
+  --color-line-strong: #cbc8be;
+
+  --color-ink: #1a2123;
+  --color-ink-muted: #545d61;
+  --color-ink-subtle: #858d91;
+
+  --color-brand: #1d5c58;
+  --color-brand-strong: #154542;
+  --color-brand-soft: #e5efed;
+
+  --color-risk-high: #b42318;
+  --color-risk-high-soft: #fcebe9;
+  --color-risk-moderate: #b54708;
+  --color-risk-moderate-soft: #fdf1e1;
+  --color-risk-low: #475467;
+  --color-risk-low-soft: #edf0f3;
+
+  --color-caution: #8a5a00;
+  --color-caution-soft: #fdf6e3;
+  --color-caution-line: #eed9a3;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  background: var(--color-canvas);
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--color-canvas);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-tap-highlight-color: transparent;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-brand);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
 }

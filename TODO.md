@@ -1,8 +1,25 @@
-# DermaVision: Roadmap rozwoju (rozszerzenie klas + nowy model)
+# DermaVision: Roadmap i dziennik eksperymentów
 
-> Plan oparty na researchu (datasety, architektury, publikacje) zebranym w sierpniu 2026. Zastępuje poprzednią, nieaktualną listę TODO.
+> Plan oparty na researchu (datasety, architektury, publikacje) zebranym w sierpniu 2026, uzupełniany na bieżąco wynikami eksperymentów.
 
-## 0. Streszczenie decyzji
+## Aktualny zakres projektu (stan na 2026-09-13)
+
+**Decyzja 2026-09-13: rezygnujemy ze Stage C (choroby rozlane: łuszczyca, AZS/egzema, SCIN). Projekt zostaje przy pipeline'ie Stage A + Stage B.**
+
+- **Stage A (detekcja):** YOLOv8, `backend/best.pt` (produkcja). Znany problem: słabe wykrywanie `vascular_lesion`. Próba naprawy (`train_stage_a_detect_vasc_colab.py`) wycofana, szczegóły niżej.
+- **Stage B (klasyfikacja, 7 klas):** ensemble EfficientNet-B3 + ConvNeXt-Tiny, wagi 0,5/0,5, wdrożony na VPS 2026-08-25. Wynik: 84,2% acc, recall czerniaka 0,88, `mel→nev` 14/200, `nev→mel` 27/200. Baseline potwierdzony audytem wycieku `lesion_id` (2026-08-29).
+- **Frontend:** przebudowany 2026-09-13 (sekcja 7).
+- **Stage C:** porzucony. Wszystko, co dotyczy SCIN, nowych klas zapalnych, MedSigLIP/Derm Foundation, `diffuse_predictions` i ograniczenia RAM dla Stage C, zostaje poniżej **wyłącznie jako archiwum researchu**. Nie jest to plan do realizacji. Skrypt `backend/colab/explore_scin_dataset.py` zostaje w repo jako archiwum.
+
+Otwarte kierunki w ramach A+B (bez priorytetu, nic nie jest w toku):
+- [ ] Stage A: ponowna próba poprawy detekcji `vascular_lesion` z losowym rozstrzałem boxów zamiast stałego `WEAK_BOX_FRAC`, z pomiarem wpływu na pozostałe klasy przed wdrożeniem
+- [ ] Stage B: ensemble 3-way (B3+B5+ConvNeXt) albo stacking/meta-learner celujący w `nev→mel`
+- [ ] Stage B: fuzja metadanych (wiek/płeć/lokalizacja). Wymaga zbierania metadanych w `/analyze` i w UI
+- [ ] Dalsza obserwacja wdrożonego ensemble na realnych zdjęciach
+
+---
+
+## 0. Streszczenie decyzji (sierpień 2026, pkt 2 i 4 nieaktualne — Stage C porzucony)
 
 1. **Nie używam popularnego datasetu "Dermnet" z Kaggle.** Zdjęcia pochodzą z dermnetnz.org, którego regulamin **wprost zakazuje** używania ich do trenowania/testowania modeli AI bez płatnej licencji ([dermnetnz.org/image-licence](https://dermnetnz.org/image-licence)). To najwygodniejszy dataset, bo ma gotowe klasy "Psoriasis" i "Atopic Dermatitis", ale prawnie ryzykowny, więc go pomijam.
 2. **Główne źródło nowych klas to dataset SCIN** (Google + Stanford Medicine, 2024). Zbierany za zgodą użytkowników, opisywany przez dermatologów, z metadanymi tonu skóry (Fitzpatrick + Monk Scale). Otwarty, dobrze udokumentowany. Zawiera łuszczycę i egzemę/AZS, ale w małych ilościach (patrz sekcja 1).
@@ -36,12 +53,17 @@
 
 ---
 
-## 2. Taksonomia klas (v2)
+## 2. Taksonomia klas
 
-**Zostają (barwnikowe/nowotworowe, detekcja + klasyfikacja jak dziś):**
+**Obowiązująca taksonomia (Stage B, detekcja + klasyfikacja):**
 `melanocytic_nevus`, `melanoma`, `basal_cell_carcinoma`, `actinic_keratoses`, `benign_keratosis_like`, `dermatofibroma`, `vascular_lesion`
 
-**Nowe (zapalne/rozlane, nowa ścieżka, patrz sekcja 3):**
+We frontendzie każda klasa ma przypisany poziom ryzyka, który steruje zaleceniem w raporcie (`frontend/lib/lesion-classes.ts`):
+- **wysokie:** `melanoma`, `basal_cell_carcinoma` (nowotwory złośliwe)
+- **podwyższone:** `actinic_keratoses` (zmiana przedrakowa, w HAM10000 obejmuje też chorobę Bowena)
+- **niskie:** `melanocytic_nevus`, `benign_keratosis_like`, `dermatofibroma`, `vascular_lesion`
+
+**Archiwum — nowe klasy planowane dla porzuconego Stage C (nie realizujemy):**
 - `psoriasis` (łuszczyca)
 - `eczema_atopic_dermatitis` (AZS/egzema)
 - opcjonalnie w kolejnej iteracji, jeśli SCIN da wystarczająco danych: `urticaria` (pokrzywka), `tinea` (grzybica skóry), `acne`
@@ -57,7 +79,7 @@ Obecny pipeline to Stage A (YOLOv8 detekcja), który wycina box, a potem Stage B
 
 Łuszczyca i AZS nie są tego typu zmianami. To choroby rozlane, obejmujące często wiele okolic ciała jednocześnie, o nieregularnych, nieostrych granicach. Potwierdza to sam rynek danych: żaden ze znalezionych datasetów zapalnych chorób skóry (SCIN, DermNet, SD-198) nie ma adnotacji bounding-box, wszystkie etykietują całe zdjęcie. To nie przypadek, tylko odzwierciedlenie natury tych chorób: pole badawcze samo traktuje je jako problem klasyfikacji obrazu, nie detekcji obiektu.
 
-**Decyzja: pipeline hybrydowy**
+**Decyzja: pipeline hybrydowy** (sierpień 2026; część dotycząca Stage C porzucona 2026-09-13, obowiązuje tylko Stage A + B)
 - Stage A + B bez zmian koncepcyjnych, nadal detekcja + klasyfikacja crop'a dla 7 klas barwnikowych, z PAD-UFES-20 dołożonym do treningu.
 - Nowy Stage C: klasyfikacja wieloetykietowa (multi-label) całego zdjęcia, uruchamiana równolegle do Stage A, dedykowana chorobom rozlanym (`psoriasis`, `eczema_atopic_dermatitis` i przyszłe). Multi-label, nie single-label, bo kilka schorzeń zapalnych może współwystępować na jednym zdjęciu, więc pojedyncza etykieta typu "top-1" byłaby nieadekwatna.
 - W `AnalysisResponse` dochodzi pole `diffuse_predictions: list[ClassificationPrediction]`, a `mode` dostaje trzecią wartość (`"diffuse"`) obok istniejących `"detection"`/`"classification"`.
@@ -301,7 +323,7 @@ Po odrzuceniu dwuetapowego fine-tuningu (wyżej) i segmentacji (za duży zakres 
 - [x] Zweryfikować w praktyce (nie tylko na test-splicie) — użytkownik przetestował realnym zdjęciem znamienia melanocytarnego: model dał `melanoma` jako top-1 (spodziewane, mieści się w zmierzonych 27/200 `nev→mel`), **ale poprawnie pokazał baner "niska pewność"** (próg pewności/marginesu złapał ten przypadek) — mechanizm bezpieczeństwa zadziałał zgodnie z projektem, użytkownik nie zobaczył fałszywie pewnego wyniku
 - [ ] Dalsza obserwacja w praktyce na większej liczbie zdjęć, żeby potwierdzić, że to nie odosobniony dobry przypadek
 
-### Od tego zaczynamy (następna sesja): Stage A nie wykrywa `vascular_lesion`
+### Stage A nie wykrywa `vascular_lesion` (próba naprawy wycofana, temat wstrzymany)
 
 **Zaobserwowane (użytkownik, 2026-08-25):** dla zdjęć zmian naczyniowych Stage A (detektor) często **w ogóle nie rysuje ramki** — zdjęcie nigdy nie trafia do klasyfikatora, niezależnie od tego, jaki mamy ensemble w Stage B. To osobny problem od wszystkiego, czym zajmowaliśmy się dotąd w tej sesji (Stage B/klasyfikacja) — dotyczy wcześniejszego etapu pipeline'u.
 
@@ -339,7 +361,11 @@ Po odrzuceniu dwuetapowego fine-tuningu (wyżej) i segmentacji (za duży zakres 
 
 **Decyzja: zamykamy temat dalszego podkręcania Stage B. Przechodzimy do Stage C.**
 
+**Aktualizacja 2026-09-13:** Stage C ostatecznie porzucony, zanim prace się rozpoczęły. Projekt zostaje przy Stage A + B. Zamiast Stage C zrobiony refaktor frontendu (sekcja 7).
+
 ### Ograniczenie produkcyjne: RAM na VPS
+
+> Archiwum: sekcja dotyczyła wdrożenia Stage C. Po jego porzuceniu obecny pipeline A+B mieści się w 2.25 GB RAM i ograniczenie nie jest aktywne.
 
 Serwer produkcyjny działa na VPS z 2.25 GB RAM. Obecny pipeline (YOLOv8n + YOLOv8-cls) się w tym mieści bez problemu, to małe modele. EfficientNet-B0/B3 dla Stage B też się zmieści, porównywalny rozmiar do dzisiejszego backbone'u.
 
@@ -359,14 +385,16 @@ Zanim wdrożę Stage C na tym VPS, wybieram jedno z:
 - **Niezbalansowanie:** nowe klasy będą mieć rzędy wielkości mniej danych niż `melanocytic_nevus`. Techniki: ważona funkcja straty / focal loss, class-balanced sampling, mocna augmentacja dla klas mniejszościowych.
 - **Kalibracja progów:** obecne `DERMAVISION_CLASSIFICATION_THRESHOLD` / `DERMAVISION_CLASSIFICATION_MARGIN_THRESHOLD` były dobrane pod 7-klasowy, stosunkowo zbalansowany model. Przy większej i bardziej niezbalansowanej liczbie klas stosuję temperature scaling po treningu, żeby confidence nadal miało sens jako sygnał niepewności.
 - **Stronniczość względem odcienia skóry.** To udokumentowany, poważny problem w literaturze dermatologii AI. Modele trenowane głównie na jasnej karnacji (a HAM10000/ISIC pochodzą w większości z Austrii/Australii, czyli populacji w większości jasnoskórych) systematycznie gorzej radzą sobie na ciemniejszych typach skóry. Badania z lat 2024–2025 pokazują istotnie niższą czułość/swoistość wykrywania czerniaka dla Fitzpatrick III–VI wobec I–II.
-  - Dlatego SCIN jest tu szczególnie wartościowy, bo ma metadane Fitzpatrick + Monk Skin Tone dla każdego zdjęcia.
+  - Dlatego SCIN jest tu szczególnie wartościowy, bo ma metadane Fitzpatrick + Monk Skin Tone dla każdego zdjęcia. *(Archiwum: SCIN odpadł razem ze Stage C. Ograniczenie dla Stage A/B pozostaje realne i jest jawnie komunikowane w stopce UI.)*
   - Raportuję metryki osobno dla każdej grupy odcienia skóry, nie tylko zagregowaną dokładność. Stosuję stratyfikowany podział train/val/test po odcieniu skóry i dokumentuję jawnie to ograniczenie w interfejsie/README, biorąc pod uwagę skład obecnych danych.
 
 ---
 
-## 5. Nowy skrypt Colab
+## 5. Skrypty Colab
 
-Nowy plik: `backend/colab/train_diffuse_conditions_colab.py` (nazewnictwo spójne z istniejącymi `train_*_colab.py`).
+> Archiwum (Stage C porzucony 2026-09-13): plan `train_diffuse_conditions_colab.py` i przegląd SCIN poniżej nie są realizowane. Aktualna lista skryptów Stage A/B jest w `CLAUDE.md` i `README.md`.
+
+Planowany (nigdy nie utworzony) plik: `backend/colab/train_diffuse_conditions_colab.py`.
 
 Poprzedza go `backend/colab/explore_scin_dataset.py` (już gotowy), który pobiera `scin_cases.csv`/`scin_labels.csv` bezpośrednio przez HTTPS (publiczny bucket, bez `gsutil`/auth) i liczy realne rozkłady klas oraz pokrycie Fitzpatrick/Monk. Wyniki z niego już wykorzystane w sekcji 1. Skrypt umie też pobrać (`--sample-images N`) próbkę obrazów per klasa i sprawdzić rozdzielczość/typ ujęcia.
 
@@ -375,19 +403,19 @@ Z przeglądu próbki obrazów (5 na klasę) wynika kilka rzeczy istotnych dla tr
 - Część zdjęć ma czarne, ręcznie narysowane obszary zasłaniające elementy identyfikujące (biżuteria, ekrany, tablice rejestracyjne w tle). To celowa anonimizacja po stronie SCIN, ale model nie powinien się "nauczyć" traktować czarnych plam jako cechy diagnostycznej, więc trzeba to mieć na uwadze przy augmentacji (np. unikać augmentacji, które by tę maskę imitowały losowym cutout w innym miejscu).
 - To zdjęcia robione telefonem w warunkach domowych/codziennych (wnętrze samochodu, różne tła, różne oświetlenie), nie zdjęcia kliniczne/dermoskopowe jak HAM10000/ISIC. Realny gap domenowy względem obecnego Stage A/B, który trzeba uwzględnić przy doborze augmentacji i przy interpretacji wyników walidacji.
 
-Zakres (dla `train_diffuse_conditions_colab.py`, Stage C — plik jeszcze nie istnieje):
-- [ ] Pobieranie SCIN. Dane leżą w Google Cloud Storage (`gsutil`/`gcloud storage`), nie przez Kaggle API jak pozostałe skrypty, więc potrzebna inna konfiguracja dostępu niż `kaggle.json`
-- [x] Pobieranie PAD-UFES-20 (Mendeley Data lub kolekcja ISIC Archive) jako dodatku do Stage B — zrobione, ale w istniejących skryptach Stage B (`train_balanced_ham_isic_colab.py`, `train_efficientnet_cls_colab.py`), nie w nowym pliku dla Stage C
-- [ ] Budowa zbalansowanego splitu train/val/test, stratyfikacja po klasie i (dla SCIN) po odcieniu skóry
-- [ ] Tryb `--backbone efficientnet` (fine-tuning EfficientNet-B0/B3 przez `timm`) i `--backbone medsiglip` (frozen embeddings + lekki klasyfikator), do empirycznego porównania
-- [ ] Domyślne parametry dostrojone pod Colab GPU (batch size, epoki), wzorem istniejących skryptów
-- [ ] Eksport modelu (ONNX) i osobny raport metryk: macro F1, recall per klasa (szczególnie ważny dla `melanoma`/`basal_cell_carcinoma`, bo czułość jest tu klinicznie istotniejsza niż accuracy), oraz metryki per Fitzpatrick/Monk (dla SCIN)
+Zakres porzuconego `train_diffuse_conditions_colab.py` (Stage C, archiwum, nie realizujemy):
+- ~~Pobieranie SCIN z Google Cloud Storage~~ — porzucone
+- [x] Pobieranie PAD-UFES-20 (Mendeley Data lub kolekcja ISIC Archive) jako dodatku do Stage B — zrobione, w istniejących skryptach Stage B (`train_balanced_ham_isic_colab.py`, `train_efficientnet_cls_colab.py`)
+- ~~Split stratyfikowany po klasie i odcieniu skóry (SCIN)~~ — porzucone
+- ~~Tryb `--backbone efficientnet|medsiglip`~~ — porzucone
+- ~~Eksport ONNX i raport metryk per Fitzpatrick/Monk~~ — porzucone
 
 Osobno, dla Stage B (barwnikowe, już wdrożone), zrobione w tej iteracji:
 - [x] `train_efficientnet_cls_colab.py` — fine-tuning EfficientNet-B0/B3 przez `timm`, samodzielny (paste-into-one-cell), buduje split sam jeśli nie istnieje
 - [x] Zmierzony baseline YOLOv8n-cls (`test_metrics.json`) i YOLO26n-cls (`test_metrics_yolo26n.json`)
 - [x] Wytrenowany i zmierzony EfficientNet-B0 (`test_metrics_efficientnet_b0.json`) i EfficientNet-B3 (`test_metrics_efficientnet_b3.json`) na identycznym splicie — patrz sekcja "Baseline" wyżej
-- [x] `explore_scin_dataset.py` — pobiera `scin_cases.csv`/`scin_labels.csv`, liczy realne rozkłady klas i pokrycie Fitzpatrick/Monk (wyniki już wykorzystane w sekcji 1)
+- [x] `explore_scin_dataset.py` — pobiera `scin_cases.csv`/`scin_labels.csv`, liczy realne rozkłady klas i pokrycie Fitzpatrick/Monk (wyniki w sekcji 1; po porzuceniu Stage C plik zostaje tylko jako archiwum)
+- [x] Później: ConvNeXt-Tiny, ensemble B3+ConvNeXt (produkcja), audyt `lesion_id` (`audit_lesion_split_colab.py`), próba Stage A z `vascular_lesion` (`train_stage_a_detect_vasc_colab.py`, wycofana) — patrz sekcja 3
 
 ---
 
@@ -395,22 +423,49 @@ Osobno, dla Stage B (barwnikowe, już wdrożone), zrobione w tej iteracji:
 
 - [x] Dodać `timm` do `requirements.txt` — zrobione (commit `b3ccecc`). `transformers` dla MedSigLIP jeszcze nie dodany (Stage C nie zaimplementowany). `ultralytics` **nie** jest jeszcze ograniczony tylko do Stage A — Stage B nadal wspiera oba backendy (`yolo`/`efficientnet`) przez `DERMAVISION_CLASSIFICATION_BACKEND`, więc `ultralytics` zostaje jako zależność również dla klasyfikacji, dopóki `best_ham.pt` nie zostanie ostatecznie zastąpiony
 - [x] Backend Stage B przerobiony na wymienny (`ClassifierBackend` protocol, `YoloClassifierBackend`/`EfficientNetClassifierBackend`), sterowany `DERMAVISION_CLASSIFICATION_BACKEND` — to nie było w oryginalnym planie tej sekcji, ale było niezbędne, żeby w ogóle móc porównać EfficientNet z YOLO-cls bez przepisywania `/analyze` (commit `b3ccecc`)
-- [ ] Nowe zmienne środowiskowe: ścieżka modelu Stage C, próg pewności dla klas rozlanych (osobny od klasyfikacji zmian barwnikowych, bo inna charakterystyka danych)
-- [ ] Nowa funkcja inferencji dla Stage C: działa na całym przesłanym obrazie, nie na crop'ie z detekcji, zwraca listę niezależnych predykcji (multi-label, nie top-1/top-3 z jednym softmax)
-- [ ] Rozszerzyć `AnalysisResponse` o pole `diffuse_predictions`; `mode` obsługuje trzecią wartość
-- [ ] Endpoint `/analyze` uruchamia Stage C równolegle do Stage A/B (albo jako osobny krok, decyzja przy implementacji: czy ma być zawsze, czy tylko gdy Stage A nic nie wykryje)
+- ~~Zmienne środowiskowe, inferencja multi-label, pole `diffuse_predictions` i trzecia wartość `mode` dla Stage C~~ — porzucone razem ze Stage C (2026-09-13). API `/analyze` zostaje bez zmian.
 
-## 7. Zmiany we frontendzie (`frontend/app/page.tsx`)
+## 7. Frontend — refaktor UI (2026-09-13)
 
-- [ ] `LABEL_MAP`: dodać polskie tłumaczenia nowych klas (`psoriasis` → "Łuszczyca", `eczema_atopic_dermatitis` → "Egzema / atopowe zapalenie skóry")
-- [ ] Nowa sekcja wyników dla `diffuse_predictions`, inny layout niż pojedynczy wynik detekcji, bo to lista niezależnych, współwystępujących możliwości, a nie ranking top-3 jednej zmiany
-- [ ] `URGENT_LABELS`: łuszczyca/AZS to choroby przewlekłe, nie stany nagłe jak czerniak, więc potrzebują osobnego, spokojniejszego tonu komunikatu ("warto skonsultować się z dermatologiem w najbliższym czasie" zamiast "wymaga pilnej konsultacji")
+Cel: odejść od wyglądu „vibe-coded” (ciemny motyw slate/cyan/emerald, jeden plik `page.tsx` na ~600 linii) na rzeczowy, kliniczny interfejs dopasowany do dermatologii. API backendu bez zmian.
+
+**Design system**
+- [x] Jasna, kliniczna paleta (tokeny Tailwind v4 w `app/globals.css`): ciepłe tło, tekst grafitowy, akcent petrol, kolory ryzyka zarezerwowane wyłącznie dla znaczenia klinicznego
+- [x] Niskie ryzyko ma celowo neutralny kolor (slate), a nie zielony ✓, żeby łagodnie wyglądający wynik AI nie był odbierany jako „wszystko w porządku”
+- [x] Fonty IBM Plex Sans / Plex Mono z `latin-ext` (polskie znaki), własny znak graficzny (siatka dermatoskopu) i favicon `app/icon.svg`
+- [x] Metadane: `lang="pl"`, tytuł i opis (wcześniej domyślne „Create Next App”), usunięte pliki z szablonu create-next-app
+
+**Logika raportu**
+- [x] Trzy poziomy ryzyka (wysokie / podwyższone / niskie) zamiast binarnego `URGENT_LABELS`. `actinic_keratoses` (zmiana przedrakowa) była wcześniej pokazywana z zielonym ✓
+- [x] **Naprawiony błąd:** przy kilku wykrytych zmianach sekcja „Inne możliwości” pokazywała *inne zmiany*, a nie diagnostykę różnicową. Frontend ignorował `detections[].top_predictions`. Teraz każda zmiana ma własną kartę z top-3
+- [x] Numerowane ramki na zdjęciu powiązane z kartami zmian (klik podświetla), pozycjonowane procentowo, więc nie rozjeżdżają się przy zmianie rozmiaru okna (wcześniej liczone jednorazowo w pikselach)
+- [x] Karta zmiany: nazwa PL + łacińska, kod ICD-10, opis kliniczny, pewność modelu z zaznaczonym progiem, diagnostyka różnicowa z oznaczeniem kategorii wysokiego ryzyka
+- [x] Podsumowanie raportu: zalecenie wg najwyższego poziomu ryzyka wśród wykrytych zmian. Przy niepewnym wyniku z kategorią wysokiego ryzyka w diagnostyce różnicowej pokazywane jest dodatkowe zalecenie konsultacji
+- [x] Ekran „nie zlokalizowano zmiany” jawnie informuje, że brak wykrycia nie oznacza braku zmiany (znany problem Stage A z `vascular_lesion`)
+- [x] Opcja wydruku raportu, znacznik czasu wygenerowania
+
+**UX**
+- [x] Kroki z etykietami (Zdjęcie → Weryfikacja → Raport), układ dwukolumnowy na desktopie, jednokolumnowy na mobile
+- [x] Kwadratowa ramka kadru z przyciemnieniem otoczenia; kadrowanie liczone z tej samej geometrii (`lib/capture.ts`)
+- [x] Obsługa braku dostępu do aparatu (wcześniej brak komunikatu), zoom sprzętowy odczytywany z `onUserMedia` zamiast odpytywania co 800 ms
+- [x] Upload przez drag & drop z walidacją typu (JPEG/PNG/WebP) i rozmiaru (15 MB)
+- [x] Błędy API pokazywane w interfejsie z możliwością ponowienia, zamiast `alert()`
+- [x] Lista kontrolna jakości zdjęcia przed analizą, reguła ABCDE, stopka z zastrzeżeniem, opisem pipeline'u, ograniczeniami (dane głównie dermatoskopowe, jasne fototypy) i informacją o prywatności
+
+**Struktura**
+- [x] `app/page.tsx` jako Server Component; logika w `components/analysis/*` (client), dane i helpery w `lib/`, zoom w `hooks/use-camera-zoom.ts`
+- [x] Zweryfikowane: `npm run lint`, `tsc --noEmit`, `npm run build`, zrzuty ekranu desktop/mobile na atrapie API (2 zmiany z niepewnością oraz brak wykrycia)
+
+Do rozważenia później:
+- [ ] Per-zmianowa flaga niepewności z backendu (dziś `uncertain`/`reasons` są globalne dla całego zdjęcia; karta zmiany pokazuje tylko „poniżej progu” na podstawie `threshold`)
+- [ ] Test na realnym backendzie z modelami (lokalnie nie ma zainstalowanego `ultralytics`, UI weryfikowany na atrapie API)
 
 ## 8. Walidacja, ewaluacja, disclaimer
 
-- [ ] Zbiór testowy trzymany osobno, stratyfikowany po klasie i (gdzie dostępne) po odcieniu skóry
-- [ ] Metryki: macro F1, recall per klasa (nie tylko accuracy, bo przy niezbalansowanych klasach accuracy łatwo maskuje słabą czułość na rzadkich klasach), krzywe kalibracji
-- [ ] Rozszerzyć widoczny w UI disclaimer. Przy większej liczbie klas, w tym przewlekłych i niekrytycznych, łatwiej o mylącą, "pewną siebie" pomyłkę. Obecny komunikat "wyłącznie do wstępnej analizy orientacyjnej" zostaje, ale dochodzi wzmianka, że model nie zastępuje wywiadu lekarskiego, bo część rozróżnień (np. AZS vs. inne wypryski) klinicznie wymaga historii pacjenta, nie tylko obrazu
+- [x] Zbiór testowy trzymany osobno, stratyfikowany po klasie (split w skryptach Stage B), plus test lesion-safe z audytu `lesion_id`
+- [ ] Metryki kalibracji (krzywe kalibracji) dla wdrożonego ensemble
+- [x] Rozszerzony disclaimer w UI: brak diagnozy, nie zastępuje badania ani dermatoskopii, ograniczenia danych treningowych (2026-09-13)
+- ~~Metryki per Fitzpatrick/Monk (SCIN)~~ — porzucone razem ze Stage C
 
 ---
 

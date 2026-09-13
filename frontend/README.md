@@ -1,37 +1,60 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# DermaVision — frontend
 
-## Getting Started
+Interfejs Next.js (App Router, React 19, Tailwind CSS v4) do wstępnej oceny zmian skórnych. Komunikuje się z backendem FastAPI przez endpoint `POST /analyze`.
 
-First, run the development server:
+## Uruchomienie
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npm run dev     # http://localhost:3000
+npm run build   # build produkcyjny
+npm run lint    # ESLint
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Zmienna środowiskowa `NEXT_PUBLIC_API_BASE_URL` wskazuje backend (domyślnie `http://localhost:8000`). W `docker-compose.yml` ustawiona na `/api`, a `next.config.ts` przepisuje `/api/*` na kontener `backend:8000`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Aparat w przeglądarce działa tylko w kontekście `localhost` lub HTTPS. Bez dostępu do aparatu interfejs pokazuje komunikat i nadal pozwala przesłać zdjęcie.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Przepływ
 
-## Learn More
+1. **Zdjęcie** — aparat z kwadratową ramką kadru (zdjęcie jest przycinane do ramki) albo upload pliku (JPEG/PNG/WebP, do 15 MB, drag & drop).
+2. **Weryfikacja** — podgląd, lista kontrolna jakości zdjęcia, wysłanie do analizy.
+3. **Raport** — zdjęcie z numerowanymi ramkami wykrytych zmian, podsumowanie z zaleceniem wg najwyższego poziomu ryzyka, karta dla każdej zmiany (nazwa PL/łacińska, ICD-10, pewność modelu z progiem, diagnostyka różnicowa top-3), ostrzeżenie o niepewności, wydruk.
 
-To learn more about Next.js, take a look at the following resources:
+## Struktura
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+```
+app/
+  layout.tsx            fonty (IBM Plex), metadane, lang="pl"
+  page.tsx              Server Component: header + workflow + stopka
+  globals.css           tokeny design systemu (@theme)
+  icon.svg              favicon
+components/
+  site-header.tsx, site-footer.tsx, brand-mark.tsx
+  ui/button.tsx
+  analysis/
+    analysis-workflow.tsx   stan przepływu i wywołanie API (client)
+    capture-step.tsx        aparat, upload, wskazówki, ABCDE
+    review-step.tsx         podgląd i lista kontrolna
+    report-step.tsx         podsumowanie, niepewność, karty zmian
+    annotated-image.tsx     ramki detekcji (pozycje w %)
+    lesion-card.tsx, risk-badge.tsx, confidence-meter.tsx, step-indicator.tsx, abcde-guide.tsx
+hooks/use-camera-zoom.ts    zoom sprzętowy (MediaStreamTrack)
+lib/
+  types.ts              typy odpowiedzi API (odzwierciedlają Pydantic w backend/main.py)
+  lesion-classes.ts     słownik 7 klas: nazwy, ICD-10, poziom ryzyka, opisy, zalecenia
+  capture.ts            kadrowanie do ramki, walidacja plików
+  api.ts                klient /analyze z komunikatami błędów po polsku
+```
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Design system
 
-## Deploy on Vercel
+Tokeny w `app/globals.css`, używane jako klasy Tailwind (`bg-canvas`, `text-ink-muted`, `border-line`, `bg-brand`, `text-risk-high` itd.):
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+- **canvas / surface / line** — jasne, ciepłe tło i powierzchnie kart
+- **ink / ink-muted / ink-subtle** — hierarchia tekstu
+- **brand** — akcent petrol (akcje główne, znak)
+- **risk-high / risk-moderate / risk-low** — wyłącznie znaczenie kliniczne. Niskie ryzyko jest celowo neutralne (slate), nie zielone
+- **caution** — niepewność wyniku
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
-
+Poziomy ryzyka klas są zdefiniowane w `lib/lesion-classes.ts`: wysokie `melanoma`, `basal_cell_carcinoma`; podwyższone `actinic_keratoses`; niskie pozostałe. Nieznana etykieta z API jest traktowana jako ryzyko podwyższone.

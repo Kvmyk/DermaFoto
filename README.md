@@ -1,58 +1,93 @@
 # DermaVision
 
-Aplikacja wspomagająca analizę zmian skórnych przy użyciu AI (YOLOv8).
+Aplikacja wspierająca wstępną ocenę zmian skórnych na zdjęciach. Dwuetapowy pipeline uczenia maszynowego lokalizuje zmiany na zdjęciu i klasyfikuje każdą z nich do jednej z 7 kategorii diagnostycznych. Interfejs jest w języku polskim.
 
-## Jak zacząć
+> **Zastrzeżenie:** DermaVision jest narzędziem poglądowym, nie wyrobem medycznym. Nie stawia diagnozy i nie zastępuje badania dermatologicznego ani dermatoskopii.
 
-Projekt składa się z dwóch części: Backendu (Python/FastAPI) oraz Frontendu (Next.js).
+## Architektura
 
-### Krok 1: Konfiguracja
+```
+zdjęcie ──► Stage A: detekcja (YOLOv8, best.pt) ──► ramki zmian
+                                                     │ crop każdej ramki
+                                                     ▼
+            Stage B: klasyfikacja (ensemble EfficientNet-B3 + ConvNeXt-Tiny) ──► top-3 na zmianę
+```
 
-1.  **Pobierz kod:** Sklonuj to repozytorium.
-2.  Zainstaluj zależności backendu:
-    ```bash
-    cd backend
-    pip install -r requirements.txt
-    ```
+- **Stage A — detekcja:** YOLOv8 trenowany na ISIC 2018 Task 1 (maski segmentacyjne → boxy). Brak wykrycia daje `global_uncertain=true`.
+- **Stage B — klasyfikacja:** 7 klas z HAM10000/ISIC 2019/PAD-UFES-20: `melanoma`, `basal_cell_carcinoma`, `actinic_keratoses`, `benign_keratosis_like`, `dermatofibroma`, `melanocytic_nevus`, `vascular_lesion`. Backend wymienny (`yolo` / `efficientnet` / `ensemble`). Produkcyjnie działa ensemble B3 + ConvNeXt-Tiny 0,5/0,5: 84,2% accuracy, recall czerniaka 0,88.
+- **Niepewność:** wynik jest oznaczany jako niepewny, gdy pewność < `DERMAVISION_CLASSIFICATION_THRESHOLD` (0,65) lub margines top-1/top-2 < `DERMAVISION_CLASSIFICATION_MARGIN_THRESHOLD` (0,1).
 
----
+| Część | Technologia | Port |
+|---|---|---|
+| `backend/` | FastAPI, Ultralytics, PyTorch/timm | 8000 |
+| `frontend/` | Next.js 16 (App Router), React 19, Tailwind CSS v4 | 3000 |
 
-### Krok 2: Trening Modelu (Google Colab)
+Plan rozwoju i pełny dziennik eksperymentów: [`TODO.md`](TODO.md). Zakres projektu to Stage A + B. Planowany wcześniej Stage C (choroby rozlane) został porzucony 2026-09-13.
 
-Trening modelu wykonywany jest na Google Colab, nie lokalnie. Skrypty treningowe znajdują się w `backend/colab/`.
+## Uruchomienie lokalne
 
-1.  Przygotuj dane: pobierz i przygotuj dataset zmian skórnych w formacie YOLOv8.
-2.  Uruchom odpowiedni skrypt treningowy (np. `train_ham10000_colab.py`) w środowisku Google Colab.
-3.  Po zakończeniu treningu pobierz wytrenowany plik wag i skopiuj go do `backend/` jako `best.pt`.
+### Backend
 
----
+```bash
+cd backend
+pip install -r requirements.txt
+uvicorn main:app --reload --port 8000
+```
 
-### Krok 3: Uruchomienie Aplikacji (Laptop/PC)
+Wagi modeli muszą leżeć w `backend/`: `best.pt` (Stage A) oraz checkpointy Stage B wskazane w `.env`. Brakujące modele nie blokują startu, ale `/analyze` zwraca wtedy 503.
 
-To jest tryb, w którym korzystasz z aplikacji.
+Przykładowy `backend/.env` (konfiguracja produkcyjna, nie commitować):
 
-#### Backend (Serwer API):
-1.  Przejdź do folderu backendu: `cd backend`
-2.  Zainstaluj zależności (jeśli nie zrobiono wcześniej): `pip install -r requirements.txt`
-3.  Uruchom serwer:
-    ```bash
-    uvicorn main:app --reload --port 8000
-    ```
-    *Serwer działa na http://localhost:8000*
+```
+DERMAVISION_DETECTION_THRESHOLD=0.45
+DERMAVISION_CLASSIFICATION_THRESHOLD=0.65
+DERMAVISION_CLASSIFICATION_MARGIN_THRESHOLD=0.1
+DERMAVISION_DETECTION_MODEL_PATH=best.pt
+DERMAVISION_CLASSIFICATION_BACKEND=ensemble
+DERMAVISION_CLASSIFICATION_ENSEMBLE_MODEL_PATHS=best_efficientnet_b3.pt,best_convnext_tiny.pt
+DERMAVISION_CLASSIFICATION_ENSEMBLE_WEIGHTS=0.5,0.5
+```
 
-#### Frontend (Interfejs):
-1.  Otwórz nowy terminal i przejdź do folderu frontendu: `cd frontend`
-2.  Zainstaluj zależności: `npm install`
-3.  Uruchom aplikację:
-    ```bash
-    npm run dev
-    ```
-    *Aplikacja dostępna na http://localhost:3000*
+### Frontend
+
+```bash
+cd frontend
+npm install
+npm run dev     # http://localhost:3000
+```
+
+`NEXT_PUBLIC_API_BASE_URL` wskazuje backend (domyślnie `http://localhost:8000`). Szczegóły struktury i design systemu: [`frontend/README.md`](frontend/README.md).
+
+### Docker
+
+```bash
+docker-compose up
+```
+
+Frontend odwołuje się do `/api`, a Next.js przepisuje te żądania na kontener `backend:8000`. Backend czyta konfigurację z `backend/.env`.
 
 ## Użycie
-1. Wejdź na `http://localhost:3000`.
-2. Zezwól na dostęp do kamery.
-3. Zrób zdjęcie zmiany skórnej lub wgraj z dysku.
-4. Kliknij "Analizuj obraz".
-5. Kliknij na wykryty obszar, aby zobaczyć szczegóły wykrycia.
 
+1. Otwórz `http://localhost:3000` i zezwól na dostęp do aparatu (wymaga `localhost` lub HTTPS) albo prześlij zdjęcie z urządzenia.
+2. Umieść zmianę w ramce kadru i wykonaj zdjęcie. Zdjęcie jest przycinane do ramki.
+3. Sprawdź jakość zdjęcia i uruchom analizę.
+4. Raport pokazuje zdjęcie z numerowanymi ramkami, zalecenie wg najwyższego poziomu ryzyka (wysokie / podwyższone / niskie), a dla każdej zmiany: kategorię, kod ICD-10, pewność modelu i diagnostykę różnicową. Kliknięcie ramki lub karty podświetla zmianę.
+
+## API
+
+| Metoda | Ścieżka | Opis |
+|---|---|---|
+| GET | `/` | Health check |
+| POST | `/analyze` | `multipart/form-data` z polem `file` → `AnalysisResponse` |
+
+`AnalysisResponse`: `mode`, `uncertain`, `global_uncertain`, `reasons`, `threshold`, `detections[]` (każda z `label`, `confidence`, `box` [x1, y1, x2, y2] w pikselach i `top_predictions` top-3), `top_predictions`.
+
+## Trening modeli
+
+Skrypty w `backend/colab/` uruchamia się na Google Colab z GPU. Każdy pobiera dane z Kaggle, więc wymaga tokenu `/root/.kaggle/kaggle.json`. Indeks skryptów i instrukcje: [`backend/colab/README.md`](backend/colab/README.md). Wytrenowane wagi kopiuje się do `backend/`.
+
+## Znane ograniczenia
+
+- Stage A słabo wykrywa zmiany naczyniowe (`vascular_lesion`). Brak wykrycia nie oznacza braku zmiany.
+- Najczęstszy błąd Stage B to fałszywy alarm znamię → czerniak (~13,5%). Łagodzi go flaga niepewności w UI.
+- Dane treningowe to głównie zdjęcia dermatoskopowe jasnej skóry, więc skuteczność na zdjęciach z telefonu i ciemniejszych fototypach może być niższa.
