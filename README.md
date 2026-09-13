@@ -14,7 +14,7 @@ zdjęcie ──► Stage A: detekcja (YOLOv8, best.pt) ──► ramki zmian
 ```
 
 - **Stage A: detekcja:** YOLOv8 trenowany na ISIC 2018 Task 1 (maski segmentacyjne -> boxy). Brak wykrycia daje `global_uncertain=true`.
-- **Stage B: klasyfikacja:** 7 klas z HAM10000/ISIC 2019/PAD-UFES-20: `melanoma`, `basal_cell_carcinoma`, `actinic_keratoses`, `benign_keratosis_like`, `dermatofibroma`, `melanocytic_nevus`, `vascular_lesion`. Backend wymienny (`yolo` / `efficientnet` / `ensemble`). Produkcyjnie działa ensemble B3 + ConvNeXt-Tiny 0,5/0,5: 84,2% accuracy, recall czerniaka 0,88.
+- **Stage B: klasyfikacja:** 7 klas z HAM10000/ISIC 2019/PAD-UFES-20: `melanoma`, `basal_cell_carcinoma`, `actinic_keratoses`, `benign_keratosis_like`, `dermatofibroma`, `melanocytic_nevus`, `vascular_lesion`. Backend wymienny (`yolo` / `efficientnet` / `ensemble`). Produkcyjnie działa ensemble B3 + ConvNeXt-Tiny 0,5/0,5. Na teście bez wycieku po `lesion_id` (zdjęcia zmian, których model nie widział w treningu): AUROC złośliwe/łagodne ~0,91, czułość na czerniaka ~0,78. Wcześniej podawane 84,2% accuracy i 0,88 czułości były zawyżone przez wyciek (szczegóły w `TODO.md`).
 - **Niepewność:** wynik jest oznaczany jako niepewny, gdy pewność < `DERMAVISION_CLASSIFICATION_THRESHOLD` (0,65) lub margines top-1/top-2 < `DERMAVISION_CLASSIFICATION_MARGIN_THRESHOLD` (0,1).
 
 | Część | Technologia | Port |
@@ -93,5 +93,6 @@ Projekt nazywał się wcześniej DermaVision (zmiana nazwy 2026-09-13). Stara na
 ## Znane ograniczenia
 
 - Stage A słabo wykrywa zmiany naczyniowe (`vascular_lesion`). Brak wykrycia nie oznacza braku zmiany.
-- Najczęstszy błąd Stage B to fałszywy alarm znamię -> czerniak (~13,5%). Łagodzi go flaga niepewności w UI.
+- Stage B myli znamię z czerniakiem w obie strony: ~15% znamion oznacza jako czerniaka i ~15% czerniaków jako znamię (test bez wycieku). Flaga niepewności w UI łapie część tych przypadków, ale nie wszystkie.
+- Obecny podział danych w skryptach Stage B nie grupuje zdjęć po `lesion_id`, więc val/test mają wyciek. Planowany retrening na podziale grupowanym po zmianach.
 - Dane treningowe to głównie zdjęcia dermatoskopowe jasnej skóry, więc skuteczność na zdjęciach z telefonu i ciemniejszych fototypach może być niższa.

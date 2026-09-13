@@ -83,8 +83,10 @@ The full experiment log (B3, B5, distillation, ConvNeXt, ensembles) is in `TODO.
 ## Current production Stage B
 
 Ensemble of EfficientNet-B3 + ConvNeXt-Tiny, weights 0.5/0.5 (deployed 2026-08-25):
-84.2% accuracy, melanoma recall 0.88, mel→nev 14/200, nev→mel 27/200. The baseline
-was re-verified against `lesion_id` leakage with `audit_lesion_split_colab.py`.
+84.2% accuracy, melanoma recall 0.88, mel→nev 14/200, nev→mel 27/200 on the original
+split. Those numbers are inflated by `lesion_id` leakage: on the lesion-clean subset
+(`evaluate_clinical_metrics_colab.py`, 2026-09-13) malignant AUROC is ~0.91 and melanoma
+recall ~0.78. `train_lesion_grouped_ensemble_colab.py` is the planned fix.
 
 ## Script index
 
@@ -100,7 +102,8 @@ was re-verified against `lesion_id` leakage with `audit_lesion_split_colab.py`.
 | `distill_ensemble_efficientnet_colab.py` | B — distillation into a single B5 | rejected |
 | `ensemble_crossarch_colab.py` | B — B3 + ConvNeXt blend sweep (measurement only) | selected the production 0.5/0.5 blend |
 | `audit_lesion_split_colab.py` | B — lesion-disjoint re-evaluation (measurement only) | **flawed**: its new test split can contain production training images, see `TODO.md` |
-| `evaluate_clinical_metrics_colab.py` | B — clinical metrics of the production ensemble (measurement only) | ready to run |
+| `evaluate_clinical_metrics_colab.py` | B — clinical metrics of the production ensemble (measurement only) | run 2026-09-13, confirmed leakage |
+| `train_lesion_grouped_ensemble_colab.py` | B — retrain B3 + ConvNeXt-Tiny on a `lesion_id`-grouped split + clinical eval + head-to-head vs production | run 2026-09-13: acc 72.6%, malignant AUROC 0.886; head-to-head pending |
 | `explore_scin_dataset.py` | C — SCIN exploration | archived, Stage C dropped 2026-09-13 |
 
 ## Clinical metrics (`evaluate_clinical_metrics_colab.py`)
@@ -133,6 +136,34 @@ main()
 Needs the raw Kaggle downloads for `lesion_id` metadata (downloaded to `<workdir>/raw` if
 missing). Outputs go to `<workdir>/export/clinical_metrics/`: `clinical_metrics_summary.json`,
 `roc_malignant_by_modality.png`, `reliability_original_test.png`.
+
+## Lesion-grouped retraining (`train_lesion_grouped_ensemble_colab.py`)
+
+Retrains both ensemble members with their production recipes; only the split changes. Every
+lesion (HAM10000/ISIC 2019 `lesion_id`, PAD-UFES-20 `lesion_id`) lands in exactly one of
+train/val/test (asserted before training). Val/test caps are 300 per class.
+
+It exports `best_efficientnet_b3_lesiongrouped.pt` and `best_convnext_tiny_lesiongrouped.pt`
+(same checkpoint format the backend loads), then reports on the clean test split the same
+metrics as `evaluate_clinical_metrics_colab.py`, plus temperature scaling fitted on the clean val
+split and uncertainty-flag stats before/after. With `--production-dir` it also scores the
+production ensemble and the new one on the "fair" subset (lesions neither saw in training;
+the production split is replayed from the same code/seed) with paired bootstrap CIs.
+
+Resumable: existing checkpoints in `--export-dir` are loaded instead of retrained. Expect
+~2.5-3.5 h on a T4. Keep the dataset local and exports on Drive:
+
+```python
+from google.colab import drive
+drive.mount('/content/drive')
+sys.argv = ["train_lesion_grouped_ensemble_colab.py",
+            "--workdir", "/content/dermavision_lesion_grouped",
+            "--export-dir", "/content/drive/MyDrive/dermavision_lesion_grouped/export",
+            "--production-dir", "/content/drive/MyDrive/dermavision_cls_repair/export"]
+main()
+```
+
+Output: `lesion_grouped_ensemble_summary.json` in `--export-dir`.
 
 ## Deploying a trained classifier to the backend
 

@@ -7,12 +7,38 @@
 **Decyzja 2026-09-13: rezygnujemy ze Stage C (choroby rozlane: łuszczyca, AZS/egzema, SCIN). Projekt zostaje przy pipeline'ie Stage A + Stage B.**
 
 - **Stage A (detekcja):** YOLOv8, `backend/best.pt` (produkcja). Znany problem: słabe wykrywanie `vascular_lesion`. Próba naprawy (`train_stage_a_detect_vasc_colab.py`) wycofana, szczegóły niżej.
-- **Stage B (klasyfikacja, 7 klas):** ensemble EfficientNet-B3 + ConvNeXt-Tiny, wagi 0,5/0,5, wdrożony na VPS 2026-08-25. Wynik: 84,2% acc, recall czerniaka 0,88, `mel→nev` 14/200, `nev→mel` 27/200. **Uwaga (2026-09-13): audyt wycieku `lesion_id` z 2026-08-29 okazał się wadliwy metodologicznie i nie potwierdza baseline'u** (szczegóły w sekcji „Ocena na tle literatury” niżej). Kwestia wycieku jest otwarta do czasu uruchomienia `evaluate_clinical_metrics_colab.py`.
+- **Stage B (klasyfikacja, 7 klas):** ensemble EfficientNet-B3 + ConvNeXt-Tiny, wagi 0,5/0,5, wdrożony na VPS 2026-08-25. Wynik: 84,2% acc, recall czerniaka 0,88, `mel→nev` 14/200, `nev→mel` 27/200. **Uwaga (2026-09-13): te liczby są zawyżone przez wyciek `lesion_id` (głównie dla czerniaka).** Poprawny pomiar (`evaluate_clinical_metrics_colab.py`, podzbiór lesion-clean): AUROC złośliwe ~0,91, recall czerniaka ~0,78, `mel→nev` ~15%, `nev→mel` ~15%. Szczegóły w sekcji „Ocena na tle literatury”. Wcześniejszy audyt z 2026-08-29 był wadliwy metodologicznie. **Retrening na splicie grupowanym po zmianach wykonany 2026-09-13** (ensemble `*_lesiongrouped.pt`: accuracy 72,6%, AUROC złośliwe 0,886, recall czerniaka 0,70 na czystym teście). Nie wdrożony: brakuje porównania z produkcją na tych samych zmianach, a wagi wymagają kalibracji temperaturą w backendzie.
 - **Frontend:** przebudowany 2026-09-13 (sekcja 7), tego samego dnia zmiana nazwy na DermaFoto, większe przyciski zdjęcia/galerii i nowe teksty.
 - **Stage C:** porzucony. Wszystko, co dotyczy SCIN, nowych klas zapalnych, MedSigLIP/Derm Foundation, `diffuse_predictions` i ograniczenia RAM dla Stage C, zostaje poniżej **wyłącznie jako archiwum researchu**. Nie jest to plan do realizacji. Skrypt `backend/colab/explore_scin_dataset.py` zostaje w repo jako archiwum.
 
-**Następny krok (w toku):**
-- [ ] Uruchomić na Colabie `backend/colab/evaluate_clinical_metrics_colab.py` (sam pomiar, bez treningu, ok. 1-1,5 h razem z pobieraniem danych) i wpisać wyniki do sekcji „Ocena na tle literatury”
+**Następny krok:**
+- [x] Uruchomić na Colabie `backend/colab/evaluate_clinical_metrics_colab.py` i wpisać wyniki (2026-09-13, sekcja „Ocena na tle literatury”)
+- [x] Przetrenować Stage B na splicie grupowanym po `lesion_id`. Wyciek istotnie zawyżał recall czerniaka (78% vs 91%, p = 0,035), a stary val nie nadaje się do dobierania progów ani kalibracji. Skrypt `backend/colab/train_lesion_grouped_ensemble_colab.py` (2026-09-13), **uruchomiony 2026-09-13** (~3 h na T4, wyniki niżej):
+  - split: każda zmiana (`lesion_id` z HAM10000/ISIC 2019 we wspólnej przestrzeni nazw, osobno PAD-UFES-20) trafia do dokładnie jednego z train/val/test; sprawdzane przed treningiem. Val/test po 300 na klasę (wcześniej 200), żeby zawęzić przedziały ufności
+  - przepisy bez zmian poza splitem: ConvNeXt-Tiny dokładnie jak w produkcji (224 px, lr 1e-4, warmup 2, jednofazowo); B3 z obecnym poprawionym przepisem (224 px, lr 3e-4, limit 3000 bez duplikatów, pełne wagi klas). **Uwaga:** produkcyjny B3 z 2026-08-13 trenował jeszcze na starym buildzie (limit 1200 z duplikatami), więc dla B3 zmieniają się dwie rzeczy naraz
+  - checkpointy z sufiksem `_lesiongrouped` (nie nadpisują produkcji), wznawianie po rozłączeniu Colaba
+  - ewaluacja na czystym teście (te same metryki co `evaluate_clinical_metrics_colab.py`), temperature scaling na czystym val, flaga niepewności przed/po kalibracji
+  - porównanie z produkcją na podzbiorze „fair” (zmiany niewidziane przez żaden z modeli; podział produkcyjny odtwarzany deterministycznie, zweryfikowane lokalnie, że replay zgadza się co do pliku z faktycznym buildem), sparowany bootstrap dla różnic AUROC / recall czerniaka / accuracy
+  - logika podziału, asercja rozłączności, replay, temperatura i porównanie przetestowane lokalnie na syntetycznych danych; sam trening nie (wymaga GPU)
+  - kryterium wdrożenia do ustalenia po wynikach: nowy ensemble nie gorszy na podzbiorze fair w AUROC złośliwe i recall czerniaka (CI różnicy nie poniżej zera)
+  - **Wyniki runu 1 (2026-09-13, Colab T4), porównanie z produkcją jeszcze NIE policzone** (uruchomione bez `--production-dir`, `comparison_with_production` puste):
+    - split: 15 978 zdjęć, rozłączność po zmianach potwierdzona (0/0/0); test n=1421 (178 AK, 304 BCC, 287 BKL, 24 DF, 302 NV, 300 MEL, 26 VASC)
+    - trening: B3 train_acc 0,998 vs najlepszy val_acc 0,711 (epoka 26); ConvNeXt najlepszy val_acc 0,707 już w epoce 6, early stop w 14. Silne przeuczenie w obu modelach: zapamiętują zmiany treningowe, słabo uogólniają na nowe
+    - ensemble 0,5/0,5, test: **accuracy 0,726 [0,702-0,749]**, balanced acc 0,722, macro F1 0,670, recall czerniaka **0,703** [0,649-0,752], `mel→nev` 53/300 (17,7%), `nev→mel` 35/302 (11,6%); AUROC złośliwe **0,886** [0,868-0,903], pAUC 0,126/0,2, AUROC czerniak 0,918
+    - recall per klasa: AK 0,57 (dermatoskopia tylko 0,40, głównie myli z BCC: 38/104), BCC 0,84, BKL 0,67, DF 0,50 (n=24), NV 0,78, MEL 0,70, VASC 1,0
+    - progi z czystego val przenoszą się na test (cel 95% -> 94,5%, cel 98% -> 97,7%), w przeciwieństwie do starego splitu. Koszt: 95% czułości na złośliwe = specyficzność 0,545 (45,5 fałszywych alarmów/100 łagodnych)
+    - kalibracja: model mocno niedopewny, T = 0,66, ECE test 0,207 -> 0,082. **Bez temperatury flaga niepewności (0,65/0,1) włącza się na 87% zdjęć, więc jest bezużyteczna**; po kalibracji 43% i łapie 78/122 pominiętych nowotworów. Wdrożenie tych wag wymagałoby obsługi temperatury w backendzie albo przestrojenia progów flagi
+    - smartfon (PAD, n=164): accuracy 0,81, ale tylko 5 czerniaków, więc bez wniosków dla czerniaka
+    - prognoza przed runem ~74% (71-77%), wynik 72,6%: w zakresie
+  - [ ] **Skopiować checkpointy `*_lesiongrouped.pt` z `/content/dermavision_lesion_grouped/export` na Drive** (run 1 zapisał je na dysku Colaba, bez `--export-dir`)
+  - [ ] Dokończyć porównanie z produkcją: ponowne uruchomienie z `--production-dir` i `--skip-download` (trening pomijany, ~10 min), wpisać podzbiór fair i różnice z bootstrapu
+  - [ ] Decyzja o wdrożeniu po porównaniu. Jeśli nowe wagi wygrywają lub remisują: dodać do backendu temperaturę (`T = 0,66`) albo przestroić progi flagi niepewności przed podmianą w `.env`
+
+**Następne eksperymenty (po porównaniu z produkcją, każdy jako osobny plik):**
+- [ ] TTA (odbicia i obroty) na gotowych checkpointach `*_lesiongrouped.pt`: bez treningu, szacunkowo +1-2 pp
+- [ ] Pakiet przeciw przeuczeniu (diagnoza z runu 1: train 99,7% vs val 71%): weight decay ~0,05, stochastic depth, pionowe odbicia i obroty o 90°, random erasing, mixup/cutmix, mniej epok. Świadomie kilka zmian naraz, bo celują w jedną przyczynę; szacunkowo +2-5 pp
+- [ ] Losowanie po zmianach w loaderze (jedno zdjęcie na zmianę na epokę), żeby zmiany z wieloma zdjęciami nie dominowały treningu: szacunkowo +1-3 pp
+- [ ] Rogowacenie vs BCC na dermatoskopii (AK recall 0,40, 38/104 jako BCC): sprawdzić po pakiecie przeciw przeuczeniu, czy problem zostaje
 
 Otwarte kierunki w ramach A+B (bez priorytetu):
 - [ ] SCC (rak kolczystokomórkowy) jako 8. klasa. Dane są już w ISIC 2019 i PAD-UFES-20, obecne skrypty je odrzucają
@@ -388,7 +414,38 @@ Research (WebSearch, źródła w rozmowie i poniżej) wskazał, że projekt odst
 - punkty pracy dla czułości 90/95/98% (próg z val, ocena na teście): specyficzność, fałszywe alarmy na 100 łagodnych, łagodne wskazania na wykryty nowotwór przy częstości 1% i 5%, porównanie z obecną regułą argmax
 - kalibracja (ECE, wykres) i skuteczność flagi niepewności (ile pominiętych nowotworów łapie)
 
-Wyniki: _do uzupełnienia po uruchomieniu._
+#### Wyniki (Colab, 2026-09-13)
+
+Uruchomienie: split `balanced_yolo_cls` odbudowany od zera z Kaggle; kontrola zgodności przeszła (accuracy 0,8424 vs 0,842), więc split i checkpointy pasują. Metadane `lesion_id` znalezione dla HAM10000, ISIC 2019 i PAD-UFES-20 (lookup 24 922 zdjęć, bez ostrzeżeń). `--lesion-safe-dir` nieużyty. Pliki: `clinical_metrics_summary.json`, `roc_malignant_by_modality.png`, `reliability_original_test.png` (katalog główny repo, nieśledzone).
+
+**1. Wyciek po `lesion_id` jest realny i zawyżał wyniki dla czerniaka.** 637/1028 (62%) zdjęć oryginalnego testu należy do zmian, które mają zdjęcie w train/val: melanoma 154/200, BCC 161/200, rogowacenie 113/179, keratoza 126/200, włókniak 22/24, naczyniowe 22/25, znamię 39/200.
+
+| | oryginalny test (n=1028) | lesion-clean (n=391) |
+|---|---|---|
+| accuracy (inny skład klas, nieporównywalne wprost) | 0,842 [0,819-0,863] | 0,798 [0,755-0,835] |
+| balanced accuracy | 0,865 | 0,863 |
+| recall czerniaka | 0,880 [0,828-0,918] | **0,783 [0,644-0,877]** |
+| `mel→nev` (pominięty czerniak) | 14/200 (7%) | **7/46 (15%)** |
+| `nev→mel` (fałszywy alarm) | 27/200 (13,5%) | 24/161 (14,9%) |
+| AUROC złośliwe (mel+BCC) | 0,954 [0,941-0,966] | **0,906 [0,865-0,943]** |
+| pAUC złośliwe (maks. 0,2) | 0,166 | 0,132 |
+| AUROC czerniak | 0,968 [0,955-0,981] | 0,912 [0,864-0,957] |
+
+Porównanie recall per klasa: zdjęcia lesion-clean vs zdjęcia z „wyciekiem” w tym samym teście (test Fishera): **czerniak 36/46 = 78,3% vs 140/154 = 90,9%, p = 0,035 (istotne)**. Pozostałe klasy bez istotnej różnicy: BCC 94,9% vs 94,4%, rogowacenie 74,2% vs 76,1%, keratoza 77,0% vs 80,2%, znamię 79,5% vs 87,2% (p = 0,36). Wniosek: wyciek zawyżał głównie wynik dla czerniaka. W HAM10000 czerniaki mają najwięcej zdjęć tej samej zmiany, więc model „rozpoznawał” konkretne zmiany zamiast uogólniać. `nev→mel` się nie zmienia, więc problem fałszywych alarmów był realny od początku. Zastrzeżenie: podzbiór lesion-clean nie jest losowy (zmiany z jednym zdjęciem mogą się systematycznie różnić), a n dla czerniaka to tylko 46.
+
+**Nowy uczciwy baseline Stage B (lesion-clean):** AUROC złośliwe ~0,91, recall czerniaka ~0,78, `mel→nev` ~15%, `nev→mel` ~15%. Udokumentowane 84,2% / 0,88 / 14 / 27 były zawyżone przez wyciek dla czerniaka i nie powinny być dalej używane jako główna liczba. Na tle literatury: AUROC ~0,91 to poziom AI w warunkach specjalistycznych z metaanalizy (0,90), a czułość/specyficzność dla czerniaka przy argmax (0,78 / 0,92) jest zbliżona do zbiorczych wyników AI z badań prospektywnych (80,9% / 75,6%). Projekt jest więc na poziomie literatury, a nie powyżej niej.
+
+**2. Punkty pracy (złośliwe, lesion-clean).** Obecna reguła argmax: czułość 0,871, specyficzność 0,853. Progi dobrane na val pod 90/95/98% czułości dały na czystym teście tylko 0,859 / 0,882 / 0,941, bo **val też ma wyciek**, więc progi są zbyt optymistyczne. Koszt podniesienia czułości: ~0,94 czułości oznacza specyficzność 0,546, czyli ~45 fałszywych alarmów na 100 łagodnych zmian (~48 łagodnych wskazań na wykryty nowotwór przy częstości 1%). Dla porównania DERM (CE klasy III) działa przy ~97% czułości i ~30-38% specyficzności dla BCC/SCC. Decyzja o zmianie logiki backendu wstrzymana do czasu, gdy będzie val bez wycieku.
+
+**3. Zdjęcia ze smartfona (PAD-UFES-20): pytanie pozostaje bez odpowiedzi.** Oryginalny test ma 131 zdjęć, w tym 1 czerniaka; lesion-clean ma 78 zdjęć i 0 czerniaków. AUROC złośliwe (głównie BCC): smartfon 0,918 [0,856-0,970] vs dermatoskopia 0,958 (oryginalny test), a na lesion-clean 0,893 vs 0,906. Przedziały się pokrywają. Dodatkowo PAD-UFES-20 był w treningu, więc to nie jest test zewnętrzny. Do sprawdzenia spadku na zdjęciach z telefonu potrzebny jest zewnętrzny zbiór (DDI albo własne zdjęcia).
+
+**4. Kalibracja: model jest niedopewny (underconfident).** ECE 0,167. W każdym przedziale accuracy jest wyższa niż pewność, np. pewność ~0,64 to ~87% trafień, a ~0,77 to ~95%. To typowe dla uśredniania ensemble i ważonej straty. Skutek: flaga niepewności (próg 0,65 / margines 0,1) włącza się na 34-35% zdjęć. Jest informatywna (accuracy 0,94 bez flagi vs 0,64 z flagą na oryginalnym teście, 0,90 vs 0,61 na lesion-clean), ale na lesion-clean łapie tylko **6 z 11 pominiętych nowotworów** (na oryginalnym 22/29). Temperature scaling (T < 1) i ponowne dobranie progów miałoby sens, ale też dopiero na val bez wycieku.
+
+**Wnioski i następne kroki:**
+- [x] **Najważniejsze:** przetrenować Stage B (B3 + ConvNeXt-Tiny) na splicie grupowanym po `lesion_id`: zrobione 2026-09-13 (`train_lesion_grouped_ensemble_colab.py`), wyniki i dalsze kroki w sekcji „Następny krok” na górze pliku
+- [ ] Na tym splicie: temperature scaling, próg „ryzyka” pod czułość wybrany na czystym val, ponowne dobranie progu flagi niepewności
+- [ ] Walidacja zewnętrzna (DDI) dla pytania o zdjęcia kliniczne/telefon
+- [ ] Zaktualizować liczby w README/UI/rozmowach: używać baseline'u lesion-clean, nie 84,2%
 
 ### Ograniczenie produkcyjne: RAM na VPS
 
