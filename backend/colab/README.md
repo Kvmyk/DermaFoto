@@ -1,4 +1,7 @@
-# DermaVision classifier training on Google Colab
+# DermaFoto classifier training on Google Colab
+
+(The project was previously called DermaVision; Colab/Drive working directories such as
+`dermavision_cls_repair` keep the old name so existing data keeps working.)
 
 ## Recommended repair workflow
 Use this when the classifier keeps predicting `melanocytic_nevus`.
@@ -96,8 +99,40 @@ was re-verified against `lesion_id` leakage with `audit_lesion_split_colab.py`.
 | `calibrate_ensemble_efficientnet_colab.py` | B — temperature scaling + B3/B5 blend sweep | superseded |
 | `distill_ensemble_efficientnet_colab.py` | B — distillation into a single B5 | rejected |
 | `ensemble_crossarch_colab.py` | B — B3 + ConvNeXt blend sweep (measurement only) | selected the production 0.5/0.5 blend |
-| `audit_lesion_split_colab.py` | B — lesion-disjoint re-evaluation (measurement only) | done |
+| `audit_lesion_split_colab.py` | B — lesion-disjoint re-evaluation (measurement only) | **flawed**: its new test split can contain production training images, see `TODO.md` |
+| `evaluate_clinical_metrics_colab.py` | B — clinical metrics of the production ensemble (measurement only) | ready to run |
 | `explore_scin_dataset.py` | C — SCIN exploration | archived, Stage C dropped 2026-09-13 |
+
+## Clinical metrics (`evaluate_clinical_metrics_colab.py`)
+
+Measurement only, no retraining. Loads `best_efficientnet_b3.pt` + `best_convnext_tiny.pt`,
+runs the 0.5/0.5 ensemble on the original `balanced_yolo_cls` val/test split and reports:
+
+- a baseline guard (test accuracy must reproduce the documented 84.2%, otherwise the
+  checkpoints don't belong to this split)
+- everything split by modality: `PAT_*` files (PAD-UFES-20, clinical smartphone photos) vs
+  the rest (HAM10000 / ISIC 2019 dermoscopy)
+- a **lesion-clean** subset of the test split: images whose `lesion_id` has no photo in
+  train/val (the correct leakage check for already-trained checkpoints)
+- argmax metrics (accuracy, balanced accuracy, macro F1, melanoma recall, mel<->nev) with 95% CI
+- binary tasks matching the frontend risk tiers (`malignant` = melanoma + BCC,
+  `needs_consultation` = + actinic keratoses, `melanoma`): AUROC and ISIC 2024 pAUC above
+  80% TPR with bootstrap CI, plus operating points for 90/95/98% sensitivity (thresholds
+  picked on val, applied to test) with false alarms per 100 benign lesions and benign
+  lesions flagged per detected cancer at assumed prevalences
+- calibration (ECE, reliability plot) and how well the backend uncertainty flag works
+
+```python
+sys.argv = ["evaluate_clinical_metrics_colab.py",
+            "--workdir", "/content/drive/MyDrive/dermavision_cls_repair",
+            # optional, quantifies the contamination of the earlier audit:
+            "--lesion-safe-dir", "/content/drive/MyDrive/dermavision_lesion_audit/lesion_safe_cls_test500"]
+main()
+```
+
+Needs the raw Kaggle downloads for `lesion_id` metadata (downloaded to `<workdir>/raw` if
+missing). Outputs go to `<workdir>/export/clinical_metrics/`: `clinical_metrics_summary.json`,
+`roc_malignant_by_modality.png`, `reliability_original_test.png`.
 
 ## Deploying a trained classifier to the backend
 

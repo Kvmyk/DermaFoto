@@ -13,7 +13,7 @@ from ultralytics import YOLO
 
 load_dotenv()
 
-app = FastAPI(title="DermaVision API")
+app = FastAPI(title="DermaFoto API")
 
 app.add_middleware(
     CORSMiddleware,
@@ -211,7 +211,7 @@ class AnalysisResponse(BaseModel):
 
 @app.get("/")
 def read_root() -> dict[str, str]:
-    return {"status": "DermaVision API is running"}
+    return {"status": "DermaFoto API is running"}
 
 
 @app.post("/analyze", response_model=AnalysisResponse)

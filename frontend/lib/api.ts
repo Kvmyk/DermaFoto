@@ -14,19 +14,17 @@ export async function analyzeImage(imageDataUrl: string): Promise<AnalysisRespon
   try {
     response = await fetch(`${API_BASE_URL}/analyze`, { method: 'POST', body: formData });
   } catch {
-    throw new AnalysisError(
-      'Brak połączenia z serwerem analizy. Sprawdź połączenie z internetem i spróbuj ponownie.',
-    );
+    throw new AnalysisError('Nie możemy połączyć się z serwerem. Sprawdź internet i spróbuj ponownie.');
   }
 
   if (!response.ok) {
     if (response.status === 503) {
-      throw new AnalysisError('Serwer analizy jest chwilowo niedostępny (modele nie zostały załadowane).');
+      throw new AnalysisError('Serwer analizy jest chwilowo niedostępny. Spróbuj za kilka minut.');
     }
     if (response.status === 400) {
-      throw new AnalysisError('Przesłany plik nie jest obsługiwanym obrazem.');
+      throw new AnalysisError('Tego pliku nie da się otworzyć jako zdjęcia. Wybierz plik JPEG, PNG lub WebP.');
     }
-    throw new AnalysisError(`Analiza nie powiodła się (kod ${response.status}). Spróbuj ponownie.`);
+    throw new AnalysisError(`Coś poszło nie tak (kod ${response.status}). Spróbuj ponownie.`);
   }
 
   return (await response.json()) as AnalysisResponse;

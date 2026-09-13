@@ -17,7 +17,7 @@ export function cropToGuideFrame(
 ): Promise<string> {
   return new Promise((resolve, reject) => {
     const img = new Image();
-    img.onerror = () => reject(new Error('Nie udało się odczytać klatki z aparatu.'));
+    img.onerror = () => reject(new Error('Nie udało się zrobić zdjęcia. Spróbuj jeszcze raz.'));
     img.onload = () => {
       const iW = img.naturalWidth;
       const iH = img.naturalHeight;
@@ -56,15 +56,15 @@ export const MAX_UPLOAD_BYTES = 15 * 1024 * 1024;
 export function readImageFile(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
     if (!ACCEPTED_IMAGE_TYPES.includes(file.type)) {
-      reject(new Error('Obsługiwane formaty to JPEG, PNG i WebP.'));
+      reject(new Error('Ten format nie jest obsługiwany. Wybierz zdjęcie JPEG, PNG lub WebP.'));
       return;
     }
     if (file.size > MAX_UPLOAD_BYTES) {
-      reject(new Error('Plik jest za duży. Maksymalny rozmiar to 15 MB.'));
+      reject(new Error('To zdjęcie jest za duże. Limit to 15 MB.'));
       return;
     }
     const reader = new FileReader();
-    reader.onerror = () => reject(new Error('Nie udało się odczytać pliku.'));
+    reader.onerror = () => reject(new Error('Nie udało się wczytać pliku.'));
     reader.onloadend = () => resolve(reader.result as string);
     reader.readAsDataURL(file);
   });

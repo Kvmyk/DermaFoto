@@ -3,8 +3,8 @@ import type { WorkflowStep } from '@/lib/types';
 
 const STEPS: { id: WorkflowStep; label: string }[] = [
   { id: 'capture', label: 'Zdjęcie' },
-  { id: 'review', label: 'Weryfikacja' },
-  { id: 'report', label: 'Raport' },
+  { id: 'review', label: 'Sprawdzenie' },
+  { id: 'report', label: 'Wynik' },
 ];
 
 interface StepIndicatorProps {
@@ -15,7 +15,7 @@ export function StepIndicator({ current }: StepIndicatorProps) {
   const currentIndex = STEPS.findIndex((step) => step.id === current);
 
   return (
-    <ol className="flex items-center gap-2 text-sm" aria-label="Postęp analizy">
+    <ol className="flex items-center gap-2 text-sm" aria-label="Postęp">
       {STEPS.map((step, index) => {
         const done = index < currentIndex;
         const active = index === currentIndex;

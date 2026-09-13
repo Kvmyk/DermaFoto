@@ -15,14 +15,15 @@ const plexMono = IBM_Plex_Mono({
 });
 
 export const metadata: Metadata = {
-  title: 'DermaVision · Wstępna ocena zmian skórnych',
+  title: 'DermaFoto · Wstępna ocena zmian skórnych',
   description:
-    'Narzędzie wspierające wstępną ocenę zmian skórnych z użyciem modeli uczenia maszynowego. Nie zastępuje konsultacji dermatologicznej.',
-  applicationName: 'DermaVision',
+    'Zrób zdjęcie zmiany na skórze i sprawdź jej wstępną ocenę. DermaFoto nie zastępuje wizyty u dermatologa.',
+  applicationName: 'DermaFoto',
 };
 
 export const viewport: Viewport = {
   themeColor: '#f5f4f0',
+  viewportFit: 'cover',
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {

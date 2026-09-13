@@ -47,9 +47,9 @@ export function LesionCard({ detection, index, threshold, active, onSelect }: Le
           <div className="mb-1.5 flex items-baseline justify-between gap-2 text-xs">
             <span className="text-ink-muted">Pewność modelu</span>
             {belowThreshold ? (
-              <span className="font-medium text-caution">Poniżej progu {Math.round(threshold * 100)}%</span>
+              <span className="font-medium text-caution">Niska pewność (poniżej {Math.round(threshold * 100)}%)</span>
             ) : (
-              <span className="text-ink-subtle">Próg {Math.round(threshold * 100)}%</span>
+              <span className="text-ink-subtle">Próg: {Math.round(threshold * 100)}%</span>
             )}
           </div>
           <ConfidenceMeter confidence={detection.confidence} threshold={threshold} emphasis />
@@ -60,7 +60,7 @@ export function LesionCard({ detection, index, threshold, active, onSelect }: Le
         {differential.length > 0 && (
           <div>
             <h4 className="mb-2 text-xs font-medium uppercase tracking-wider text-ink-subtle">
-              Diagnostyka różnicowa
+              Inne możliwości
             </h4>
             <ul className="space-y-2">
               {differential.map((prediction) => {
@@ -72,7 +72,7 @@ export function LesionCard({ detection, index, threshold, active, onSelect }: Le
                       {alternative.risk !== 'low' && (
                         <span
                           className={`h-1.5 w-1.5 shrink-0 rounded-full ${alternative.risk === 'high' ? 'bg-risk-high' : 'bg-risk-moderate'}`}
-                          title={alternative.risk === 'high' ? 'Kategoria wysokiego ryzyka' : 'Kategoria podwyższonego ryzyka'}
+                          title={alternative.risk === 'high' ? 'Wysokie ryzyko' : 'Podwyższone ryzyko'}
                         />
                       )}
                     </span>

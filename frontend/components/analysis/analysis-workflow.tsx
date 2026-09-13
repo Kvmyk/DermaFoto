@@ -10,16 +10,16 @@ import { StepIndicator } from './step-indicator';
 
 const STEP_COPY: Record<WorkflowStep, { title: string; lead: string }> = {
   capture: {
-    title: 'Wykonaj zdjęcie zmiany skórnej',
-    lead: 'Użyj aparatu urządzenia lub prześlij gotowe zdjęcie. Na jednym zdjęciu może znajdować się kilka zmian.',
+    title: 'Zrób zdjęcie zmiany',
+    lead: 'Skieruj aparat na pieprzyk lub inną zmianę na skórze albo wybierz zdjęcie z galerii. Jeśli na zdjęciu jest kilka zmian, ocenimy każdą.',
   },
   review: {
-    title: 'Zweryfikuj zdjęcie przed analizą',
-    lead: 'Upewnij się, że zmiana jest dobrze widoczna. Nieostre lub źle oświetlone zdjęcie obniża wiarygodność wyniku.',
+    title: 'Sprawdź, czy zdjęcie jest dobre',
+    lead: 'Ostre i dobrze oświetlone zdjęcie to podstawa wiarygodnego wyniku.',
   },
   report: {
-    title: 'Raport z analizy',
-    lead: 'Wynik ma charakter orientacyjny i nie stanowi diagnozy. Kliknij zmianę na zdjęciu lub jej kartę, aby ją wyróżnić.',
+    title: 'Wynik analizy',
+    lead: 'To wstępna ocena, a nie diagnoza. Kliknij zmianę na zdjęciu albo jej opis, żeby ją podświetlić.',
   },
 };
 
@@ -67,7 +67,7 @@ export function AnalysisWorkflow() {
       const result = await analyzeImage(state.imageSrc);
       setState((current) => ({ ...current, result, generatedAt: new Date() }));
     } catch (caught) {
-      setError(caught instanceof AnalysisError ? caught.message : 'Wystąpił nieoczekiwany błąd. Spróbuj ponownie.');
+      setError(caught instanceof AnalysisError ? caught.message : 'Coś poszło nie tak. Spróbuj ponownie.');
     } finally {
       setLoading(false);
     }

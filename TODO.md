@@ -1,17 +1,24 @@
-# DermaVision: Roadmap i dziennik eksperymentów
+# DermaFoto: Roadmap i dziennik eksperymentów
 
-> Plan oparty na researchu (datasety, architektury, publikacje) zebranym w sierpniu 2026, uzupełniany na bieżąco wynikami eksperymentów.
+> Plan oparty na researchu (datasety, architektury, publikacje) zebranym w sierpniu 2026, uzupełniany na bieżąco wynikami eksperymentów. Projekt nazywał się wcześniej DermaVision (zmiana nazwy 2026-09-13; stara nazwa została w zmiennych `DERMAVISION_*`, nazwach kontenerów i ścieżkach Colaba).
 
 ## Aktualny zakres projektu (stan na 2026-09-13)
 
 **Decyzja 2026-09-13: rezygnujemy ze Stage C (choroby rozlane: łuszczyca, AZS/egzema, SCIN). Projekt zostaje przy pipeline'ie Stage A + Stage B.**
 
 - **Stage A (detekcja):** YOLOv8, `backend/best.pt` (produkcja). Znany problem: słabe wykrywanie `vascular_lesion`. Próba naprawy (`train_stage_a_detect_vasc_colab.py`) wycofana, szczegóły niżej.
-- **Stage B (klasyfikacja, 7 klas):** ensemble EfficientNet-B3 + ConvNeXt-Tiny, wagi 0,5/0,5, wdrożony na VPS 2026-08-25. Wynik: 84,2% acc, recall czerniaka 0,88, `mel→nev` 14/200, `nev→mel` 27/200. Baseline potwierdzony audytem wycieku `lesion_id` (2026-08-29).
-- **Frontend:** przebudowany 2026-09-13 (sekcja 7).
+- **Stage B (klasyfikacja, 7 klas):** ensemble EfficientNet-B3 + ConvNeXt-Tiny, wagi 0,5/0,5, wdrożony na VPS 2026-08-25. Wynik: 84,2% acc, recall czerniaka 0,88, `mel→nev` 14/200, `nev→mel` 27/200. **Uwaga (2026-09-13): audyt wycieku `lesion_id` z 2026-08-29 okazał się wadliwy metodologicznie i nie potwierdza baseline'u** (szczegóły w sekcji „Ocena na tle literatury” niżej). Kwestia wycieku jest otwarta do czasu uruchomienia `evaluate_clinical_metrics_colab.py`.
+- **Frontend:** przebudowany 2026-09-13 (sekcja 7), tego samego dnia zmiana nazwy na DermaFoto, większe przyciski zdjęcia/galerii i nowe teksty.
 - **Stage C:** porzucony. Wszystko, co dotyczy SCIN, nowych klas zapalnych, MedSigLIP/Derm Foundation, `diffuse_predictions` i ograniczenia RAM dla Stage C, zostaje poniżej **wyłącznie jako archiwum researchu**. Nie jest to plan do realizacji. Skrypt `backend/colab/explore_scin_dataset.py` zostaje w repo jako archiwum.
 
-Otwarte kierunki w ramach A+B (bez priorytetu, nic nie jest w toku):
+**Następny krok (w toku):**
+- [ ] Uruchomić na Colabie `backend/colab/evaluate_clinical_metrics_colab.py` (sam pomiar, bez treningu, ok. 1-1,5 h razem z pobieraniem danych) i wpisać wyniki do sekcji „Ocena na tle literatury”
+
+Otwarte kierunki w ramach A+B (bez priorytetu):
+- [ ] SCC (rak kolczystokomórkowy) jako 8. klasa. Dane są już w ISIC 2019 i PAD-UFES-20, obecne skrypty je odrzucają
+- [ ] Walidacja zewnętrzna na DDI (zdjęcia kliniczne, różne fototypy, potwierdzone histopatologicznie)
+- [ ] Ślepy test porównawczy z dermatologiem (60-100 zdjęć z testu, te same zdjęcia dla lekarza i modelu)
+- [ ] Próg „ryzyka” dobrany pod czułość zamiast argmax w backendzie, jeśli pomiar pokaże akceptowalny koszt w fałszywych alarmach
 - [ ] Stage A: ponowna próba poprawy detekcji `vascular_lesion` z losowym rozstrzałem boxów zamiast stałego `WEAK_BOX_FRAC`, z pomiarem wpływu na pozostałe klasy przed wdrożeniem
 - [ ] Stage B: ensemble 3-way (B3+B5+ConvNeXt) albo stacking/meta-learner celujący w `nev→mel`
 - [ ] Stage B: fuzja metadanych (wiek/płeć/lokalizacja). Wymaga zbierania metadanych w `/analyze` i w UI
@@ -363,6 +370,26 @@ Po odrzuceniu dwuetapowego fine-tuningu (wyżej) i segmentacji (za duży zakres 
 
 **Aktualizacja 2026-09-13:** Stage C ostatecznie porzucony, zanim prace się rozpoczęły. Projekt zostaje przy Stage A + B. Zamiast Stage C zrobiony refaktor frontendu (sekcja 7).
 
+**Korekta 2026-09-13: powyższy audyt jest wadliwy metodologicznie, a wniosek „baseline się broni” jest nieważny.** `audit_lesion_split_colab.py` losuje *nowy* podział z całej puli zdjęć, a potem ocenia na nim checkpointy wytrenowane na *starym* podziale (`balanced_yolo_cls`). Nowy test nie wyklucza zdjęć, które były w starym zbiorze treningowym. Szacunkowy odsetek zdjęć testowych audytu, które model widział w treningu (≈ `train_written` / `raw_total` z `manifest.json`): melanoma ~66%, BCC ~72%, rogowacenie ~80%, łagodna keratoza ~86%, włókniak ~79%, naczyniowe ~80%, znamię ~23%. Objaw w wynikach: ConvNeXt-Tiny solo na teście audytu 93,1% accuracy i recall czerniaka 0,95, wyraźnie więcej niż na czystym teście. Poprawny pomiar dla już wytrenowanych modeli: podzbiór *oryginalnego* testu, z którego usunięto zdjęcia zmian mających jakiekolwiek zdjęcie w train/val. Robi to `evaluate_clinical_metrics_colab.py`. Z opcją `--lesion-safe-dir` policzy też faktyczny odsetek zanieczyszczenia testu audytu, zamiast szacunku.
+
+### Ocena na tle literatury (2026-09-13) i plan pomiaru
+
+Research (WebSearch, źródła w rozmowie i poniżej) wskazał, że projekt odstaje od aktualnych badań nie liczbami, tylko **siłą dowodów**: wszystkie wyniki to test retrospektywny na tym samym rozkładzie co trening.
+- Metaanaliza prospektywna (JAMA Dermatology 2026, 11 badań): AI czułość 80,9% / specyficzność 75,6%, dermatolodzy 78,6% / 75,2%, dermatolodzy z AI 91,9% / 83,7% (1 badanie). Retrospektywna (npj Digit. Med. 2024): AI 87,0% / 77,1%. Nasze liczby są lepsze od prospektywnych, co jest typowym objawem testu in-distribution, a nie przewagi.
+- Spadek na zdjęciach ze smartfona: AUROC 0,90 (gabinet specjalisty) -> 0,81 (smartfon), metaanaliza 2025. DDI: czołowe modele tracą 27-36% ROC-AUC na zdjęciach klinicznych o różnych fototypach.
+- Czołówka: PanDerm (Nature Medicine 2025, model fundamentalny, 2 mln zdjęć), DERM (Skin Analytics, CE klasy III, czułość na czerniaka 97%, zdjęcia telefonem z nakładką dermatoskopową, specyficzność ok. 28-38% dla BCC/SCC w DERM-003).
+- Największe luki: niezgodność modalności (trening na dermatoskopii, UI zbiera zdjęcia z telefonu), brak klasy SCC, argmax zamiast progu pod czułość, brak klasy „inne”, brak kontekstu pacjenta/metadanych, raportowania per fototyp i pomiaru end-to-end ze Stage A.
+
+**Nowy skrypt `backend/colab/evaluate_clinical_metrics_colab.py`** (sam pomiar, bez treningu; funkcje metryk i grupowanie po `lesion_id` przetestowane lokalnie na danych syntetycznych):
+- kontrola zgodności: accuracy na oryginalnym teście musi odtworzyć 84,2% (±1 pp)
+- podział wyników: dermatoskopia (`ISIC_*`) vs zdjęcia kliniczne ze smartfona (`PAT_*`, PAD-UFES-20). Uwaga: w PAD jest mało czerniaków (szerokie CI), a zdjęcia robili lekarze, więc spadek to raczej dolna granica
+- podzbiór lesion-clean oryginalnego testu (poprawna weryfikacja wycieku)
+- AUROC i pAUC ISIC 2024 (>80% TPR) z bootstrapowym CI dla zadań `malignant` (mel+BCC), `needs_consultation` (+AK, zgodnie z poziomami ryzyka w UI) i `melanoma`
+- punkty pracy dla czułości 90/95/98% (próg z val, ocena na teście): specyficzność, fałszywe alarmy na 100 łagodnych, łagodne wskazania na wykryty nowotwór przy częstości 1% i 5%, porównanie z obecną regułą argmax
+- kalibracja (ECE, wykres) i skuteczność flagi niepewności (ile pominiętych nowotworów łapie)
+
+Wyniki: _do uzupełnienia po uruchomieniu._
+
 ### Ograniczenie produkcyjne: RAM na VPS
 
 > Archiwum: sekcja dotyczyła wdrożenia Stage C. Po jego porzuceniu obecny pipeline A+B mieści się w 2.25 GB RAM i ograniczenie nie jest aktywne.
@@ -432,7 +459,7 @@ Cel: odejść od wyglądu „vibe-coded” (ciemny motyw slate/cyan/emerald, jed
 **Design system**
 - [x] Jasna, kliniczna paleta (tokeny Tailwind v4 w `app/globals.css`): ciepłe tło, tekst grafitowy, akcent petrol, kolory ryzyka zarezerwowane wyłącznie dla znaczenia klinicznego
 - [x] Niskie ryzyko ma celowo neutralny kolor (slate), a nie zielony ✓, żeby łagodnie wyglądający wynik AI nie był odbierany jako „wszystko w porządku”
-- [x] Fonty IBM Plex Sans / Plex Mono z `latin-ext` (polskie znaki), własny znak graficzny (siatka dermatoskopu) i favicon `app/icon.svg`
+- [x] Fonty IBM Plex Sans / Plex Mono z `latin-ext` (polskie znaki). Własny znak graficzny i favicon dodane, a potem usunięte na prośbę użytkownika (zostaje sama nazwa tekstowa)
 - [x] Metadane: `lang="pl"`, tytuł i opis (wcześniej domyślne „Create Next App”), usunięte pliki z szablonu create-next-app
 
 **Logika raportu**
@@ -456,14 +483,24 @@ Cel: odejść od wyglądu „vibe-coded” (ciemny motyw slate/cyan/emerald, jed
 - [x] `app/page.tsx` jako Server Component; logika w `components/analysis/*` (client), dane i helpery w `lib/`, zoom w `hooks/use-camera-zoom.ts`
 - [x] Zweryfikowane: `npm run lint`, `tsc --noEmit`, `npm run build`, zrzuty ekranu desktop/mobile na atrapie API (2 zmiany z niepewnością oraz brak wykrycia)
 
+**Poprawki 2026-09-13 (druga runda, na prośbę użytkownika)**
+- [x] Zmiana nazwy projektu na **DermaFoto** (UI, metadane, tytuł API, dokumentacja). Stara nazwa zostaje tylko w identyfikatorach technicznych: `DERMAVISION_*`, nazwy kontenerów, ścieżki Colaba/Drive
+- [x] Usunięta ikona aplikacji (znak w nagłówku i favicon), nagłówek to sama nazwa tekstowa
+- [x] Większe i lepiej widoczne przyciski „Zrób zdjęcie” i „Galeria”:
+  - telefon: stały dolny pasek w zasięgu kciuka, migawka 76 px na środku i przycisk galerii obok. Bez aparatu pasek zmienia się w jeden szeroki przycisk „Wybierz zdjęcie z galerii”. Treść dostaje dolny padding przez `body:has([data-mobile-actions])`, z obsługą `safe-area-inset-bottom` (iPhone)
+  - tablet/desktop: dwa przyciski 56 px pod podglądem aparatu; przeciąganie zdjęcia działa na cały podgląd
+  - na telefonie podgląd aparatu jest kwadratowy (jak ramka kadru), więc migawka mieści się na pierwszym ekranie nawet przy 360x740
+- [x] Nowe, prostsze teksty w całym UI (druga osoba, mniej żargonu: np. „Inne możliwości” zamiast „Diagnostyka różnicowa”, „Wynik” zamiast „Raport”), bez pauz i półpauz, tylko zwykły łącznik
+- [x] Zweryfikowane: lint, build, zrzuty ekranu 360/390 px (sam ekran i cała strona) oraz 1440 px
+
 Do rozważenia później:
 - [ ] Per-zmianowa flaga niepewności z backendu (dziś `uncertain`/`reasons` są globalne dla całego zdjęcia; karta zmiany pokazuje tylko „poniżej progu” na podstawie `threshold`)
 - [ ] Test na realnym backendzie z modelami (lokalnie nie ma zainstalowanego `ultralytics`, UI weryfikowany na atrapie API)
 
 ## 8. Walidacja, ewaluacja, disclaimer
 
-- [x] Zbiór testowy trzymany osobno, stratyfikowany po klasie (split w skryptach Stage B), plus test lesion-safe z audytu `lesion_id`
-- [ ] Metryki kalibracji (krzywe kalibracji) dla wdrożonego ensemble
+- [x] Zbiór testowy trzymany osobno, stratyfikowany po klasie (split w skryptach Stage B). Test lesion-safe z audytu `lesion_id` okazał się zanieczyszczony zdjęciami treningowymi (patrz korekta w sekcji 3)
+- [ ] Metryki kalibracji, AUROC/pAUC, punkty pracy pod czułość i poprawny test lesion-clean dla wdrożonego ensemble: skrypt `evaluate_clinical_metrics_colab.py` gotowy, czeka na uruchomienie
 - [x] Rozszerzony disclaimer w UI: brak diagnozy, nie zastępuje badania ani dermatoskopii, ograniczenia danych treningowych (2026-09-13)
 - ~~Metryki per Fitzpatrick/Monk (SCIN)~~ — porzucone razem ze Stage C
 

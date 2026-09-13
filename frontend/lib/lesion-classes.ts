@@ -14,7 +14,7 @@ export interface LesionClassInfo {
 /**
  * The 7 Stage B classes (HAM10000 `akiec/bcc/bkl/df/mel/nv/vasc`).
  * Risk tiers drive the report's recommendation, not the model's confidence:
- * malignant → high, premalignant → moderate, usually benign → low.
+ * malignant -> high, premalignant -> moderate, usually benign -> low.
  */
 export const LESION_CLASSES: Record<string, LesionClassInfo> = {
   melanoma: {
@@ -23,7 +23,7 @@ export const LESION_CLASSES: Record<string, LesionClassInfo> = {
     icd10: 'C43',
     risk: 'high',
     description:
-      'Nowotwór złośliwy wywodzący się z melanocytów. Wczesne rozpoznanie ma kluczowe znaczenie dla rokowania.',
+      'Nowotwór złośliwy komórek barwnikowych. Wykryty wcześnie daje się skutecznie leczyć, dlatego nie warto zwlekać z wizytą.',
   },
   basal_cell_carcinoma: {
     name: 'Rak podstawnokomórkowy',
@@ -31,7 +31,7 @@ export const LESION_CLASSES: Record<string, LesionClassInfo> = {
     icd10: 'C44',
     risk: 'high',
     description:
-      'Najczęstszy nowotwór złośliwy skóry. Rośnie powoli i rzadko daje przerzuty, ale wymaga leczenia.',
+      'Najczęstszy nowotwór złośliwy skóry. Rośnie powoli i prawie nigdy nie daje przerzutów, ale trzeba go leczyć, bo niszczy okoliczne tkanki.',
   },
   actinic_keratoses: {
     name: 'Rogowacenie słoneczne',
@@ -39,7 +39,7 @@ export const LESION_CLASSES: Record<string, LesionClassInfo> = {
     icd10: 'L57.0',
     risk: 'moderate',
     description:
-      'Zmiana przedrakowa wywołana przewlekłą ekspozycją na UV, mogąca przejść w raka kolczystokomórkowego. Kategoria obejmuje też chorobę Bowena.',
+      'Szorstka, łuszcząca się zmiana, która pojawia się po latach wystawiania skóry na słońce. To zmiana przedrakowa, więc warto ją leczyć. Do tej grupy należy też choroba Bowena.',
   },
   benign_keratosis_like: {
     name: 'Łagodna keratoza',
@@ -47,15 +47,14 @@ export const LESION_CLASSES: Record<string, LesionClassInfo> = {
     icd10: 'L82',
     risk: 'low',
     description:
-      'Łagodne zmiany rogowaciejące, m.in. brodawka łojotokowa, plama soczewicowata posłoneczna i keratoza liszajowata.',
+      'Niegroźne zmiany, np. brodawka łojotokowa albo plama soczewicowata posłoneczna (tzw. plama starcza).',
   },
   dermatofibroma: {
     name: 'Włókniak twardy',
     latinName: 'Dermatofibroma',
     icd10: 'D23',
     risk: 'low',
-    description:
-      'Łagodny, twardy guzek skóry, najczęściej na kończynach dolnych. Zwykle nie wymaga leczenia.',
+    description: 'Niegroźny, twardy guzek w skórze, najczęściej na nogach. Zwykle nie trzeba go leczyć.',
   },
   melanocytic_nevus: {
     name: 'Znamię melanocytarne',
@@ -63,15 +62,14 @@ export const LESION_CLASSES: Record<string, LesionClassInfo> = {
     icd10: 'D22',
     risk: 'low',
     description:
-      'Łagodna zmiana barwnikowa („pieprzyk”). Warto obserwować ją pod kątem zmian według reguły ABCDE.',
+      'Zwykły pieprzyk. Najczęściej jest niegroźny, ale warto go obserwować według reguły ABCDE.',
   },
   vascular_lesion: {
     name: 'Zmiana naczyniowa',
     latinName: 'Laesio vascularis',
     icd10: 'D18.0',
     risk: 'low',
-    description:
-      'Naczyniaki, rogowiaki naczyniowe i ziarniniaki ropotwórcze. W większości zmiany łagodne.',
+    description: 'Zmiana z naczyń krwionośnych, np. naczyniak. Zwykle jest łagodna.',
   },
 };
 
@@ -84,30 +82,30 @@ export interface RiskInfo {
 export const RISK_INFO: Record<RiskLevel, RiskInfo> = {
   high: {
     label: 'Wysokie ryzyko',
-    recommendation: 'Zalecana pilna konsultacja dermatologiczna',
+    recommendation: 'Umów wizytę u dermatologa jak najszybciej',
     detail:
-      'Wynik wskazuje na podobieństwo do nowotworów złośliwych skóry. Umów wizytę u dermatologa w możliwie najkrótszym terminie, aby wykonać ocenę dermatoskopową.',
+      'Zmiana przypomina te, które mogą być nowotworem złośliwym. To jeszcze niczego nie przesądza, ale taką zmianę powinien szybko obejrzeć dermatolog, najlepiej pod dermatoskopem.',
   },
   moderate: {
     label: 'Podwyższone ryzyko',
-    recommendation: 'Zalecana planowa konsultacja dermatologiczna',
+    recommendation: 'Pokaż tę zmianę dermatologowi',
     detail:
-      'Wynik wskazuje na podobieństwo do zmian przedrakowych. Skonsultuj go z dermatologiem w ciągu najbliższych tygodni.',
+      'Zmiana przypomina zmiany przedrakowe. Nie ma powodu do paniki, ale warto umówić wizytę w ciągu kilku najbliższych tygodni.',
   },
   low: {
     label: 'Niskie ryzyko',
-    recommendation: 'Zalecana obserwacja',
+    recommendation: 'Obserwuj zmianę',
     detail:
-      'Wynik wskazuje na podobieństwo do zmian zwykle łagodnych. Obserwuj je regularnie. Jeśli zmiana urośnie, zmieni kształt lub kolor, zacznie krwawić albo swędzieć, skonsultuj się z lekarzem.',
+      'Zmiana przypomina te, które zwykle są niegroźne. Zerkaj na nią co jakiś czas. Jeśli urośnie, zmieni kształt lub kolor, zacznie swędzieć albo krwawić, idź do lekarza.',
   },
 };
 
 export const RISK_ORDER: Record<RiskLevel, number> = { high: 2, moderate: 1, low: 0 };
 
 export const UNCERTAINTY_REASONS: Record<string, string> = {
-  low_classification_confidence: 'Pewność klasyfikacji jest poniżej progu wiarygodności.',
-  low_classification_margin: 'Kilka kategorii uzyskało zbliżone wyniki.',
-  no_lesion_detected: 'Na zdjęciu nie zlokalizowano zmiany skórnej.',
+  low_classification_confidence: 'Żadna z kategorii nie uzyskała wystarczająco wysokiego wyniku.',
+  low_classification_margin: 'Model waha się między kilkoma kategoriami.',
+  no_lesion_detected: 'Nie znaleźliśmy na zdjęciu zmiany skórnej.',
 };
 
 export function getLesionClass(label: string): LesionClassInfo {
@@ -115,10 +113,10 @@ export function getLesionClass(label: string): LesionClassInfo {
     LESION_CLASSES[label] ?? {
       name: label.replace(/_/g, ' '),
       latinName: '',
-      icd10: '—',
+      icd10: '-',
       // Unknown labels are treated conservatively.
       risk: 'moderate',
-      description: 'Kategoria spoza słownika aplikacji.',
+      description: 'Tej kategorii nie mamy jeszcze w naszym opisie.',
     }
   );
 }

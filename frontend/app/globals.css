@@ -1,9 +1,9 @@
 @import "tailwindcss";
 
 /*
- * DermaVision design tokens.
+ * DermaFoto design tokens.
  * Clinical, light palette: warm paper canvas, ink text, deep petrol accent.
- * Risk colours are reserved for clinical meaning only — low risk is neutral
+ * Risk colours are reserved for clinical meaning only; low risk is neutral
  * slate on purpose, so a "benign-looking" result never reads as an all-clear.
  */
 @theme {
@@ -45,6 +45,13 @@ body {
   color: var(--color-ink);
   font-family: var(--font-sans);
   -webkit-tap-highlight-color: transparent;
+}
+
+/* Phones: keep page content clear of the fixed capture action bar. */
+@media (width < 40rem) {
+  body:has([data-mobile-actions]) {
+    padding-bottom: calc(7.5rem + env(safe-area-inset-bottom));
+  }
 }
 
 :focus-visible {

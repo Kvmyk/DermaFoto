@@ -65,7 +65,7 @@ export function ReportStep({ imageSrc, result, generatedAt, onRestart }: ReportS
           onSelect={toggleActive}
         />
         <p className="mt-2 text-xs text-ink-subtle">
-          Raport wygenerowany {generatedAt.toLocaleString('pl-PL', { dateStyle: 'long', timeStyle: 'short' })}
+          Analiza z {generatedAt.toLocaleString('pl-PL', { dateStyle: 'long', timeStyle: 'short' })}
         </p>
       </div>
 
@@ -73,31 +73,30 @@ export function ReportStep({ imageSrc, result, generatedAt, onRestart }: ReportS
         {noLesion ? (
           <section className="rounded-lg border border-line bg-surface p-5">
             <SearchX className="text-ink-subtle" size={28} strokeWidth={1.75} />
-            <h2 className="mt-3 text-lg font-semibold text-ink">Nie zlokalizowano zmiany skórnej</h2>
+            <h2 className="mt-3 text-lg font-semibold text-ink">Nie znaleźliśmy zmiany na zdjęciu</h2>
             <p className="mt-2 text-sm leading-relaxed text-ink-muted">
-              Model detekcji nie wskazał na zdjęciu zmiany, którą mógłby sklasyfikować. Wykonaj
-              zdjęcie ponownie z bliższej odległości, przy lepszym oświetleniu i ze zmianą
-              w środku kadru.
+              Spróbuj zrobić zdjęcie z bliższej odległości, w lepszym świetle i ze zmianą na środku
+              kadru.
             </p>
             <p className="mt-3 rounded-md bg-caution-soft px-3 py-2 text-sm text-caution">
-              Brak wykrycia nie oznacza braku zmiany. Detektor gorzej rozpoznaje niektóre typy zmian,
-              zwłaszcza naczyniowe. Jeśli zmiana Cię niepokoi, skonsultuj ją z lekarzem.
+              To nie znaczy, że zmiany nie ma. Model czasem jej nie widzi, zwłaszcza gdy jest czerwona
+              (naczyniowa). Jeśli coś Cię niepokoi, pokaż to lekarzowi.
             </p>
           </section>
         ) : (
           <>
             <section className={`rounded-lg border border-l-4 border-line bg-surface p-5 ${SUMMARY_ACCENT[overallRisk]}`}>
               <p className="text-xs font-medium uppercase tracking-wider text-ink-subtle">
-                Podsumowanie · wykryto {lesionCountLabel(detections.length)}
+                Znaleźliśmy {lesionCountLabel(detections.length)}
               </p>
-              <h2 className="mt-2 text-lg font-semibold leading-snug text-ink">
+              <h2 className="mt-2 text-xl font-semibold leading-snug text-ink">
                 {RISK_INFO[overallRisk].recommendation}
               </h2>
               <p className="mt-2 text-sm leading-relaxed text-ink-muted">{RISK_INFO[overallRisk].detail}</p>
               {detections.length > 1 && (
                 <p className="mt-3 text-sm text-ink">
-                  Najwyższa kategoria ryzyka: zmiana {worstIndex + 1} ·{' '}
-                  {getLesionClass(detections[worstIndex].label).name}
+                  Najbardziej niepokojąca jest zmiana nr {worstIndex + 1} (
+                  {getLesionClass(detections[worstIndex].label).name.toLowerCase()}).
                 </p>
               )}
             </section>
@@ -107,7 +106,7 @@ export function ReportStep({ imageSrc, result, generatedAt, onRestart }: ReportS
                 <div className="flex gap-3">
                   <TriangleAlert className="mt-0.5 shrink-0 text-caution" size={18} />
                   <div>
-                    <h3 className="text-sm font-semibold text-caution">Wynik obarczony niepewnością</h3>
+                    <h3 className="text-sm font-semibold text-caution">Model nie jest pewny wyniku</h3>
                     {reasons.length > 0 && (
                       <ul className="mt-1.5 space-y-1 text-sm text-ink-muted">
                         {reasons.map((reason) => (
@@ -117,17 +116,17 @@ export function ReportStep({ imageSrc, result, generatedAt, onRestart }: ReportS
                     )}
                     <p className="mt-2 text-sm text-ink-muted">
                       {highRiskInDifferential
-                        ? 'W diagnostyce różnicowej występuje kategoria wysokiego ryzyka. Przy niepewnym wyniku zalecana jest konsultacja dermatologiczna.'
-                        : 'Traktuj wynik z dużą ostrożnością. Możesz powtórzyć zdjęcie w lepszych warunkach.'}
+                        ? 'Wśród możliwych kategorii jest też taka o wysokim ryzyku. Przy niepewnym wyniku lepiej pokazać zmianę dermatologowi.'
+                        : 'Traktuj ten wynik ostrożnie. Możesz spróbować zrobić ostrzejsze zdjęcie w lepszym świetle.'}
                     </p>
                   </div>
                 </div>
               </section>
             )}
 
-            <section aria-label="Wykryte zmiany" className="space-y-3">
+            <section aria-label="Znalezione zmiany" className="space-y-3">
               <h2 className="text-xs font-medium uppercase tracking-wider text-ink-subtle">
-                Wykryte zmiany ({detections.length})
+                Znalezione zmiany ({detections.length})
               </h2>
               {detections.map((detection, index) => (
                 <LesionCard
@@ -144,14 +143,14 @@ export function ReportStep({ imageSrc, result, generatedAt, onRestart }: ReportS
         )}
 
         <div className="flex flex-col gap-2 pt-2 sm:flex-row print:hidden">
-          <Button size="lg" onClick={onRestart} className="sm:flex-1">
-            <RotateCcw size={18} />
-            Nowa analiza
+          <Button size="xl" onClick={onRestart} className="sm:flex-1">
+            <RotateCcw size={20} />
+            Sprawdź kolejną zmianę
           </Button>
           {!noLesion && (
-            <Button variant="secondary" size="lg" onClick={() => window.print()} className="sm:flex-1">
-              <Printer size={18} />
-              Drukuj raport
+            <Button variant="secondary" size="xl" onClick={() => window.print()} className="sm:flex-1">
+              <Printer size={20} />
+              Drukuj wynik
             </Button>
           )}
         </div>

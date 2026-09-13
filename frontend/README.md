@@ -1,4 +1,4 @@
-# DermaVision — frontend
+# DermaFoto: frontend
 
 Interfejs Next.js (App Router, React 19, Tailwind CSS v4) do wstępnej oceny zmian skórnych. Komunikuje się z backendem FastAPI przez endpoint `POST /analyze`.
 
@@ -17,9 +17,11 @@ Aparat w przeglądarce działa tylko w kontekście `localhost` lub HTTPS. Bez do
 
 ## Przepływ
 
-1. **Zdjęcie** — aparat z kwadratową ramką kadru (zdjęcie jest przycinane do ramki) albo upload pliku (JPEG/PNG/WebP, do 15 MB, drag & drop).
-2. **Weryfikacja** — podgląd, lista kontrolna jakości zdjęcia, wysłanie do analizy.
-3. **Raport** — zdjęcie z numerowanymi ramkami wykrytych zmian, podsumowanie z zaleceniem wg najwyższego poziomu ryzyka, karta dla każdej zmiany (nazwa PL/łacińska, ICD-10, pewność modelu z progiem, diagnostyka różnicowa top-3), ostrzeżenie o niepewności, wydruk.
+1. **Zdjęcie:** aparat z kwadratową ramką kadru (zdjęcie jest przycinane do ramki) albo wybór pliku (JPEG/PNG/WebP, do 15 MB, także przeciągnięcie na podgląd). Przyciski akcji:
+   - telefon (< 640 px): stały dolny pasek w zasięgu kciuka, duża migawka (76 px) na środku i przycisk **Galeria** obok. Gdy aparat jest niedostępny, pasek zamienia się w jeden szeroki przycisk **Wybierz zdjęcie z galerii**. Strona dostaje dolny padding przez `body:has([data-mobile-actions])` w `globals.css`, więc pasek nie zasłania treści;
+   - tablet i desktop: dwa duże przyciski (`size="xl"`, 56 px) pod podglądem aparatu.
+2. **Sprawdzenie:** podgląd, lista kontrolna jakości zdjęcia, wysłanie do analizy.
+3. **Wynik:** zdjęcie z numerowanymi ramkami wykrytych zmian, podsumowanie z zaleceniem według najwyższego poziomu ryzyka, karta dla każdej zmiany (nazwa PL/łacińska, ICD-10, pewność modelu z progiem, inne możliwości z top-3), ostrzeżenie o niepewności, wydruk.
 
 ## Struktura
 
@@ -28,10 +30,9 @@ app/
   layout.tsx            fonty (IBM Plex), metadane, lang="pl"
   page.tsx              Server Component: header + workflow + stopka
   globals.css           tokeny design systemu (@theme)
-  icon.svg              favicon
 components/
-  site-header.tsx, site-footer.tsx, brand-mark.tsx
-  ui/button.tsx
+  site-header.tsx, site-footer.tsx   nazwa DermaFoto (bez ikony), stopka
+  ui/button.tsx         warianty primary/secondary/ghost, rozmiary md/lg/xl
   analysis/
     analysis-workflow.tsx   stan przepływu i wywołanie API (client)
     capture-step.tsx        aparat, upload, wskazówki, ABCDE
@@ -51,10 +52,14 @@ lib/
 
 Tokeny w `app/globals.css`, używane jako klasy Tailwind (`bg-canvas`, `text-ink-muted`, `border-line`, `bg-brand`, `text-risk-high` itd.):
 
-- **canvas / surface / line** — jasne, ciepłe tło i powierzchnie kart
-- **ink / ink-muted / ink-subtle** — hierarchia tekstu
-- **brand** — akcent petrol (akcje główne, znak)
-- **risk-high / risk-moderate / risk-low** — wyłącznie znaczenie kliniczne. Niskie ryzyko jest celowo neutralne (slate), nie zielone
-- **caution** — niepewność wyniku
+- **canvas / surface / line**: jasne, ciepłe tło i powierzchnie kart
+- **ink / ink-muted / ink-subtle**: hierarchia tekstu
+- **brand**: akcent petrol (akcje główne, człon „Foto” w nazwie)
+- **risk-high / risk-moderate / risk-low**: wyłącznie znaczenie kliniczne. Niskie ryzyko jest celowo neutralne (slate), nie zielone
+- **caution**: niepewność wyniku
 
 Poziomy ryzyka klas są zdefiniowane w `lib/lesion-classes.ts`: wysokie `melanoma`, `basal_cell_carcinoma`; podwyższone `actinic_keratoses`; niskie pozostałe. Nieznana etykieta z API jest traktowana jako ryzyko podwyższone.
+
+## Teksty
+
+Teksty w interfejsie są pisane prostym językiem, w drugiej osobie, bez żargonu tam, gdzie się da, i bez półpauz ani pauz (tylko zwykły łącznik `-`). Opisy klas i zalecenia są w `lib/lesion-classes.ts`, pozostałe teksty w komponentach.
