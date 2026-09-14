@@ -247,6 +247,37 @@ Expect ~3-3.5 h on a T4 (resumable per epoch). Outputs: `best_*_highres_v3.pt`,
 `highres_ensemble_summary.json`, `leakage_audit.json`, `test_predictions.csv`,
 `highres_ensemble_config.json`.
 
+## ISIC Archive data, run 4 (`build_isic_archive_manifest.py` + `train_isic_archive_ensemble_colab.py`)
+
+Run 3's recipe unchanged, trained with ~28k extra dermoscopic photos from the ISIC Archive, so any
+change against run 3 comes from the data.
+
+1. `build_isic_archive_manifest.py` (local, metadata only) picks the photos and writes
+   `data/isic_archive_new_images.csv.gz` (27,875 photos) and `data/isic_archive_current_images.csv.gz`
+   (archive lesion ids of the ISIC 2019 photos we already have). Class mapping verified on run 3's
+   test photos (98.8% agreement). Selection: all licenses, no SCC in situ, histopathology / confocal /
+   serial imaging / expert consensus labels, no unknown-confirmation nevi, max 12,000 new nevi.
+2. `train_isic_archive_ensemble_colab.py` mounts Google Drive automatically and writes everything to
+   `MyDrive/dermavision_lesion_grouped/export_v4`. It downloads the selected photos from the ISIC S3
+   bucket (resized to 448 px on the fly, ~15-40 min), saves them as `isic_archive_448.tar` on Drive for
+   later sessions, adds them to train only (photos of any val/test lesion are dropped, asserted), keeps
+   val/test identical to runs 1-3, trains B3 + ConvNeXt-Tiny at 384 px and compares paired with run 3
+   (`export_v3`) and production. Primary result: test photos with a known lesion identity.
+
+Before the first run upload the two manifest files to `MyDrive/dermavision_lesion_grouped/manifest/`
+(the repository is private, so the GitHub fallback does not work). Then paste the script into a cell,
+run it, and:
+
+```python
+sys.argv = ["train_isic_archive_ensemble_colab.py"]
+main()
+```
+
+Expected time: ~1.7-2 h training on L4 (~1-1.3 h A100, ~3.5-4 h T4) plus ~1 h data preparation on the
+first run. Outputs: `isic_archive_ensemble_summary.json`, `leakage_audit.json`, `test_predictions.csv`,
+`isic_archive_ensemble_config.json`, `training_archive_photos.csv` (license and attribution of every added
+photo, for citations), `best_*_isic_archive_v4.pt`.
+
 ## Deploying a trained classifier to the backend
 
 `backend/main.py` picks the Stage B backend via `DERMAVISION_CLASSIFICATION_BACKEND`:

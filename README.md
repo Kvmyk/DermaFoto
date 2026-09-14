@@ -86,6 +86,8 @@ Frontend odwołuje się do `/api`, a Next.js przepisuje te żądania na kontener
 
 Skrypty w `backend/colab/` uruchamia się na Google Colab z GPU. Każdy pobiera dane z Kaggle, więc wymaga tokenu `/root/.kaggle/kaggle.json`. Indeks skryptów i instrukcje: [`backend/colab/README.md`](backend/colab/README.md). Wytrenowane wagi kopiuje się do `backend/`. Ścieżki robocze na Colabie/Drive (`dermavision_cls_repair`) zachowują starą nazwę, żeby pasowały do istniejących danych.
 
+Zbiory danych, ich licencje (większość CC BY-NC, czyli tylko użycie niekomercyjne) i wymagane cytowania: [`DATASETS.md`](DATASETS.md).
+
 ## Projekt
 
 Projekt nazywał się wcześniej DermaVision (zmiana nazwy 2026-09-13). Stara nazwa została tylko w identyfikatorach technicznych: zmiennych `DERMAVISION_*`, nazwach kontenerów w `docker-compose.yml` i ścieżkach roboczych Colaba.
@@ -94,5 +96,5 @@ Projekt nazywał się wcześniej DermaVision (zmiana nazwy 2026-09-13). Stara na
 
 - Stage A słabo wykrywa zmiany naczyniowe (`vascular_lesion`). Brak wykrycia nie oznacza braku zmiany.
 - Stage B myli znamię z czerniakiem w obie strony: ~15% znamion oznacza jako czerniaka i ~15% czerniaków jako znamię (test bez wycieku). Flaga niepewności w UI łapie część tych przypadków, ale nie wszystkie.
-- Obecny podział danych w skryptach Stage B nie grupuje zdjęć po `lesion_id`, więc val/test mają wyciek. Planowany retrening na podziale grupowanym po zmianach.
+- Wdrożony model Stage B trenowano na podziale bez grupowania po `lesion_id` (val/test z wyciekiem). Nowe modele (runy 1-3 w `TODO.md`) używają podziału grupowanego po zmianach; najlepszy (run 3) nie został jeszcze porównany z produkcją ani wdrożony.
 - Dane treningowe to głównie zdjęcia dermatoskopowe jasnej skóry, więc skuteczność na zdjęciach z telefonu i ciemniejszych fototypach może być niższa.
