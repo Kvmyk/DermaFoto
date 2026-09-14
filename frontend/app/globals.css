@@ -2,7 +2,8 @@
 
 /*
  * DermaFoto design tokens.
- * Clinical, light palette: warm paper canvas, ink text, deep petrol accent.
+ * Clinical, light palette: cool blue-grey canvas, navy ink text, sky-blue accent.
+ * Accent pairs meet WCAG AA (white on brand 5.4:1, brand on brand-soft 4.8:1).
  * Risk colours are reserved for clinical meaning only; low risk is neutral
  * slate on purpose, so a "benign-looking" result never reads as an all-clear.
  */
@@ -10,19 +11,22 @@
   --font-sans: var(--font-plex-sans), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-plex-mono), ui-monospace, "SFMono-Regular", monospace;
 
-  --color-canvas: #f5f4f0;
+  --color-canvas: #f3f6fa;
   --color-surface: #ffffff;
-  --color-surface-muted: #faf9f6;
-  --color-line: #e2e0d9;
-  --color-line-strong: #cbc8be;
+  --color-surface-muted: #f8fafc;
+  --color-line: #dde4ec;
+  --color-line-strong: #c3cdd8;
 
-  --color-ink: #1a2123;
-  --color-ink-muted: #545d61;
-  --color-ink-subtle: #858d91;
+  --color-ink: #16202b;
+  --color-ink-muted: #4f5b67;
+  --color-ink-subtle: #6f7b88;
 
-  --color-brand: #1d5c58;
-  --color-brand-strong: #154542;
-  --color-brand-soft: #e5efed;
+  --color-brand: #1e6bb8;
+  --color-brand-strong: #17568f;
+  --color-brand-soft: #e8f1fb;
+
+  /* Dark photo viewer behind camera and previews. */
+  --color-viewer: #0b1320;
 
   --color-risk-high: #b42318;
   --color-risk-high-soft: #fcebe9;

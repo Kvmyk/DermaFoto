@@ -101,7 +101,7 @@ export function CaptureStep({ onImageSelected }: CaptureStepProps) {
         onDrop={handleDrop}
         className={`relative self-start overflow-hidden rounded-lg border bg-surface ${dragActive ? 'border-brand ring-2 ring-brand' : 'border-line'}`}
       >
-        <div ref={viewportRef} className="relative aspect-square overflow-hidden bg-[#0e1213] sm:aspect-[4/3]">
+        <div ref={viewportRef} className="relative aspect-square overflow-hidden bg-viewer sm:aspect-[4/3]">
           {cameraState !== 'unavailable' && (
             <Webcam
               audio={false}

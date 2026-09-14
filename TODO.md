@@ -664,7 +664,7 @@ Osobno, dla Stage B (barwnikowe, już wdrożone), zrobione w tej iteracji:
 Cel: odejść od wyglądu „vibe-coded” (ciemny motyw slate/cyan/emerald, jeden plik `page.tsx` na ~600 linii) na rzeczowy, kliniczny interfejs dopasowany do dermatologii. API backendu bez zmian.
 
 **Design system**
-- [x] Jasna, kliniczna paleta (tokeny Tailwind v4 w `app/globals.css`): ciepłe tło, tekst grafitowy, akcent petrol, kolory ryzyka zarezerwowane wyłącznie dla znaczenia klinicznego
+- [x] Jasna, kliniczna paleta (tokeny Tailwind v4 w `app/globals.css`): ciepłe tło, tekst grafitowy, akcent petrol, kolory ryzyka zarezerwowane wyłącznie dla znaczenia klinicznego. **Zmiana 2026-09-14:** akcent petrol zastąpiony błękitem `#1e6bb8`, neutralne tło i linie przestawione na chłodne, niebieskawe odcienie, ciemne tło podglądu na granat (token `viewer`); kontrast sprawdzony pod WCAG AA
 - [x] Niskie ryzyko ma celowo neutralny kolor (slate), a nie zielony ✓, żeby łagodnie wyglądający wynik AI nie był odbierany jako „wszystko w porządku”
 - [x] Fonty IBM Plex Sans / Plex Mono z `latin-ext` (polskie znaki). Własny znak graficzny i favicon dodane, a potem usunięte na prośbę użytkownika (zostaje sama nazwa tekstowa)
 - [x] Metadane: `lang="pl"`, tytuł i opis (wcześniej domyślne „Create Next App”), usunięte pliki z szablonu create-next-app

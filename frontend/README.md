@@ -52,9 +52,10 @@ lib/
 
 Tokeny w `app/globals.css`, używane jako klasy Tailwind (`bg-canvas`, `text-ink-muted`, `border-line`, `bg-brand`, `text-risk-high` itd.):
 
-- **canvas / surface / line**: jasne, ciepłe tło i powierzchnie kart
-- **ink / ink-muted / ink-subtle**: hierarchia tekstu
-- **brand**: akcent petrol (akcje główne, człon „Foto” w nazwie)
+- **canvas / surface / line**: jasne, chłodne, lekko niebieskie tło i powierzchnie kart
+- **ink / ink-muted / ink-subtle**: hierarchia tekstu (granatowy grafit)
+- **brand**: akcent błękitny `#1e6bb8` (akcje główne, człon „Foto” w nazwie); biały tekst na nim ma kontrast 5,4:1 (WCAG AA)
+- **viewer**: ciemne, granatowe tło pod podglądem aparatu i zdjęciem
 - **risk-high / risk-moderate / risk-low**: wyłącznie znaczenie kliniczne. Niskie ryzyko jest celowo neutralne (slate), nie zielone
 - **caution**: niepewność wyniku
 

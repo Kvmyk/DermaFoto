@@ -33,7 +33,7 @@ export function AnnotatedImage({ imageSrc, detections, activeIndex, onSelect }: 
   const [naturalSize, setNaturalSize] = useState<{ width: number; height: number } | null>(null);
 
   return (
-    <div className="flex items-center justify-center rounded-lg border border-line bg-[#0e1213] p-3 sm:p-4">
+    <div className="flex items-center justify-center rounded-lg border border-line bg-viewer p-3 sm:p-4">
       <div className="relative inline-block">
         <img
           src={imageSrc}

@@ -22,11 +22,11 @@ export function ReviewStep({ imageSrc, loading, error, onAnalyze, onRetake }: Re
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
       <section
         aria-label="Podgląd zdjęcia"
-        className="relative flex aspect-square items-center justify-center self-start overflow-hidden rounded-lg border border-line bg-[#0e1213] sm:aspect-[4/3]"
+        className="relative flex aspect-square items-center justify-center self-start overflow-hidden rounded-lg border border-line bg-viewer sm:aspect-[4/3]"
       >
         <img src={imageSrc} alt="Zdjęcie zmiany skórnej do analizy" className="h-full w-full object-contain" />
         {loading && (
-          <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 bg-[#0e1213]/75 px-6 text-center backdrop-blur-[2px]">
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 bg-viewer/75 px-6 text-center backdrop-blur-[2px]">
             <LoaderCircle className="animate-spin text-white" size={36} strokeWidth={1.75} />
             <div>
               <p className="text-sm font-medium text-white">Analizujemy zdjęcie...</p>
