@@ -165,6 +165,88 @@ main()
 
 Output: `lesion_grouped_ensemble_summary.json` in `--export-dir`.
 
+## Improved ensemble + ensemble-vs-single decision (`train_improved_ensemble_colab.py`)
+
+Run 2 of the lesion-grouped work. Retrains B3 and ConvNeXt-Tiny against the overfitting seen in
+run 1 and measures everything needed to choose between the ensemble and one model.
+
+Training changes: no 3000-per-class train cap (more unique lesions), class-balanced sampling
+that is uniform over lesions (not photos), SIIM-ISIC 2020 style augmentation (8 dihedral
+orientations, shift/scale/rotate, colour, blur, cutout), AdamW wd 0.05, stochastic depth, EMA
+weights, 15 epochs with warmup + cosine, checkpoint picked on clean-val balanced accuracy.
+Post-hoc, fitted on clean val only: 8x TTA, per-model temperatures, ensemble weight and
+temperature, sensitivity thresholds.
+
+Leakage guard (runs before training; val/test are exactly run 1's selections, exclusions only
+remove photos so run-1 checkpoints stay comparable):
+1. lesion groups disjoint across splits (asserted),
+2. PAD-UFES-20 patients: val/test photos of a patient with a train photo are excluded,
+3. perceptual-hash near-duplicates in all 8 orientations (plus the rest of their lesion) excluded,
+4. embedding audit for same-lesion photos without metadata: rate above a threshold calibrated
+   at 1% false positives, detector sensitivity on known same-lesion pairs, and a strict test
+   subset without the suspicious photos,
+5. temperatures, weights, thresholds and the best single model chosen on val only.
+
+Reports for B3, ConvNeXt and the ensemble (plain and TTA+calibrated): per-class
+precision/recall/F1 with CIs, one-vs-rest AUROC, confusion matrices and top confusions,
+malignant/needs_consultation/melanoma AUROC + pAUC and operating points, ECE, uncertainty flag,
+dermoscopy vs smartphone. Decisions: paired bootstrap new vs run 1 (also with identical
+post-processing, to isolate the training changes), new vs production on the fair subset,
+ensemble vs the best single model with McNemar tests, error complementarity and CPU latency.
+
+Tested locally on synthetic Kaggle-shaped data with planted leaks (renamed/flipped copies without
+`lesion_id`, PAD patients with several lesions): every cross-split leak was excluded, no false
+exclusions, resume after a killed run works, and the checkpoints load with the backend's loader.
+Expect ~1-1.5 h on a T4 plus the dataset build (~20-35 min, reused when the split signature
+matches). Resumable per epoch.
+
+```python
+from google.colab import drive
+drive.mount('/content/drive')
+sys.argv = ["train_improved_ensemble_colab.py",
+            "--workdir", "/content/dermavision_lesion_grouped",
+            "--export-dir", "/content/drive/MyDrive/dermavision_lesion_grouped/export_v2",
+            "--baseline-dir", "/content/drive/MyDrive/dermavision_lesion_grouped/export",
+            "--production-dir", "/content/drive/MyDrive/dermavision_cls_repair/export"]
+main()
+```
+
+Outputs in `--export-dir`: `best_*_lesiongrouped_v2.pt`, `improved_ensemble_summary.json`,
+`leakage_audit.json`, `test_predictions.csv` (per-photo predictions of every variant),
+`improved_ensemble_config.json` (weights, temperatures, thresholds; TTA and temperatures need
+backend support, the plain checkpoints work with the current backend).
+
+## High-resolution run 3 (`train_highres_ensemble_colab.py`)
+
+Follows run 2's findings (ensemble 0.5/0.5 without TTA beats both single models; ConvNeXt peaked at
+epoch 3; pHash and embedding leakage checks were unreliable). Image-only by design (no patient
+metadata, no NC-licensed foundation models).
+
+- 384 px input for both models (dataset stored at <= 448 px), batch 32, channels_last + fp16.
+- ConvNeXt-Tiny with layer-wise lr decay 0.85 (lowest lr scale ~0.05), 2 warmup epochs, drop path 0.2.
+- EfficientNet-B3 trained for 20 epochs. No TTA; plain 0.5/0.5 ensemble as in the backend.
+- Duplicate check with a data-calibrated threshold: 256-bit DCT hash in 8 orientations, positives are
+  synthetic copies of train photos, negatives are nearest photos of another lesion and class; the
+  threshold allows <= 0.2% false matches and its sensitivity is reported. A memorisation check
+  (are excluded photos easier?) replaces the embedding audit.
+- Paired comparisons on the same test photos: run 3 vs run 2 (ensemble and each model), a 4-model
+  multi-resolution ensemble (run 2 + run 3), run 1, production (fair subset), ensemble vs best single.
+
+```python
+from google.colab import drive
+drive.mount('/content/drive')
+sys.argv = ["train_highres_ensemble_colab.py",
+            "--workdir", "/content/dermavision_lesion_grouped",
+            "--export-dir", "/content/drive/MyDrive/dermavision_lesion_grouped/export_v3",
+            "--run2-dir", "/content/drive/MyDrive/dermavision_lesion_grouped/export_v2",
+            "--production-dir", "/content/drive/MyDrive/dermavision_cls_repair/export"]
+main()
+```
+
+Expect ~3-3.5 h on a T4 (resumable per epoch). Outputs: `best_*_highres_v3.pt`,
+`highres_ensemble_summary.json`, `leakage_audit.json`, `test_predictions.csv`,
+`highres_ensemble_config.json`.
+
 ## Deploying a trained classifier to the backend
 
 `backend/main.py` picks the Stage B backend via `DERMAVISION_CLASSIFICATION_BACKEND`:

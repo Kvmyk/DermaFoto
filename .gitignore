@@ -22,3 +22,7 @@ TODO.md
 
 # Pobrane próbki datasetów (zdjęcia osób, nie trafiają do repo)
 backend/colab/scin_sample*/
+
+# Wyniki eksperymentów i zarchiwizowane wagi
+results/
+models/
