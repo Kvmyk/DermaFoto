@@ -213,9 +213,10 @@ Względem runu 1 (te same zdjęcia, niesparowane): accuracy 72,6% → **76,4%** 
     - nowa keratoza: 3344 zdjęcia, w tym **478 „Lichen planus like keratosis”, której w obecnych danych ISIC 2019 nie było** (tam: brodawka łojotokowa 1316, „pigmented benign keratosis” 1099, soczewicowate 209)
     - **gdzie rośnie keratoza → rogowacenie w teście:** brodawka łojotokowa 12 → 35, plama soczewicowata 10 → 14, „pigmented benign keratosis” 4 → 7; według źródła **Barcelona 22 → 49**, MILK 4 → 7, PAD 3 → 7. BCC z Barcelony: recall 0,870 → 0,822, w tym 21 BCC → rogowacenie. Rogowacenie z Barcelony: recall 0,447 → 0,658
     - **wniosek:** to nie konflikt etykiet obcego źródła (błędy dotyczą zwykłych brodawek łojotokowych z Barcelony, nie LPLK), tylko przesunięcie granicy decyzji rogowacenie / keratoza / BCC po dołożeniu zróżnicowanych przykładów rogowacenia. Kandydat do korekty bez treningu: przesunięcia (bias) klas dobrane na walidacji
-  - [ ] **Run 5: dłuższy trening na tych samych danych + korekta granic klas na walidacji** (plan niżej)
+  - [x] **Run 5 uruchomiony (Colab A100, 2026-09-19)**, wyniki i wnioski niżej; cel 80/80 nieosiągnięty (accuracy 77,2%), kandydat do wdrożenia: ConvNeXt-Small + B3
+  - [ ] **Run 6: trzy ziarna, uśrednianie wag, dotrenowanie w 448 px** (plan niżej), cel accuracy 80%
 
-### Run 5 „na maksa”: ConvNeXt-Small + EfficientNetV2-M (+ B3), plan zaakceptowany 2026-09-15 (skrypt jeszcze NIE napisany)
+### Run 5 „na maksa”: ConvNeXt-Small + EfficientNetV2-M (+ B3), plan zaakceptowany 2026-09-15, skrypt napisany 2026-09-16 (`backend/colab/train_run5_max_ensemble_colab.py`)
 
 **Decyzja użytkownika:** cel accuracy i balanced accuracy ≥80%; zgoda na kilka zmian naraz (kosztem rozdzielenia przyczyn w analizie), budżet A100 ~4-5 h i ~1 s na zmianę na CPU; **384 px** (nie 448); ConvNeXt-Tiny zastąpiony **ConvNeXt-Small** (zmiana wcześniejszej decyzji o pozostaniu przy Tiny).
 
@@ -232,10 +233,12 @@ Względem runu 1 (te same zdjęcia, niesparowane): accuracy 72,6% → **76,4%** 
 1. dane i val/test identyczne jak w runie 4 (zdjęcia z `isic_archive_448.tar` na Drive, manifest, te same wykluczenia)
 2. trening wszystkich trzech modeli w 384 px, dłużej: ~25-30 epok, patience 8-10, cosine rozciągnięty; ConvNeXt-Small z layer decay przeliczonym na jego 38 grup warstw (0,92, najniższy mnożnik lr ~0,046, jak w Tiny); przepis i augmentacje jak w runach 3-4
 3. dwa checkpointy z każdego modelu (najlepszy po val balanced accuracy i ostatnia epoka)
-4. wybór na czystym val: para ConvNeXt-S + V2-M czy trójka z B3, wagi ensemble i korekta granic klas (przesunięcia logitów pod balanced accuracy, z regularyzacją); na teście raportowane wszystkie warianty w parze
+4. **wszystkie 7 kombinacji trzech nowych modeli** (3 pojedyncze, 3 pary: ConvNeXt-S + V2-M, ConvNeXt-S + B3, V2-M + B3, oraz trójka). Kolejność wyboru, wyłącznie na czystym val: (a) checkpoint każdego modelu (najlepszy vs ostatnia epoka), (b) ranking 7 kombinacji z równymi wagami, (c) tylko dla zwycięskiej kombinacji wagi ensemble i korekta granic klas (przesunięcia logitów pod balanced accuracy, z regularyzacją). Na teście raportowane wszystkie kombinacje ze sparowanym porównaniem z runami 3 i 4 oraz czasem i pamięcią na CPU każdej. Bez mieszania z modelami z runów 3-4 w wyborze (ryzyko dopasowania do val); ewentualnie tylko jako raport informacyjny
 5. porównania sparowane z runem 4 (checkpointy na Drive) i runem 3 (lokalnie z `test_predictions.csv`), per klasa, decyzje kliniczne, pomiar pamięci i czasu na CPU
 
 **Czas (A100):** odtworzenie zdjęć i zbioru ~20 min, ConvNeXt-S ~40-45 min, V2-M ~50-60 min, B3 ~25 min, ewaluacja ~20-30 min; **łącznie ~2,5-3 h**.
+
+**Skrypt (2026-09-16):** `backend/colab/train_run5_max_ensemble_colab.py`, uruchomienie na Colabie `sys.argv = ["train_run5_max_ensemble_colab.py"]; main()`. Zapisuje do `MyDrive/dermavision_lesion_grouped/export_v5`, korzysta z danych i tara runu 4 (nic nie pobiera od nowa), każdy model zapisuje dwa razy (najlepsza epoka i ostatnia), wybiera checkpoint, kombinację z 7, wagi i przesunięcia klas wyłącznie na czystym val, a na teście raportuje wszystkie 7 kombinacji z porównaniami sparowanymi z runem 4, runem 3 i produkcją oraz czasem i szczytem RAM każdej kombinacji mierzonym w osobnym, czystym procesie. Przetestowany lokalnie na danych syntetycznych (3 modele po 1 epoce): pełna ścieżka wyboru, strojenia i raportu przechodzi bez błędu.
 
 **Prognoza przed runem:** accuracy **~78-79,5%**, balanced accuracy **~78,5-80,5%**, AUROC złośliwe **~0,935**; **szansa, że oba ≥80%: ~15-20%** (384 px, jeden seed). Szansa na istotną poprawę accuracy względem runu 3: ~45%.
 
@@ -252,6 +255,43 @@ Względem runu 1 (te same zdjęcia, niesparowane): accuracy 72,6% → **76,4%** 
 - frontend w `docker-compose.yml` działa jako `npm run dev` (serwer deweloperski Next.js, zwykle ~300-600 MB), plus system ~150-250 MB: **razem ~1,6-2,2 GB przy limicie 2,25 GB, czyli mieści się na styk**; dwa równoczesne żądania albo `docker compose build` na serwerze mogą zabraknąć pamięci
 - **czas:** na PC dewelopera para ~0,9 s, trójka ~1 s na zmianę; na słabszym CPU VPS realnie ~1,5-2 s na zmianę (zdjęcie z 2 zmianami: 3-4 s)
 - zabezpieczenia przed wdrożeniem: zmierzyć obecne zużycie na VPS (`docker stats --no-stream`, `free -m`); przełączyć frontend na build produkcyjny (`next build` + `next start`, zwykle ~2-3x mniej RAM niż `next dev`, ale build lepiej robić poza VPS); ustawić swap 1-2 GB jako bufor; w razie problemów para zamiast trójki albo ograniczenie `torch.set_num_threads`
+
+### Wyniki runu 5 (Colab A100, 2026-09-19): najlepsze modele w projekcie, ale cel 80/80 nieosiągnięty
+
+Pliki: `results/stage_b/2026-09-19_run5_ensemble_max/`. Trening: ConvNeXt-Small 25 epok (77 s/epokę, najlepsza epoka 16), EfficientNetV2-M 23 epoki (98 s, najlepsza 14), B3 20 epok (66 s, najlepsza 12); wszystkie zatrzymane wcześniej przez patience. Łącznie ~2,5 h.
+
+- **Wybór na czystym val (n=1336):** z każdego modelu wygrał checkpoint z najlepszej epoki, nie ostatniej. Ranking 7 kombinacji: para ConvNeXt-S + V2-M 0,795/0,815, V2-M sam 0,787/0,816, ConvNeXt-S sam 0,793/0,808, trójka 0,782/0,805, B3 sam 0,742/0,781. Po dostrojeniu wag (0,35/0,65) i przesunięciu BCC o −0,3: 0,802/0,823 na val
+- **Test podstawowy (n=1220), accuracy / balanced accuracy:** trójka 0,775/0,776, para ConvNeXt-S + V2-M 0,772/0,785, **ConvNeXt-Small sam 0,772/0,782**, ConvNeXt-S + B3 0,769/0,776, V2-M sam 0,739/0,729, B3 sam 0,748/0,756, wariant strojony 0,764/0,766, run 4 0,764/0,764
+- **Strojenie wag i przesunięć klas na walidacji zaszkodziło:** wariant strojony wobec tej samej pary z równymi wagami ma balanced accuracy −2,0 pp (p=0,03) i AUROC złośliwe −0,004 (p<0,001). Powód: walidacja przeszacowała EfficientNetV2-M (val balanced 0,816, test 0,729) i dostał on wagę 0,65. **Wniosek na przyszłość: dobieramy tylko skład zestawu, wagi zostają równe, bez korekty granic klas na val**
+- **Różnica walidacja–test jest systematyczna, nie jest błędem:** run 3 0,784 → 0,735, run 4 0,782 → 0,764, run 5 0,815 → 0,785. Składają się na nią: wybór maksimum z szumiącej krzywej (ConvNeXt-S: szczyt 0,808, średnia z 10 ostatnich epok 0,791 przy odchyleniu 0,007; V2-M 0,816 vs 0,804), wybór najlepszej z 7 kombinacji i zwykły błąd próby (przedział ufności balanced accuracy na teście ±3,1 pp, accuracy ±2,3 pp). Wartości walidacyjne nie nadają się do raportu w pracy
+- **run 5 wobec runu 4: brak istotnych różnic** na żadnej metryce (porównanie dotyczyło wariantu strojonego, czyli najgorszego z runu 5). Sam ConvNeXt-Small jest realnie o ~1 pp accuracy i 1,8 pp balanced accuracy lepszy od runu 4
+- **Ensemble znów się nie broni na accuracy:** para ConvNeXt-S + V2-M naprawia 28 błędów ConvNeXta i psuje 28 jego trafień (McNemar p=1,000). Sufit „oracle” trzech modeli runu 5 to 0,849, a wszystkie trzy mylą się jednocześnie na 15,1% zdjęć
+- **Struktura błędów ConvNeXt-Small (278 błędów z 1220):** keratoza ↔ rogowacenie 60 (4,9 pp accuracy), rogowacenie ↔ BCC 53 (4,3 pp), znamię ↔ czerniak 57 (4,7 pp); te trzy pary to 61% wszystkich błędów. Do 80% brakuje 34 poprawnych zdjęć
+- **Metryki, które już teraz przekraczają 80%** (ConvNeXt-Small, test podstawowy): accuracy przy pokryciu 90% 0,807, przy 80% 0,839, scalone rogowacenie z keratozą 0,821, decyzja złośliwe czy nie 0,863, „wymaga konsultacji” 0,857, top-3 0,966
+- **Wyciek:** wszystkie kontrole czyste, żadna wykluczona grupa nie jest łatwiejsza od podstawowej (duplikaty 0,417 przy 0,764 podstawowego, zdjęcia bez znanej tożsamości zmiany 0,758)
+- **Pomiar RAM z Colaba (1,1-1,45 GB) jest zawyżony**, bo tam torch jest zbudowany z CUDA. Wiążące są pomiary lokalne na CPU: para ~859 MB, trójka ~957 MB, pojedynczy model ~700 MB
+
+**DECYZJA użytkownika (2026-09-19): wdrożeniowym kandydatem jest ensemble ConvNeXt-Small + EfficientNet-B3, ze względu na bezpieczeństwo pacjenta.** Zmierzone na teście podstawowym wobec samego ConvNeXt-Small: czułość czerniaka 0,877 vs 0,846 (+3,1 pp, istotne), czerniaków nietrafionych 32 vs 40, czerniak wzięty za znamię 15 vs 20, AUROC złośliwe 0,933 vs 0,928, kosztem 6 fałszywych alarmów znamię→czerniak więcej (43 vs 37) i czasu CPU 419 ms vs 291 ms. Accuracy bez zmian (0,769 vs 0,772, nieistotne). EfficientNetV2-M odpada: najsłabszy pojedynczy model na teście mimo najlepszego wyniku na val.
+
+### Run 6: wycisnąć 80% accuracy (plan zaakceptowany 2026-09-19, skrypt NIE napisany)
+
+**Cel:** accuracy ≥80% na teście podstawowym przy zachowaniu ensemble z B3 dla czułości na czerniaka. Dane i podział bez zmian (te same co w runach 4-5), więc różnica pochodzi wyłącznie z procedury treningu.
+
+**Co się zmienia względem runu 5, w kolejności pewności zysku:**
+1. **Trzy ziarna losowe ConvNeXt-Small** (42, 1337, 2024) i uśrednienie prawdopodobieństw. Najpewniejszy znany zysk, zwykle +1 do 1,5 pp accuracy, przy okazji usuwa loterię „która epoka wypadła najlepiej”
+2. **Uśrednianie wag z ostatnich epok (SWA) zamiast wybierania najlepszej epoki.** Usuwa 1,5-2 pp optymizmu walidacji zmierzonego w runie 5; na teście zwykle +0,5-1 pp. Zapisujemy trzy checkpointy z modelu: najlepsza epoka, ostatnia, średnia z ostatnich 5
+3. **Dotrenowanie 2-3 epok w 448 px i ewaluacja w 448 px** (FixRes). Zwykle +0,5-1 pp; raportujemy oba warianty rozdzielczości
+4. **Bez strojenia wag i przesunięć klas na walidacji** (run 5 pokazał stratę 2 pp). Na val wybieramy tylko: checkpoint, rozdzielczość ewaluacji i skład zestawu, zawsze z równymi wagami
+5. **Opcjonalnie, jeśli zostanie czas: druga głowa na trójkę rogowacenie / keratoza / BCC**, uczona tylko na tych klasach i wywoływana, gdy model główny wskaże którąś z nich. Tam leży 113 z 278 błędów, więc nawet częściowa poprawa to +1-2 pp
+6. **B3:** trenowany raz, tym samym przepisem co w runie 5 (albo wczytany z `export_v5`), wchodzi do zestawu jako drugi głos
+7. **Skrypt zapisuje `val_predictions.csv`**, czego zabrakło w runie 5, żeby dało się porównać odzysk per klasa między walidacją a testem
+
+**Ewaluacja:** ten sam protokół co w runie 5 (podzbiór podstawowy, czysty i pełny, porównania sparowane z runem 5 i runem 4, metryki kliniczne, czas i RAM na CPU) plus zestawienie: pojedyncze ziarno, średnia trzech ziaren, średnia trzech ziaren + B3, każde w 384 i 448 px.
+
+**Czas (A100):** ConvNeXt-Small 3 × ~45 min, dotrenowanie w 448 px 3 × ~10 min, B3 ~25 min (albo 0, jeśli wczytany), ewaluacja ~30 min; **łącznie ~3,5-4 h**.
+
+**Prognoza:** accuracy **78,5-80,5%**, balanced accuracy **79-81%**; **szansa na accuracy ≥80%: 35-40%**. Uczciwe zastrzeżenie: przedział ufności samego pomiaru to ±2,3 pp, więc 77,2% i 80% to przy tej wielkości testu statystycznie ten sam wynik. Jeśli run 6 nie dowiezie 80%, w pracy raportujemy 77-79% accuracy plus metryki, które próg 80% przekraczają (pokrycie 90%, decyzja złośliwe czy nie, top-3).
+
 
 ### Run 5: pierwotny plan (2026-09-15, zastąpiony wersją „na maksa” wyżej)
 

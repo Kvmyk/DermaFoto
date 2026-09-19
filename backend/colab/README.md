@@ -278,6 +278,34 @@ first run. Outputs: `isic_archive_ensemble_summary.json`, `leakage_audit.json`, 
 `isic_archive_ensemble_config.json`, `training_archive_photos.csv` (license and attribution of every added
 photo, for citations), `best_*_isic_archive_v4.pt`.
 
+## Bigger models, run 5 (`train_run5_max_ensemble_colab.py`)
+
+Same data as run 4, different models: ConvNeXt-Small (`convnext_small.in12k_ft_in1k`, layer decay 0.92),
+EfficientNetV2-M (`tf_efficientnetv2_m.in21k_ft_in1k`, pretrained at 384 px) and EfficientNet-B3, all at
+384 px and trained longer (25-28 epochs, patience 8-9). Target: accuracy **and** balanced accuracy >= 80%.
+
+Each model is saved twice, at its best epoch by clean-val balanced accuracy and after the last epoch.
+Everything is then chosen on the clean validation set only: the checkpoint per model, then all 7
+combinations (3 single, 3 pairs, 1 triple) with equal weights ranked by `0.5 * (accuracy + balanced
+accuracy)`, then - for the winning combination alone - the ensemble weights (simplex grid) and per-class
+logit offsets (regularised coordinate ascent). On the test set all 7 combinations are reported, plus
+paired comparisons against run 4 (`export_v4`), run 3 (`export_v3`) and production, and the CPU time and
+peak RSS of each combination measured in a fresh process, for the 2.25 GB VPS.
+
+Runs 3-4 models are never mixed into the selection, only used as reference rows. The dataset, archive tar
+and manifest are the run 4 ones, so nothing is downloaded again.
+
+```python
+sys.argv = ["train_run5_max_ensemble_colab.py"]
+main()
+```
+
+Expected time on A100: ~2.5-3 h (ConvNeXt-Small ~40-45 min, EfficientNetV2-M ~50-60 min, B3 ~25 min,
+evaluation ~20-30 min), roughly twice that on L4. Outputs in `MyDrive/dermavision_lesion_grouped/export_v5`:
+`run5_ensemble_summary.json`, `run5_ensemble_config.json`, `leakage_audit.json`, `test_predictions.csv`,
+`best_*_run5.pt` and `best_*_run5_last.pt`. Useful flags: `--models` (train a subset), `--retrain`,
+`--weight-grid-step`, `--class-bias-l2`.
+
 ## Deploying a trained classifier to the backend
 
 `backend/main.py` picks the Stage B backend via `DERMAVISION_CLASSIFICATION_BACKEND`:
