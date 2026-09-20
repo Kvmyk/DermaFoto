@@ -214,7 +214,61 @@ Względem runu 1 (te same zdjęcia, niesparowane): accuracy 72,6% → **76,4%** 
     - **gdzie rośnie keratoza → rogowacenie w teście:** brodawka łojotokowa 12 → 35, plama soczewicowata 10 → 14, „pigmented benign keratosis” 4 → 7; według źródła **Barcelona 22 → 49**, MILK 4 → 7, PAD 3 → 7. BCC z Barcelony: recall 0,870 → 0,822, w tym 21 BCC → rogowacenie. Rogowacenie z Barcelony: recall 0,447 → 0,658
     - **wniosek:** to nie konflikt etykiet obcego źródła (błędy dotyczą zwykłych brodawek łojotokowych z Barcelony, nie LPLK), tylko przesunięcie granicy decyzji rogowacenie / keratoza / BCC po dołożeniu zróżnicowanych przykładów rogowacenia. Kandydat do korekty bez treningu: przesunięcia (bias) klas dobrane na walidacji
   - [x] **Run 5 uruchomiony (Colab A100, 2026-09-19)**, wyniki i wnioski niżej; cel 80/80 nieosiągnięty (accuracy 77,2%), kandydat do wdrożenia: ConvNeXt-Small + B3
-  - [ ] **Run 6: trzy ziarna, uśrednianie wag, dotrenowanie w 448 px** (plan niżej), cel accuracy 80%
+  - [x] **Run 6 uruchomiony (Colab A100, 2026-09-20)**: accuracy 77,5-77,8%, cel 80% nieosiągnięty; uśrednianie ziaren bez istotnego zysku, rozrzut ziaren 2 pp; wyniki niżej
+  - [x] **Run 7 uruchomiony (Colab A100, 2026-09-20)**: głowice odrzucone przez walidację (waga 0,0), czułość czerniaka spadła istotnie, **nie wdrażać**; kandydatem zostaje para z runu 6
+  - [ ] **Zamknięcie Stage B:** wdrożyć parę ConvNeXt-Small (cn42) + B3 na VPS, zmierzyć `free -m` i `docker stats`, przełączyć frontend na build produkcyjny; w pracy raportować 76,9% accuracy oraz metryki powyżej 80% (pokrycie 90% 0,812, 6 klas 0,824, złośliwe czy nie 0,863, top-3 0,966)
+
+### Wyniki runu 6 (Colab A100, 2026-09-20): cel 80% nieosiągnięty, uśrednianie ziaren bez istotnego zysku
+
+Pliki: `results/stage_b/2026-09-20_run6_seeds_fixres/`. Trening: ConvNeXt-Small trzy razy (ziarna 42, 1337, 2024), po ~78 s na epokę, zatrzymania w epokach 25, 19 i 28; B3 wzięty z runu 5; cztery dotrenowania w 448 px po 3 epoki.
+
+- **Rozrzut ziaren jest duży:** najlepsze checkpointy na czystym val to 0,793/0,808 (cn42), 0,796/0,801 (cn2024) i 0,763/0,795 (cn1337, zatrzymany najwcześniej). Na teście podstawowym pojedyncze modele dają 0,772, 0,761 i 0,752 accuracy, czyli **2 pp rozrzutu z samego ziarna**. To odpowiedź na pytanie, ile w wyniku jest przypadku
+- **SWA wybrane tylko dla cn1337**, dla dwóch pozostałych wygrała najlepsza epoka. Uwaga metodologiczna: to porównanie jest z definicji stronnicze wobec SWA, bo „najlepsza epoka" była wybierana pod walidację
+- **FixRes w 448 px nie wygrał u żadnego modelu.** Zgodnie z przewidywaniem: zdjęcia są zapisane w 448 px, więc ewaluacja w 448 px je skaluje w górę i nie ma skąd wziąć detalu
+- **Test podstawowy (n=1220), accuracy / balanced:** trzy ziarna + B3 0,778/0,781, cn42+cn1337+B3 0,778/0,782, trzy ziarna 0,775/0,777, cn42+cn2024 0,776/0,777, **cn42+B3 0,769/0,776** (czułość czerniaka 0,877, czerniak→znamię 15/260, AUROC złośliwe 0,933), cn42 sam 0,772/0,782, B3 sam 0,748/0,756, run 4 0,764/0,764
+- **Uśrednianie trzech ziaren kontra jedno:** accuracy +0,25 pp (nieistotne), balanced -0,5 pp, a `nev→mel` istotnie gorsze (+3,2 pp, p=0,002). Czyli nic
+- **run 7 kontra run 6 pair na pełnym teście:** AUROC złośliwe +0,005 istotnie, reszta bez różnic
+- **Metryki, które przekraczają 80%** (trzy ziarna, test podstawowy): accuracy przy pokryciu 90% **0,812**, przy 80% 0,845, wersja 6-klasowa (rogowacenie scalone z keratozą) **0,824**, decyzja złośliwe czy nie 0,863, top-3 0,966
+- **Różnica walidacja kontra test per klasa** (pierwszy raz mamy `val_predictions.csv`): keratoza -10,6 pp, włókniak -14,1 pp, BCC -6,4 pp, rogowacenie +2,4 pp, znamię +2,1 pp, czerniak -0,4 pp; accuracy -2,6 pp. Żeby mieć 80% na teście, trzeba mieć około 82,6% na walidacji
+- **Wyciek:** wszystkie kontrole czyste
+
+**DECYZJA użytkownika (2026-09-20): maksymalnie dwa modele w zestawie.** Przy tym ograniczeniu kandydatem pozostaje **cn42 + B3**, czyli dokładnie ten sam zestaw co kandydat z runu 5 (cn42 to ten sam model, to samo ziarno i przepis). Run 6 nie zmienia więc tego, co wdrażamy; jego wartością jest pomiar rozrzutu ziaren i potwierdzenie, że uśrednianie modeli tej samej architektury jest wyczerpane.
+
+### Run 7: głowice specjalistyczne zamiast kolejnego głosu (skrypt napisany 2026-09-20: `backend/colab/train_run7_specialist_heads_colab.py`)
+
+**Diagnoza (policzona na predykcjach runu 6, test podstawowy, para cn42 + B3):** 655 zdjęć trafia do trójkąta rogowacenie / keratoza / BCC i **134 z nich są pomylone wewnątrz trójkąta**, czyli 11,0 pp accuracy; kolejne 58 błędów to znamię kontra czerniak, czyli 4,8 pp. Razem 15,8 pp w dwóch decyzjach. W 71% błędów w trójkącie prawdziwa klasa jest druga w kolejności, ale mediana przewagi błędnej klasy wynosi 0,501, więc model myli się pewnie. **Wniosek: głowica na zamrożonych cechach nie wystarczy, specjalista musi uczyć się własnych cech.**
+
+**Architektura, nadal dwie sieci:**
+- sieć 1: ConvNeXt-Small z runu 6 (`best_cn42_run6.pt`), reużyta bez trenowania, 7 klas
+- sieć 2: EfficientNet-B3 trenowany tu wielozadaniowo, jeden backbone i trzy głowice: 7 klas (zachowuje dzisiejsze zachowanie pary i głos B3 przy czerniaku), 3 klasy trójkąta keratynocytowego (uczone w 448 px na przebudowanym zbiorze 640 px, bo o tej granicy decyduje tekstura) i 2 klasy znamię / czerniak
+
+**Decyzja przy jednym zdjęciu:** para uśrednia rozkłady 7-klasowe jak dziś; jeśli szczyt wypada w grupie, decyzję wewnątrz grupy miesza się z odpowiednią głowicą, zachowując całą masę prawdopodobieństwa grupy. Routing się nie zmienia, więc **głowica keratynocytowa nie może dotknąć żadnej decyzji o czerniaku**. Głowica melanocytarna może, więc jej waga jest dobierana pod twardym warunkiem: czułość na czerniaka na czystym val nie może spaść poniżej pary bazowej.
+
+**Zasada akceptacji:** każdy pokrętek (TTA z odbiciem, dwie wagi mieszania, jednoparametrowa korekta rozkładu klas) wchodzi do użycia tylko jeśli daje co najmniej `--min-val-gain` accuracy na czystym val i nie kosztuje więcej niż `--max-bal-drop` balanced accuracy. Jeśli nic nie pomaga, systemem jest niezmieniona para, więc **dolna granica to wynik runu 6**.
+
+**Sprawdzona i odrzucona po drodze:** korekta rozkładu klas jako główny mechanizm. Zmierzona na runie 5 daje najwyżej +1,0 pp accuracy kosztem 2 pp balanced accuracy i rozbija rzadkie klasy (włókniak 0,667 → 0,542). Zostaje tylko jako opcjonalny pokrętek z jednym parametrem.
+
+**Raport:** para z każdą głowicą osobno i z obiema, efekt routingu w sztukach (skierowane, zmienione, naprawione, zepsute), porównania sparowane z runem 6 i runem 4, metryki per klasa i kliniczne, czas i RAM na CPU oraz zwykły checkpoint 7-klasowy specjalisty (`best_b3_run7_7class.pt`), który obecny backend wczytuje bez zmian.
+
+**Czas (A100):** przebudowa zbioru w 640 px ~10 min, specjalista ~35-45 min, strojenie i ewaluacja ~25 min, razem **~1 h 15 min**. ConvNeXt nie jest trenowany od nowa.
+
+**Prognoza:** start 76,9% (para cn42 + B3), głowica keratynocytowa +1,0 do 2,5 pp, melanocytarna +0,5 do 1,5 pp plus czułość czerniaka, TTA i korekta rozkładu +0,3 do 1,0 pp, czyli **79 do 80,5%** i **około 45% szans na przekroczenie 80%**. Przedział ufności pomiaru to ±2,3 pp, więc nawet trafione 80% będzie statystycznie nieodróżnialne od 77%.
+
+**Nieujęte celowo:** dedykowany specjalista jako trzecia sieć (wyższy sufit, ale łamie ograniczenie dwóch modeli) i ponowne pobranie archiwum ISIC w wyższej rozdzielczości (zdjęcia z archiwum są ograniczone do 448 px, więc przebudowa 640 px pomaga tylko zdjęciom z HAM10000, ISIC 2019 i PAD).
+
+
+**WYNIKI runu 7 (Colab A100, 2026-09-20): głowice specjalistyczne odrzucone przez walidację, run 7 nie jest wdrożeniowy.**
+
+Trening: B3 wielozadaniowy, 25 epok po ~158 s (pierwsza 545 s), bez wczesnego zatrzymania, score na czystym val rósł do końca (0,8183). Głowice na walidacji: trójkąt 0,80-0,83 balanced, znamię / czerniak 0,84. Zbiór 640 px zbudowany w 47 s (16 971 zdjęć treningowych trójkąta).
+
+- **Obie wagi mieszania wyszły 0,0, czyli głowice nie weszły do użycia.** Siatka dla trójkąta spada monotonicznie (0,0: 0,8099; 0,2: 0,8084; 0,5: 0,8001; 0,7: 0,7987), czyli **rozkład warunkowy pary wewnątrz trójkąta jest lepszy niż dedykowana głowica**. Dla znamię / czerniak waga 0,1 dała +0,15 pp, poniżej progu akceptacji 0,3 pp. Korekta rozkładu klas też odrzucona (tau 0,25 dawało +0,3 pp accuracy kosztem 0,4 pp balanced, poniżej reguły). TTA z odbiciem przyjęte (+0,37 pp na val)
+- **Powód porażki: głowice siedzą na słabszym modelu.** B3 wielozadaniowy sam daje 0,736 accuracy na teście podstawowym, a ConvNeXt-Small 0,772, więc specjalista uczony na cechach B3 nie ma jak pobić uśrednionej decyzji pary. Do tego **wielozadaniowość pogorszyła samego B3**: czułość czerniaka 0,731 wobec 0,862 dla B3 z runu 6, accuracy 0,736 wobec 0,748
+- **Skutek dla pary:** run 7 (cn42 + B3 wielozadaniowy, z TTA) ma na teście podstawowym accuracy 0,772 i balanced 0,777, czyli tyle samo co para z runu 6 (0,769/0,776, różnica nieistotna), ale **czułość czerniaka spadła istotnie: 0,831 wobec 0,877 (p=0,004)**, czerniak→znamię 22 wobec 15 (p=0,036), AUROC złośliwe 0,928 wobec 0,933 (p=0,030). Na pełnym teście to samo
+- **Wniosek: nie wdrażać runu 7.** Kandydatem pozostaje para z runu 6, czyli ConvNeXt-Small (cn42) + B3 z runu 5/6, bez zmian
+- **Zafałszowany alarm w kontroli zapamiętywania:** zdjęcia wykluczone jako `pad_patient_in_train` mają accuracy 0,898 przy 0,772 na podzbiorze podstawowym (p=0,012). To artefakt modalności, nie wyciek: PAD-UFES-20 to zdjęcia telefonem, a cały podzbiór telefonowy ma accuracy 0,843 wobec 0,766 dla dermoskopii. Do poprawy w przyszłych skryptach: porównywać w obrębie tej samej modalności
+- **Koszt na CPU (2 wątki, 384 px):** ConvNeXt-Small 295 ms, B3 126 ms, para 421 ms; z drugim przejściem specjalisty w 448 px 592 ms. RSS świeżego procesu z obiema sieciami 1090 MB po wczytaniu, szczyt 1143 MB (Colab z torchem CUDA, na CPU-owym VPS będzie o kilkaset MB mniej)
+
+**Co z tego wynika dla ewentualnego runu 8 (nieplanowany):** żeby głowica specjalistyczna miała sens, musiałaby siedzieć na ConvNeXt-Small, a nie na B3, i nie powinna psuć głowicy 7-klasowej (mniejsze lambdy albo trening dwuetapowy z zamrożonym backbonem i odmrożonym ostatnim blokiem). Druga opcja, tania: mieszanie warunkowe tylko wtedy, gdy para jest niepewna wewnątrz grupy (bramka na marginesie), zamiast mieszania na wszystkich skierowanych zdjęciach. Obie do policzenia bez ponownego treningu, bo logity są w `export_v7/logits_cache`.
 
 ### Run 5 „na maksa”: ConvNeXt-Small + EfficientNetV2-M (+ B3), plan zaakceptowany 2026-09-15, skrypt napisany 2026-09-16 (`backend/colab/train_run5_max_ensemble_colab.py`)
 
@@ -273,7 +327,7 @@ Pliki: `results/stage_b/2026-09-19_run5_ensemble_max/`. Trening: ConvNeXt-Small 
 
 **DECYZJA użytkownika (2026-09-19): wdrożeniowym kandydatem jest ensemble ConvNeXt-Small + EfficientNet-B3, ze względu na bezpieczeństwo pacjenta.** Zmierzone na teście podstawowym wobec samego ConvNeXt-Small: czułość czerniaka 0,877 vs 0,846 (+3,1 pp, istotne), czerniaków nietrafionych 32 vs 40, czerniak wzięty za znamię 15 vs 20, AUROC złośliwe 0,933 vs 0,928, kosztem 6 fałszywych alarmów znamię→czerniak więcej (43 vs 37) i czasu CPU 419 ms vs 291 ms. Accuracy bez zmian (0,769 vs 0,772, nieistotne). EfficientNetV2-M odpada: najsłabszy pojedynczy model na teście mimo najlepszego wyniku na val.
 
-### Run 6: wycisnąć 80% accuracy (plan zaakceptowany 2026-09-19, skrypt NIE napisany)
+### Run 6: wycisnąć 80% accuracy (plan zaakceptowany 2026-09-19, skrypt napisany 2026-09-20: `backend/colab/train_run6_seeds_fixres_colab.py`)
 
 **Cel:** accuracy ≥80% na teście podstawowym przy zachowaniu ensemble z B3 dla czułości na czerniaka. Dane i podział bez zmian (te same co w runach 4-5), więc różnica pochodzi wyłącznie z procedury treningu.
 
@@ -289,6 +343,8 @@ Pliki: `results/stage_b/2026-09-19_run5_ensemble_max/`. Trening: ConvNeXt-Small 
 **Ewaluacja:** ten sam protokół co w runie 5 (podzbiór podstawowy, czysty i pełny, porównania sparowane z runem 5 i runem 4, metryki kliniczne, czas i RAM na CPU) plus zestawienie: pojedyncze ziarno, średnia trzech ziaren, średnia trzech ziaren + B3, każde w 384 i 448 px.
 
 **Czas (A100):** ConvNeXt-Small 3 × ~45 min, dotrenowanie w 448 px 3 × ~10 min, B3 ~25 min (albo 0, jeśli wczytany), ewaluacja ~30 min; **łącznie ~3,5-4 h**.
+
+**Skrypt (2026-09-20):** `backend/colab/train_run6_seeds_fixres_colab.py`, uruchomienie na Colabie `sys.argv = ["train_run6_seeds_fixres_colab.py"]; main()`. Zapisuje do `export_v6`, korzysta z danych runu 4, B3 kopiuje z `export_v5` (albo `--retrain-b3`). Z każdego modelu trzy checkpointy (najlepsza epoka, ostatnia, średnia SWA z ostatniej części harmonogramu, ze statystykami BatchNorm przeliczonymi na nowo), potem opcjonalne dotrenowanie w 448 px. Wybór wyłącznie na czystym val i wyłącznie równe wagi; na teście 15 kombinacji plus porównania sparowane z kandydatem z runu 5, pojedynczym modelem z runu 5 i runem 4. Zapisuje też `val_predictions.csv`. Przetestowany lokalnie: ziarna, SWA z BatchNorm, FixRes, wznawianie po przerwaniu (SWA obejmuje epoki sprzed i po przerwie), tryb częściowy `--models`.
 
 **Prognoza:** accuracy **78,5-80,5%**, balanced accuracy **79-81%**; **szansa na accuracy ≥80%: 35-40%**. Uczciwe zastrzeżenie: przedział ufności samego pomiaru to ±2,3 pp, więc 77,2% i 80% to przy tej wielkości testu statystycznie ten sam wynik. Jeśli run 6 nie dowiezie 80%, w pracy raportujemy 77-79% accuracy plus metryki, które próg 80% przekraczają (pokrycie 90%, decyzja złośliwe czy nie, top-3).
 

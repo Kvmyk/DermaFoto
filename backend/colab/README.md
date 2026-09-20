@@ -306,6 +306,72 @@ evaluation ~20-30 min), roughly twice that on L4. Outputs in `MyDrive/dermavisio
 `best_*_run5.pt` and `best_*_run5_last.pt`. Useful flags: `--models` (train a subset), `--retrain`,
 `--weight-grid-step`, `--class-bias-l2`.
 
+## Seeds, weight averaging and FixRes, run 6 (`train_run6_seeds_fixres_colab.py`)
+
+Same data and same val/test photos as runs 4-5; only the training procedure changes, chasing the
+missing 2.8 pp of accuracy. ConvNeXt-Small is trained three times (seeds 42 / 1337 / 2024) and the
+probabilities are averaged, EfficientNet-B3 is reused from `export_v5` as the second vote (kept for
+melanoma sensitivity), and each model is saved three times: best epoch, last epoch and an SWA average
+of the EMA weights over the last part of the schedule (BatchNorm statistics are recalibrated, which
+matters for B3). Each model's val-best checkpoint is then optionally fine-tuned for a few epochs at
+448 px and evaluated there (FixRes); the dataset stores 448 px images, so this upscales a little and
+validation decides whether the 448 variant is used at all.
+
+Selection happens on the clean validation set only and never fits anything: one checkpoint variant per
+model, then all 15 combinations with **equal weights** (run 5 measured that val-fitted weights and class
+offsets cost 2 pp of balanced accuracy on the test set). The test set reports every combination, paired
+comparisons against the run 5 deployment candidate, the run 5 single model and run 4, per-class metrics,
+and CPU time plus peak RSS per combination. Unlike run 5 it also writes `val_predictions.csv`.
+
+```python
+sys.argv = ["train_run6_seeds_fixres_colab.py"]
+main()
+```
+
+Expected time on A100: ~3.5-4 h (3 x ~45 min for the seeds, ~10 min per FixRes fine-tune, B3 reused,
+~30 min evaluation). Outputs in `MyDrive/dermavision_lesion_grouped/export_v6`: `run6_ensemble_summary.json`,
+`run6_ensemble_config.json`, `leakage_audit.json`, `test_predictions.csv`, `val_predictions.csv`,
+`best_*_run6*.pt`. Useful flags: `--models` (train a subset, e.g. one seed), `--retrain-b3`,
+`--fixres-imgsz 0` (skip FixRes), `--swa-start-fraction`, `--retrain`.
+
+## Specialist heads, run 7 (`train_run7_specialist_heads_colab.py`)
+
+Run 6 measured where the remaining errors are: of 655 photos the pair predicts as actinic keratosis /
+keratosis / BCC, **134 are wrong inside that triangle** (11.0 pp of accuracy), and 58 more are nevus vs
+melanoma (4.8 pp). In 71% of the triangle errors the true class is ranked second, but the median margin
+of the wrong class is 0.501, so the generalist is confidently wrong and a head on frozen features cannot
+fix it. Run 7 therefore keeps two networks but changes what the second one is.
+
+- **Model 1:** ConvNeXt-Small from run 6 (`best_cn42_run6.pt`), reused unchanged, 7 classes.
+- **Model 2:** EfficientNet-B3 trained here with three heads on one backbone: 7 classes (so the pair
+  behaves exactly as today and B3 keeps its melanoma vote), 3 classes for the keratinocyte triangle
+  (trained at 448 px on a 640 px rebuild of the dataset, because that boundary is about fine texture),
+  and 2 classes for nevus vs melanoma.
+- **Inference:** the pair averages its 7-class probabilities; if the argmax lands in a group, the decision
+  inside that group is blended with the matching head. The blend keeps the group's total probability
+  mass, so routing never changes - which is why the keratinocyte head **cannot touch a melanoma
+  decision**. The melanocytic head can, so its weight is chosen under a hard constraint that melanoma
+  recall on clean val must not drop below the base pair.
+- **Tuning** happens on the clean validation set only, with an acceptance rule: a knob (flip TTA, the two
+  blending weights, an optional one-parameter class-prior correction) is used only if it gains at least
+  `--min-val-gain` accuracy without costing more than `--max-bal-drop` balanced accuracy. If nothing
+  helps, the reported system is the unchanged pair, so the floor is run 6's result.
+
+The report includes the pair with and without each head, the routing effect in photos (routed, changed,
+fixed, broken), paired comparisons against run 6 and run 4, and a plain 7-class export of the specialist
+(`best_b3_run7_7class.pt`) that the existing ensemble backend can load as is.
+
+```python
+sys.argv = ["train_run7_specialist_heads_colab.py"]
+main()
+```
+
+Expected time on A100: ~10 min for the 640 px rebuild, ~35-45 min for the specialist, ~25 min for tuning
+and evaluation. Outputs in `MyDrive/dermavision_lesion_grouped/export_v7`: `run7_summary.json`,
+`run7_config.json`, `leakage_audit.json`, `test_predictions.csv`, `val_predictions.csv`,
+`best_b3mt_run7*.pt`, `best_b3_run7_7class.pt`. Useful flags: `--tri-imgsz`, `--hi-resize-to`,
+`--lambda-tri`, `--lambda-mel`, `--subtask-every 2` (halves the specialist cost), `--no-tta`, `--retrain`.
+
 ## Deploying a trained classifier to the backend
 
 `backend/main.py` picks the Stage B backend via `DERMAVISION_CLASSIFICATION_BACKEND`:
