@@ -1,0 +1,46 @@
+{
+  "backend_env": {
+    "DERMAVISION_CLASSIFICATION_BACKEND": "ensemble",
+    "DERMAVISION_CLASSIFICATION_ENSEMBLE_MODEL_PATHS": "best_convnext_small_run5.pt,best_tf_efficientnetv2_m_run5.pt",
+    "DERMAVISION_CLASSIFICATION_ENSEMBLE_WEIGHTS": "0.35,0.65"
+  },
+  "imgsz": 384,
+  "winner": {
+    "members": [
+      "convnext_s",
+      "effv2m"
+    ],
+    "weights": [
+      0.35,
+      0.65
+    ]
+  },
+  "class_logit_offsets": {
+    "actinic_keratoses": 0.0,
+    "basal_cell_carcinoma": -0.3,
+    "benign_keratosis_like": 0.0,
+    "dermatofibroma": 0.0,
+    "melanocytic_nevus": 0.0,
+    "melanoma": 0.0,
+    "vascular_lesion": 0.0
+  },
+  "class_logit_offsets_note": "The backend does not apply these; they are part of the run 5 evaluation only.",
+  "temperature_on_blend_val": 1.1223211271008555,
+  "sensitivity_thresholds_val": {
+    "malignant": {
+      "0.9": 0.37251136658705447,
+      "0.95": 0.2166365886787776,
+      "0.98": 0.10392442047412487
+    },
+    "needs_consultation": {
+      "0.9": 0.513358466858048,
+      "0.95": 0.3439222292103424,
+      "0.98": 0.1838550725742286
+    },
+    "melanoma": {
+      "0.9": 0.25558035675118634,
+      "0.95": 0.1488065189317795,
+      "0.98": 0.07718352043197428
+    }
+  }
+}

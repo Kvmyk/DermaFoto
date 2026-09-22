@@ -1,0 +1,42 @@
+{
+  "backend_env": {
+    "DERMAVISION_CLASSIFICATION_BACKEND": "ensemble",
+    "DERMAVISION_CLASSIFICATION_ENSEMBLE_MODEL_PATHS": "best_cn42_run6.pt,best_cn1337_run6_swa.pt,best_cn2024_run6.pt",
+    "DERMAVISION_CLASSIFICATION_ENSEMBLE_WEIGHTS": "0.333333,0.333333,0.333333"
+  },
+  "imgsz_per_model": {
+    "cn42": 384,
+    "cn1337": 384,
+    "cn2024": 384
+  },
+  "winner": {
+    "members": [
+      "cn42",
+      "cn1337",
+      "cn2024"
+    ],
+    "weights": [
+      0.3333333333333333,
+      0.3333333333333333,
+      0.3333333333333333
+    ]
+  },
+  "temperature_on_blend_val": 1.339537813610378,
+  "sensitivity_thresholds_val": {
+    "malignant": {
+      "0.9": 0.4522046705048221,
+      "0.95": 0.21436055496936507,
+      "0.98": 0.08490036241710185
+    },
+    "needs_consultation": {
+      "0.9": 0.5507051440242018,
+      "0.95": 0.3498867307692611,
+      "0.98": 0.12499922413068512
+    },
+    "melanoma": {
+      "0.9": 0.33105752865473426,
+      "0.95": 0.11315636833508808,
+      "0.98": 0.05221470817923545
+    }
+  }
+}

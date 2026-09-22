@@ -1,0 +1,41 @@
+checkpointy szukane w: /content/drive/MyDrive/dermavision_lesion_grouped/export_v6, /content/drive/MyDrive/dermavision_lesion_grouped/export_v5
+walidacja czysta n=1336, test podstawowy n=1220
+nie ma zdjęć val/test - odtwarzam je (potrzebny token Kaggle w /root/.kaggle/kaggle.json)
+pobieram surowe zbiory (archiwum ISIC nie jest potrzebne)
+$ kaggle datasets download -d kmader/skin-cancer-mnist-ham10000 -p /content/dermavision_lesion_grouped/raw/ham10000 --unzip
+$ kaggle datasets download -d andrewmvd/isic-2019 -p /content/dermavision_lesion_grouped/raw/isic2019 --unzip
+$ kaggle datasets download -d mahdavi1202/skin-cancer -p /content/dermavision_lesion_grouped/raw/pad_ufes20 --unzip
+HAM10000: 10015, ISIC 2019: 24703, PAD-UFES-20: 2106, po deduplikacji: 27006
+Zapisuję val/test: 100%|##########| 2849/2849 [00:13<00:00, 211.20it/s]
+odtworzono 2849 zdjęć w /content/dermavision_lesion_grouped/valtest_run6
+zapisałem /content/drive/MyDrive/dermavision_lesion_grouped/valtest_run6.tar - następnym razem nie trzeba już pobierać z Kaggle
+liczę rozkłady pary na walidacji:
+  best_cn42_run6.pt (384 px, waga 0.5)
+  best_b3_run6.pt (384 px, waga 0.5)
+liczę rozkłady pary na teście:
+  best_cn42_run6.pt (384 px, waga 0.5)
+  best_b3_run6.pt (384 px, waga 0.5)
+
+walidacja: accuracy 0.7784, balanced 0.8032
+test:      accuracy 0.7689, balanced 0.7765
+
+cel pokrycia | próg z walidacji | pokrycie na teście | accuracy | balanced
+     100%     |      0.0000      |       100.0%        |  0.7689  |  0.7765
+     95%     |      0.4749      |       93.4%        |  0.8009  |  0.8206
+     90%     |      0.5091      |       90.1%        |  0.8153  |  0.8283
+     85%     |      0.5528      |       85.8%        |  0.8271  |  0.8355
+     80%     |      0.6051      |       80.8%        |  0.8438  |  0.8464
+     70%     |      0.7112      |       69.8%        |  0.8779  |  0.8767
+
+przy celu pokrycia 90%:
+  odesłane do lekarza: 121 zdjęć
+    benign_keratosis_like   35 z 235
+    melanocytic_nevus       30 z 249
+    basal_cell_carcinoma    20 z 283
+    melanoma                15 z 260
+    actinic_keratoses       14 z 143
+    dermatofibroma           7 z  24
+  czerniaki: 15 odesłanych, 25 przeoczonych mimo odpowiedzi (przy pełnym pokryciu 32)
+  nowotwory złośliwe uznane za łagodne: 45 (przy pełnym pokryciu 66)
+
+zapisano /content/drive/MyDrive/dermavision_lesion_grouped/export_v6/selective_mode_summary.json

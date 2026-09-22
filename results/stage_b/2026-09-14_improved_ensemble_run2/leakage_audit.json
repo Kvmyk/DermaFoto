@@ -1,0 +1,1697 @@
+{
+  "lesion_group_overlaps": {
+    "train&val": 0,
+    "train&test": 0,
+    "val&test": 0
+  },
+  "excluded_counts": {
+    "val": 323,
+    "test": 352
+  },
+  "excluded_by_reason": {
+    "val": {
+      "near_duplicate_of_train": 108,
+      "pad_patient_in_train": 64,
+      "same_lesion_as_near_duplicate": 151
+    },
+    "test": {
+      "near_duplicate_of_train_or_val": 106,
+      "pad_patient_in_train": 61,
+      "pad_patient_in_val": 1,
+      "same_lesion_as_near_duplicate": 184
+    }
+  },
+  "excluded_ids": {
+    "val": {
+      "actinic_keratoses/ISIC_0029141": "near_duplicate_of_train",
+      "actinic_keratoses/ISIC_0030730": "same_lesion_as_near_duplicate",
+      "actinic_keratoses/ISIC_0053506": "near_duplicate_of_train",
+      "actinic_keratoses/ISIC_0053738": "same_lesion_as_near_duplicate",
+      "actinic_keratoses/ISIC_0054118": "same_lesion_as_near_duplicate",
+      "actinic_keratoses/ISIC_0054359": "same_lesion_as_near_duplicate",
+      "actinic_keratoses/ISIC_0056756": "same_lesion_as_near_duplicate",
+      "actinic_keratoses/ISIC_0057051": "same_lesion_as_near_duplicate",
+      "actinic_keratoses/ISIC_0057477": "same_lesion_as_near_duplicate",
+      "actinic_keratoses/ISIC_0060116": "same_lesion_as_near_duplicate",
+      "actinic_keratoses/ISIC_0060670": "same_lesion_as_near_duplicate",
+      "actinic_keratoses/ISIC_0061121": "near_duplicate_of_train",
+      "actinic_keratoses/ISIC_0061307": "same_lesion_as_near_duplicate",
+      "actinic_keratoses/ISIC_0061967": "near_duplicate_of_train",
+      "actinic_keratoses/ISIC_0062609": "near_duplicate_of_train",
+      "actinic_keratoses/ISIC_0065470": "same_lesion_as_near_duplicate",
+      "actinic_keratoses/ISIC_0066220": "same_lesion_as_near_duplicate",
+      "actinic_keratoses/ISIC_0067519": "same_lesion_as_near_duplicate",
+      "actinic_keratoses/ISIC_0067799": "same_lesion_as_near_duplicate",
+      "actinic_keratoses/ISIC_0068092": "same_lesion_as_near_duplicate",
+      "actinic_keratoses/ISIC_0068354": "same_lesion_as_near_duplicate",
+      "actinic_keratoses/ISIC_0068607": "near_duplicate_of_train",
+      "actinic_keratoses/ISIC_0068812": "same_lesion_as_near_duplicate",
+      "actinic_keratoses/ISIC_0068843": "near_duplicate_of_train",
+      "actinic_keratoses/ISIC_0068845": "near_duplicate_of_train",
+      "actinic_keratoses/ISIC_0068973": "near_duplicate_of_train",
+      "actinic_keratoses/ISIC_0069384": "near_duplicate_of_train",
+      "actinic_keratoses/ISIC_0069916": "same_lesion_as_near_duplicate",
+      "actinic_keratoses/ISIC_0070232": "same_lesion_as_near_duplicate",
+      "actinic_keratoses/ISIC_0070713": "near_duplicate_of_train",
+      "actinic_keratoses/ISIC_0071186": "same_lesion_as_near_duplicate",
+      "actinic_keratoses/ISIC_0071606": "near_duplicate_of_train",
+      "actinic_keratoses/ISIC_0073198": "same_lesion_as_near_duplicate",
+      "actinic_keratoses/PAT_1034_161_203": "pad_patient_in_train",
+      "actinic_keratoses/PAT_104_1755_320": "pad_patient_in_train",
+      "actinic_keratoses/PAT_1065_278_954": "pad_patient_in_train",
+      "actinic_keratoses/PAT_1070_305_907": "pad_patient_in_train",
+      "actinic_keratoses/PAT_1371_1276_145": "pad_patient_in_train",
+      "actinic_keratoses/PAT_1414_1432_969": "pad_patient_in_train",
+      "actinic_keratoses/PAT_1715_3186_948": "pad_patient_in_train",
+      "actinic_keratoses/PAT_1790_3427_355": "pad_patient_in_train",
+      "actinic_keratoses/PAT_1790_3427_723": "pad_patient_in_train",
+      "actinic_keratoses/PAT_1866_3659_398": "pad_patient_in_train",
+      "actinic_keratoses/PAT_217_963_806": "pad_patient_in_train",
+      "actinic_keratoses/PAT_38_1003_226": "pad_patient_in_train",
+      "actinic_keratoses/PAT_38_1003_68": "pad_patient_in_train",
+      "actinic_keratoses/PAT_457_890_255": "pad_patient_in_train",
+      "actinic_keratoses/PAT_526_3205_611": "pad_patient_in_train",
+      "actinic_keratoses/PAT_528_3072_615": "pad_patient_in_train",
+      "actinic_keratoses/PAT_528_993_589": "pad_patient_in_train",
+      "actinic_keratoses/PAT_673_1276_752": "pad_patient_in_train",
+      "actinic_keratoses/PAT_715_4073_115": "pad_patient_in_train",
+      "actinic_keratoses/PAT_71_108_56": "pad_patient_in_train",
+      "actinic_keratoses/PAT_71_108_617": "pad_patient_in_train",
+      "actinic_keratoses/PAT_742_1402_818": "pad_patient_in_train",
+      "actinic_keratoses/PAT_749_1415_164": "pad_patient_in_train",
+      "actinic_keratoses/PAT_872_1709_526": "pad_patient_in_train",
+      "actinic_keratoses/PAT_904_1739_546": "pad_patient_in_train",
+      "basal_cell_carcinoma/ISIC_0027117": "near_duplicate_of_train",
+      "basal_cell_carcinoma/ISIC_0030766": "same_lesion_as_near_duplicate",
+      "basal_cell_carcinoma/ISIC_0053599": "near_duplicate_of_train",
+      "basal_cell_carcinoma/ISIC_0053976": "near_duplicate_of_train",
+      "basal_cell_carcinoma/ISIC_0054451": "near_duplicate_of_train",
+      "basal_cell_carcinoma/ISIC_0054569": "same_lesion_as_near_duplicate",
+      "basal_cell_carcinoma/ISIC_0054633": "same_lesion_as_near_duplicate",
+      "basal_cell_carcinoma/ISIC_0054772": "same_lesion_as_near_duplicate",
+      "basal_cell_carcinoma/ISIC_0054968": "same_lesion_as_near_duplicate",
+      "basal_cell_carcinoma/ISIC_0055245": "same_lesion_as_near_duplicate",
+      "basal_cell_carcinoma/ISIC_0055766": "same_lesion_as_near_duplicate",
+      "basal_cell_carcinoma/ISIC_0055898": "same_lesion_as_near_duplicate",
+      "basal_cell_carcinoma/ISIC_0056287": "near_duplicate_of_train",
+      "basal_cell_carcinoma/ISIC_0056510": "same_lesion_as_near_duplicate",
+      "basal_cell_carcinoma/ISIC_0057273": "near_duplicate_of_train",
+      "basal_cell_carcinoma/ISIC_0057569": "near_duplicate_of_train",
+      "basal_cell_carcinoma/ISIC_0058252": "same_lesion_as_near_duplicate",
+      "basal_cell_carcinoma/ISIC_0058468": "same_lesion_as_near_duplicate",
+      "basal_cell_carcinoma/ISIC_0059920": "near_duplicate_of_train",
+      "basal_cell_carcinoma/ISIC_0059988": "near_duplicate_of_train",
+      "basal_cell_carcinoma/ISIC_0060127": "same_lesion_as_near_duplicate",
+      "basal_cell_carcinoma/ISIC_0060267": "same_lesion_as_near_duplicate",
+      "basal_cell_carcinoma/ISIC_0060588": "near_duplicate_of_train",
+      "basal_cell_carcinoma/ISIC_0060603": "same_lesion_as_near_duplicate",
+      "basal_cell_carcinoma/ISIC_0060803": "same_lesion_as_near_duplicate",
+      "basal_cell_carcinoma/ISIC_0061119": "same_lesion_as_near_duplicate",
+      "basal_cell_carcinoma/ISIC_0061311": "near_duplicate_of_train",
+      "basal_cell_carcinoma/ISIC_0061504": "same_lesion_as_near_duplicate",
+      "basal_cell_carcinoma/ISIC_0061998": "near_duplicate_of_train",
+      "basal_cell_carcinoma/ISIC_0062121": "same_lesion_as_near_duplicate",
+      "basal_cell_carcinoma/ISIC_0063167": "near_duplicate_of_train",
+      "basal_cell_carcinoma/ISIC_0063599": "near_duplicate_of_train",
+      "basal_cell_carcinoma/ISIC_0063610": "same_lesion_as_near_duplicate",
+      "basal_cell_carcinoma/ISIC_0063720": "same_lesion_as_near_duplicate",
+      "basal_cell_carcinoma/ISIC_0063947": "same_lesion_as_near_duplicate",
+      "basal_cell_carcinoma/ISIC_0064101": "same_lesion_as_near_duplicate",
+      "basal_cell_carcinoma/ISIC_0064223": "same_lesion_as_near_duplicate",
+      "basal_cell_carcinoma/ISIC_0064832": "near_duplicate_of_train",
+      "basal_cell_carcinoma/ISIC_0065077": "same_lesion_as_near_duplicate",
+      "basal_cell_carcinoma/ISIC_0065108": "near_duplicate_of_train",
+      "basal_cell_carcinoma/ISIC_0065565": "near_duplicate_of_train",
+      "basal_cell_carcinoma/ISIC_0065826": "same_lesion_as_near_duplicate",
+      "basal_cell_carcinoma/ISIC_0065922": "same_lesion_as_near_duplicate",
+      "basal_cell_carcinoma/ISIC_0066029": "same_lesion_as_near_duplicate",
+      "basal_cell_carcinoma/ISIC_0066310": "same_lesion_as_near_duplicate",
+      "basal_cell_carcinoma/ISIC_0066344": "near_duplicate_of_train",
+      "basal_cell_carcinoma/ISIC_0066572": "near_duplicate_of_train",
+      "basal_cell_carcinoma/ISIC_0066826": "same_lesion_as_near_duplicate",
+      "basal_cell_carcinoma/ISIC_0066830": "same_lesion_as_near_duplicate",
+      "basal_cell_carcinoma/ISIC_0068177": "near_duplicate_of_train",
+      "basal_cell_carcinoma/ISIC_0068352": "same_lesion_as_near_duplicate",
+      "basal_cell_carcinoma/ISIC_0068489": "same_lesion_as_near_duplicate",
+      "basal_cell_carcinoma/ISIC_0068708": "same_lesion_as_near_duplicate",
+      "basal_cell_carcinoma/ISIC_0069506": "near_duplicate_of_train",
+      "basal_cell_carcinoma/ISIC_0069913": "same_lesion_as_near_duplicate",
+      "basal_cell_carcinoma/ISIC_0070154": "near_duplicate_of_train",
+      "basal_cell_carcinoma/ISIC_0070539": "near_duplicate_of_train",
+      "basal_cell_carcinoma/ISIC_0070552": "same_lesion_as_near_duplicate",
+      "basal_cell_carcinoma/ISIC_0071250": "same_lesion_as_near_duplicate",
+      "basal_cell_carcinoma/ISIC_0071287": "same_lesion_as_near_duplicate",
+      "basal_cell_carcinoma/ISIC_0071920": "same_lesion_as_near_duplicate",
+      "basal_cell_carcinoma/ISIC_0072471": "same_lesion_as_near_duplicate",
+      "basal_cell_carcinoma/ISIC_0072818": "same_lesion_as_near_duplicate",
+      "basal_cell_carcinoma/ISIC_0073028": "same_lesion_as_near_duplicate",
+      "basal_cell_carcinoma/ISIC_0073059": "same_lesion_as_near_duplicate",
+      "basal_cell_carcinoma/ISIC_0073225": "near_duplicate_of_train",
+      "basal_cell_carcinoma/PAT_126_191_304": "pad_patient_in_train",
+      "basal_cell_carcinoma/PAT_15_23_240": "pad_patient_in_train",
+      "basal_cell_carcinoma/PAT_168_262_292": "pad_patient_in_train",
+      "basal_cell_carcinoma/PAT_168_262_74": "pad_patient_in_train",
+      "basal_cell_carcinoma/PAT_179_278_331": "pad_patient_in_train",
+      "basal_cell_carcinoma/PAT_257_396_494": "pad_patient_in_train",
+      "basal_cell_carcinoma/PAT_264_405_118": "pad_patient_in_train",
+      "basal_cell_carcinoma/PAT_330_695_296": "pad_patient_in_train",
+      "basal_cell_carcinoma/PAT_330_695_90": "pad_patient_in_train",
+      "basal_cell_carcinoma/PAT_364_749_377": "pad_patient_in_train",
+      "basal_cell_carcinoma/PAT_38_1002_34": "pad_patient_in_train",
+      "basal_cell_carcinoma/PAT_38_1002_668": "pad_patient_in_train",
+      "basal_cell_carcinoma/PAT_406_809_581": "pad_patient_in_train",
+      "basal_cell_carcinoma/PAT_460_893_307": "pad_patient_in_train",
+      "basal_cell_carcinoma/PAT_460_893_883": "pad_patient_in_train",
+      "basal_cell_carcinoma/PAT_464_899_646": "pad_patient_in_train",
+      "basal_cell_carcinoma/PAT_468_905_765": "pad_patient_in_train",
+      "basal_cell_carcinoma/PAT_505_951_710": "pad_patient_in_train",
+      "basal_cell_carcinoma/PAT_531_1004_189": "pad_patient_in_train",
+      "basal_cell_carcinoma/PAT_531_1004_792": "pad_patient_in_train",
+      "basal_cell_carcinoma/PAT_535_1011_567": "pad_patient_in_train",
+      "basal_cell_carcinoma/PAT_545_1029_650": "pad_patient_in_train",
+      "basal_cell_carcinoma/PAT_63_99_189": "pad_patient_in_train",
+      "basal_cell_carcinoma/PAT_63_99_736": "pad_patient_in_train",
+      "basal_cell_carcinoma/PAT_645_1500_364": "pad_patient_in_train",
+      "basal_cell_carcinoma/PAT_684_1302_588": "pad_patient_in_train",
+      "basal_cell_carcinoma/PAT_684_1302_934": "pad_patient_in_train",
+      "basal_cell_carcinoma/PAT_823_1558_67": "pad_patient_in_train",
+      "basal_cell_carcinoma/PAT_823_1558_870": "pad_patient_in_train",
+      "basal_cell_carcinoma/PAT_872_1707_638": "pad_patient_in_train",
+      "basal_cell_carcinoma/PAT_906_1722_328": "pad_patient_in_train",
+      "basal_cell_carcinoma/PAT_980_1851_351": "pad_patient_in_train",
+      "benign_keratosis_like/ISIC_0025548": "same_lesion_as_near_duplicate",
+      "benign_keratosis_like/ISIC_0029068": "near_duplicate_of_train",
+      "benign_keratosis_like/ISIC_0029176": "same_lesion_as_near_duplicate",
+      "benign_keratosis_like/ISIC_0032463": "near_duplicate_of_train",
+      "benign_keratosis_like/ISIC_0055100": "near_duplicate_of_train",
+      "benign_keratosis_like/ISIC_0056715": "same_lesion_as_near_duplicate",
+      "benign_keratosis_like/ISIC_0057085": "near_duplicate_of_train",
+      "benign_keratosis_like/ISIC_0057834": "same_lesion_as_near_duplicate",
+      "benign_keratosis_like/ISIC_0058020": "near_duplicate_of_train",
+      "benign_keratosis_like/ISIC_0058873": "same_lesion_as_near_duplicate",
+      "benign_keratosis_like/ISIC_0059564": "same_lesion_as_near_duplicate",
+      "benign_keratosis_like/ISIC_0060523": "same_lesion_as_near_duplicate",
+      "benign_keratosis_like/ISIC_0061640": "same_lesion_as_near_duplicate",
+      "benign_keratosis_like/ISIC_0061785": "same_lesion_as_near_duplicate",
+      "benign_keratosis_like/ISIC_0062247": "same_lesion_as_near_duplicate",
+      "benign_keratosis_like/ISIC_0063510": "near_duplicate_of_train",
+      "benign_keratosis_like/ISIC_0063807": "near_duplicate_of_train",
+      "benign_keratosis_like/ISIC_0067913": "near_duplicate_of_train",
+      "benign_keratosis_like/ISIC_0071041": "same_lesion_as_near_duplicate",
+      "benign_keratosis_like/PAT_1411_1415_723": "pad_patient_in_train",
+      "benign_keratosis_like/PAT_1577_2543_510": "pad_patient_in_train",
+      "benign_keratosis_like/PAT_1586_2624_615": "pad_patient_in_train",
+      "benign_keratosis_like/PAT_1764_3335_366": "pad_patient_in_train",
+      "benign_keratosis_like/PAT_1764_3335_803": "pad_patient_in_train",
+      "benign_keratosis_like/PAT_270_1387_430": "pad_patient_in_train",
+      "dermatofibroma/ISIC_0054555": "near_duplicate_of_train",
+      "dermatofibroma/ISIC_0058401": "same_lesion_as_near_duplicate",
+      "dermatofibroma/ISIC_0063519": "same_lesion_as_near_duplicate",
+      "dermatofibroma/ISIC_0065502": "same_lesion_as_near_duplicate",
+      "dermatofibroma/ISIC_0066239": "near_duplicate_of_train",
+      "dermatofibroma/ISIC_0069653": "near_duplicate_of_train",
+      "dermatofibroma/ISIC_0071858": "same_lesion_as_near_duplicate",
+      "dermatofibroma/ISIC_0072970": "same_lesion_as_near_duplicate",
+      "melanocytic_nevus/ISIC_0000460": "near_duplicate_of_train",
+      "melanocytic_nevus/ISIC_0010192": "near_duplicate_of_train",
+      "melanocytic_nevus/ISIC_0014698_downsampled": "near_duplicate_of_train",
+      "melanocytic_nevus/ISIC_0015985_downsampled": "near_duplicate_of_train",
+      "melanocytic_nevus/ISIC_0024854": "near_duplicate_of_train",
+      "melanocytic_nevus/ISIC_0025123": "same_lesion_as_near_duplicate",
+      "melanocytic_nevus/ISIC_0025179": "near_duplicate_of_train",
+      "melanocytic_nevus/ISIC_0025375": "near_duplicate_of_train",
+      "melanocytic_nevus/ISIC_0026216": "same_lesion_as_near_duplicate",
+      "melanocytic_nevus/ISIC_0026297": "same_lesion_as_near_duplicate",
+      "melanocytic_nevus/ISIC_0026464": "near_duplicate_of_train",
+      "melanocytic_nevus/ISIC_0026669": "near_duplicate_of_train",
+      "melanocytic_nevus/ISIC_0026987": "near_duplicate_of_train",
+      "melanocytic_nevus/ISIC_0028276": "near_duplicate_of_train",
+      "melanocytic_nevus/ISIC_0029240": "near_duplicate_of_train",
+      "melanocytic_nevus/ISIC_0030581": "near_duplicate_of_train",
+      "melanocytic_nevus/ISIC_0030982": "near_duplicate_of_train",
+      "melanocytic_nevus/ISIC_0031242": "near_duplicate_of_train",
+      "melanocytic_nevus/ISIC_0031873": "near_duplicate_of_train",
+      "melanocytic_nevus/ISIC_0033202": "near_duplicate_of_train",
+      "melanocytic_nevus/ISIC_0033263": "near_duplicate_of_train",
+      "melanocytic_nevus/ISIC_0033815": "same_lesion_as_near_duplicate",
+      "melanocytic_nevus/ISIC_0033867": "same_lesion_as_near_duplicate",
+      "melanocytic_nevus/ISIC_0034194": "same_lesion_as_near_duplicate",
+      "melanocytic_nevus/ISIC_0053929": "same_lesion_as_near_duplicate",
+      "melanocytic_nevus/ISIC_0054591": "same_lesion_as_near_duplicate",
+      "melanocytic_nevus/ISIC_0055406": "same_lesion_as_near_duplicate",
+      "melanocytic_nevus/ISIC_0055621": "same_lesion_as_near_duplicate",
+      "melanocytic_nevus/ISIC_0055626": "near_duplicate_of_train",
+      "melanocytic_nevus/ISIC_0055860": "near_duplicate_of_train",
+      "melanocytic_nevus/ISIC_0057005": "near_duplicate_of_train",
+      "melanocytic_nevus/ISIC_0057312": "near_duplicate_of_train",
+      "melanocytic_nevus/ISIC_0057641": "same_lesion_as_near_duplicate",
+      "melanocytic_nevus/ISIC_0058132": "near_duplicate_of_train",
+      "melanocytic_nevus/ISIC_0058262": "same_lesion_as_near_duplicate",
+      "melanocytic_nevus/ISIC_0058746": "same_lesion_as_near_duplicate",
+      "melanocytic_nevus/ISIC_0058764": "same_lesion_as_near_duplicate",
+      "melanocytic_nevus/ISIC_0059220": "near_duplicate_of_train",
+      "melanocytic_nevus/ISIC_0059436": "same_lesion_as_near_duplicate",
+      "melanocytic_nevus/ISIC_0060448": "same_lesion_as_near_duplicate",
+      "melanocytic_nevus/ISIC_0060707": "same_lesion_as_near_duplicate",
+      "melanocytic_nevus/ISIC_0061868": "near_duplicate_of_train",
+      "melanocytic_nevus/ISIC_0062065": "same_lesion_as_near_duplicate",
+      "melanocytic_nevus/ISIC_0062265": "same_lesion_as_near_duplicate",
+      "melanocytic_nevus/ISIC_0062311": "same_lesion_as_near_duplicate",
+      "melanocytic_nevus/ISIC_0062704": "same_lesion_as_near_duplicate",
+      "melanocytic_nevus/ISIC_0062784": "near_duplicate_of_train",
+      "melanocytic_nevus/ISIC_0062847": "same_lesion_as_near_duplicate",
+      "melanocytic_nevus/ISIC_0063035": "near_duplicate_of_train",
+      "melanocytic_nevus/ISIC_0063626": "same_lesion_as_near_duplicate",
+      "melanocytic_nevus/ISIC_0064284": "same_lesion_as_near_duplicate",
+      "melanocytic_nevus/ISIC_0064561": "same_lesion_as_near_duplicate",
+      "melanocytic_nevus/ISIC_0064658": "same_lesion_as_near_duplicate",
+      "melanocytic_nevus/ISIC_0064718": "near_duplicate_of_train",
+      "melanocytic_nevus/ISIC_0064728": "same_lesion_as_near_duplicate",
+      "melanocytic_nevus/ISIC_0065264": "near_duplicate_of_train",
+      "melanocytic_nevus/ISIC_0065982": "near_duplicate_of_train",
+      "melanocytic_nevus/ISIC_0067071": "near_duplicate_of_train",
+      "melanocytic_nevus/ISIC_0067955": "same_lesion_as_near_duplicate",
+      "melanocytic_nevus/ISIC_0068028": "near_duplicate_of_train",
+      "melanocytic_nevus/ISIC_0068440": "same_lesion_as_near_duplicate",
+      "melanocytic_nevus/ISIC_0069090": "near_duplicate_of_train",
+      "melanocytic_nevus/ISIC_0069486": "near_duplicate_of_train",
+      "melanocytic_nevus/ISIC_0070132": "same_lesion_as_near_duplicate",
+      "melanocytic_nevus/ISIC_0070254": "same_lesion_as_near_duplicate",
+      "melanocytic_nevus/ISIC_0070782": "same_lesion_as_near_duplicate",
+      "melanocytic_nevus/ISIC_0071078": "near_duplicate_of_train",
+      "melanocytic_nevus/ISIC_0072556": "same_lesion_as_near_duplicate",
+      "melanocytic_nevus/ISIC_0072687": "near_duplicate_of_train",
+      "melanocytic_nevus/PAT_1288_1003_553": "same_lesion_as_near_duplicate",
+      "melanocytic_nevus/PAT_1288_1003_969": "near_duplicate_of_train",
+      "melanocytic_nevus/PAT_1331_1173_380": "near_duplicate_of_train",
+      "melanocytic_nevus/PAT_1401_1373_881": "pad_patient_in_train",
+      "melanoma/ISIC_0000151_downsampled": "near_duplicate_of_train",
+      "melanoma/ISIC_0000164": "near_duplicate_of_train",
+      "melanoma/ISIC_0001134_downsampled": "near_duplicate_of_train",
+      "melanoma/ISIC_0011132": "near_duplicate_of_train",
+      "melanoma/ISIC_0014788_downsampled": "near_duplicate_of_train",
+      "melanoma/ISIC_0026150": "near_duplicate_of_train",
+      "melanoma/ISIC_0026314": "same_lesion_as_near_duplicate",
+      "melanoma/ISIC_0028219": "near_duplicate_of_train",
+      "melanoma/ISIC_0031642": "same_lesion_as_near_duplicate",
+      "melanoma/ISIC_0032684": "same_lesion_as_near_duplicate",
+      "melanoma/ISIC_0033171": "same_lesion_as_near_duplicate",
+      "melanoma/ISIC_0034052": "near_duplicate_of_train",
+      "melanoma/ISIC_0053766": "near_duplicate_of_train",
+      "melanoma/ISIC_0055046": "same_lesion_as_near_duplicate",
+      "melanoma/ISIC_0055226": "same_lesion_as_near_duplicate",
+      "melanoma/ISIC_0055412": "same_lesion_as_near_duplicate",
+      "melanoma/ISIC_0055701": "near_duplicate_of_train",
+      "melanoma/ISIC_0055783": "same_lesion_as_near_duplicate",
+      "melanoma/ISIC_0055892": "same_lesion_as_near_duplicate",
+      "melanoma/ISIC_0055899": "same_lesion_as_near_duplicate",
+      "melanoma/ISIC_0055984": "same_lesion_as_near_duplicate",
+      "melanoma/ISIC_0056940": "near_duplicate_of_train",
+      "melanoma/ISIC_0056974": "same_lesion_as_near_duplicate",
+      "melanoma/ISIC_0057997": "same_lesion_as_near_duplicate",
+      "melanoma/ISIC_0058408": "near_duplicate_of_train",
+      "melanoma/ISIC_0058790": "near_duplicate_of_train",
+      "melanoma/ISIC_0059350": "near_duplicate_of_train",
+      "melanoma/ISIC_0059830": "same_lesion_as_near_duplicate",
+      "melanoma/ISIC_0060080": "same_lesion_as_near_duplicate",
+      "melanoma/ISIC_0060671": "near_duplicate_of_train",
+      "melanoma/ISIC_0061336": "same_lesion_as_near_duplicate",
+      "melanoma/ISIC_0061680": "same_lesion_as_near_duplicate",
+      "melanoma/ISIC_0061944": "same_lesion_as_near_duplicate",
+      "melanoma/ISIC_0062524": "same_lesion_as_near_duplicate",
+      "melanoma/ISIC_0062978": "same_lesion_as_near_duplicate",
+      "melanoma/ISIC_0063181": "same_lesion_as_near_duplicate",
+      "melanoma/ISIC_0064134": "same_lesion_as_near_duplicate",
+      "melanoma/ISIC_0065186": "same_lesion_as_near_duplicate",
+      "melanoma/ISIC_0065360": "same_lesion_as_near_duplicate",
+      "melanoma/ISIC_0066613": "same_lesion_as_near_duplicate",
+      "melanoma/ISIC_0067005": "near_duplicate_of_train",
+      "melanoma/ISIC_0067318": "near_duplicate_of_train",
+      "melanoma/ISIC_0067719": "same_lesion_as_near_duplicate",
+      "melanoma/ISIC_0067831": "same_lesion_as_near_duplicate",
+      "melanoma/ISIC_0067979": "near_duplicate_of_train",
+      "melanoma/ISIC_0068064": "same_lesion_as_near_duplicate",
+      "melanoma/ISIC_0068295": "near_duplicate_of_train",
+      "melanoma/ISIC_0068583": "near_duplicate_of_train",
+      "melanoma/ISIC_0069065": "same_lesion_as_near_duplicate",
+      "melanoma/ISIC_0069411": "same_lesion_as_near_duplicate",
+      "melanoma/ISIC_0069437": "same_lesion_as_near_duplicate",
+      "melanoma/ISIC_0070657": "same_lesion_as_near_duplicate",
+      "melanoma/ISIC_0071693": "near_duplicate_of_train",
+      "melanoma/ISIC_0071712": "same_lesion_as_near_duplicate",
+      "melanoma/ISIC_0071771": "same_lesion_as_near_duplicate",
+      "melanoma/ISIC_0071815": "near_duplicate_of_train",
+      "melanoma/ISIC_0072542": "same_lesion_as_near_duplicate",
+      "melanoma/ISIC_0072747": "same_lesion_as_near_duplicate",
+      "vascular_lesion/ISIC_0064682": "near_duplicate_of_train",
+      "vascular_lesion/ISIC_0065784": "same_lesion_as_near_duplicate",
+      "vascular_lesion/ISIC_0070703": "same_lesion_as_near_duplicate"
+    },
+    "test": {
+      "actinic_keratoses/ISIC_0026203": "near_duplicate_of_train_or_val",
+      "actinic_keratoses/ISIC_0054178": "near_duplicate_of_train_or_val",
+      "actinic_keratoses/ISIC_0054533": "near_duplicate_of_train_or_val",
+      "actinic_keratoses/ISIC_0054598": "near_duplicate_of_train_or_val",
+      "actinic_keratoses/ISIC_0055639": "same_lesion_as_near_duplicate",
+      "actinic_keratoses/ISIC_0055989": "same_lesion_as_near_duplicate",
+      "actinic_keratoses/ISIC_0056115": "near_duplicate_of_train_or_val",
+      "actinic_keratoses/ISIC_0057357": "same_lesion_as_near_duplicate",
+      "actinic_keratoses/ISIC_0058459": "same_lesion_as_near_duplicate",
+      "actinic_keratoses/ISIC_0058756": "same_lesion_as_near_duplicate",
+      "actinic_keratoses/ISIC_0058967": "near_duplicate_of_train_or_val",
+      "actinic_keratoses/ISIC_0059139": "same_lesion_as_near_duplicate",
+      "actinic_keratoses/ISIC_0059250": "near_duplicate_of_train_or_val",
+      "actinic_keratoses/ISIC_0059572": "same_lesion_as_near_duplicate",
+      "actinic_keratoses/ISIC_0059852": "same_lesion_as_near_duplicate",
+      "actinic_keratoses/ISIC_0060755": "near_duplicate_of_train_or_val",
+      "actinic_keratoses/ISIC_0061044": "same_lesion_as_near_duplicate",
+      "actinic_keratoses/ISIC_0061767": "near_duplicate_of_train_or_val",
+      "actinic_keratoses/ISIC_0062043": "near_duplicate_of_train_or_val",
+      "actinic_keratoses/ISIC_0063122": "same_lesion_as_near_duplicate",
+      "actinic_keratoses/ISIC_0064322": "same_lesion_as_near_duplicate",
+      "actinic_keratoses/ISIC_0064735": "same_lesion_as_near_duplicate",
+      "actinic_keratoses/ISIC_0066452": "same_lesion_as_near_duplicate",
+      "actinic_keratoses/ISIC_0066988": "same_lesion_as_near_duplicate",
+      "actinic_keratoses/ISIC_0067246": "same_lesion_as_near_duplicate",
+      "actinic_keratoses/ISIC_0067364": "near_duplicate_of_train_or_val",
+      "actinic_keratoses/ISIC_0067394": "near_duplicate_of_train_or_val",
+      "actinic_keratoses/ISIC_0068175": "same_lesion_as_near_duplicate",
+      "actinic_keratoses/ISIC_0068626": "same_lesion_as_near_duplicate",
+      "actinic_keratoses/ISIC_0069120": "same_lesion_as_near_duplicate",
+      "actinic_keratoses/ISIC_0069195": "same_lesion_as_near_duplicate",
+      "actinic_keratoses/ISIC_0070484": "same_lesion_as_near_duplicate",
+      "actinic_keratoses/ISIC_0071449": "same_lesion_as_near_duplicate",
+      "actinic_keratoses/ISIC_0071932": "near_duplicate_of_train_or_val",
+      "actinic_keratoses/ISIC_0072038": "near_duplicate_of_train_or_val",
+      "actinic_keratoses/ISIC_0072646": "near_duplicate_of_train_or_val",
+      "actinic_keratoses/ISIC_0073068": "same_lesion_as_near_duplicate",
+      "actinic_keratoses/PAT_1070_304_845": "pad_patient_in_train",
+      "actinic_keratoses/PAT_1324_1146_143": "pad_patient_in_train",
+      "actinic_keratoses/PAT_1370_1273_41": "pad_patient_in_train",
+      "actinic_keratoses/PAT_1374_1285_735": "pad_patient_in_val",
+      "actinic_keratoses/PAT_1402_1376_160": "pad_patient_in_train",
+      "actinic_keratoses/PAT_1402_1376_507": "pad_patient_in_train",
+      "actinic_keratoses/PAT_1498_1716_626": "pad_patient_in_train",
+      "actinic_keratoses/PAT_1547_1874_432": "pad_patient_in_train",
+      "actinic_keratoses/PAT_1547_4232_115": "pad_patient_in_train",
+      "actinic_keratoses/PAT_1572_2496_418": "pad_patient_in_train",
+      "actinic_keratoses/PAT_1786_3420_346": "pad_patient_in_train",
+      "actinic_keratoses/PAT_180_756_831": "pad_patient_in_train",
+      "actinic_keratoses/PAT_1913_3818_991": "pad_patient_in_train",
+      "actinic_keratoses/PAT_1993_4076_174": "pad_patient_in_train",
+      "actinic_keratoses/PAT_2011_4141_862": "pad_patient_in_train",
+      "actinic_keratoses/PAT_2036_4281_271": "pad_patient_in_train",
+      "actinic_keratoses/PAT_223_1067_569": "pad_patient_in_train",
+      "actinic_keratoses/PAT_230_351_720": "pad_patient_in_train",
+      "actinic_keratoses/PAT_270_1384_995": "pad_patient_in_train",
+      "actinic_keratoses/PAT_289_442_43": "pad_patient_in_train",
+      "actinic_keratoses/PAT_309_663_812": "pad_patient_in_train",
+      "actinic_keratoses/PAT_328_1738_890": "pad_patient_in_train",
+      "actinic_keratoses/PAT_359_1596_68": "pad_patient_in_train",
+      "actinic_keratoses/PAT_366_2448_563": "pad_patient_in_train",
+      "actinic_keratoses/PAT_579_1099_551": "pad_patient_in_train",
+      "actinic_keratoses/PAT_579_1099_837": "pad_patient_in_train",
+      "actinic_keratoses/PAT_691_3994_671": "pad_patient_in_train",
+      "actinic_keratoses/PAT_691_3994_791": "pad_patient_in_train",
+      "actinic_keratoses/PAT_711_4067_260": "pad_patient_in_train",
+      "actinic_keratoses/PAT_715_4072_827": "pad_patient_in_train",
+      "actinic_keratoses/PAT_798_1771_240": "pad_patient_in_train",
+      "actinic_keratoses/PAT_877_4672_612": "pad_patient_in_train",
+      "basal_cell_carcinoma/ISIC_0053735": "same_lesion_as_near_duplicate",
+      "basal_cell_carcinoma/ISIC_0054346": "near_duplicate_of_train_or_val",
+      "basal_cell_carcinoma/ISIC_0054722": "near_duplicate_of_train_or_val",
+      "basal_cell_carcinoma/ISIC_0055068": "same_lesion_as_near_duplicate",
+      "basal_cell_carcinoma/ISIC_0055223": "near_duplicate_of_train_or_val",
+      "basal_cell_carcinoma/ISIC_0056372": "near_duplicate_of_train_or_val",
+      "basal_cell_carcinoma/ISIC_0056374": "same_lesion_as_near_duplicate",
+      "basal_cell_carcinoma/ISIC_0057112": "same_lesion_as_near_duplicate",
+      "basal_cell_carcinoma/ISIC_0057170": "near_duplicate_of_train_or_val",
+      "basal_cell_carcinoma/ISIC_0058130": "near_duplicate_of_train_or_val",
+      "basal_cell_carcinoma/ISIC_0058223": "same_lesion_as_near_duplicate",
+      "basal_cell_carcinoma/ISIC_0060145": "same_lesion_as_near_duplicate",
+      "basal_cell_carcinoma/ISIC_0060673": "same_lesion_as_near_duplicate",
+      "basal_cell_carcinoma/ISIC_0061324": "near_duplicate_of_train_or_val",
+      "basal_cell_carcinoma/ISIC_0062199": "same_lesion_as_near_duplicate",
+      "basal_cell_carcinoma/ISIC_0062250": "near_duplicate_of_train_or_val",
+      "basal_cell_carcinoma/ISIC_0062278": "same_lesion_as_near_duplicate",
+      "basal_cell_carcinoma/ISIC_0062615": "near_duplicate_of_train_or_val",
+      "basal_cell_carcinoma/ISIC_0062634": "same_lesion_as_near_duplicate",
+      "basal_cell_carcinoma/ISIC_0062722": "near_duplicate_of_train_or_val",
+      "basal_cell_carcinoma/ISIC_0063338": "same_lesion_as_near_duplicate",
+      "basal_cell_carcinoma/ISIC_0063563": "same_lesion_as_near_duplicate",
+      "basal_cell_carcinoma/ISIC_0063640": "same_lesion_as_near_duplicate",
+      "basal_cell_carcinoma/ISIC_0064226": "near_duplicate_of_train_or_val",
+      "basal_cell_carcinoma/ISIC_0064399": "same_lesion_as_near_duplicate",
+      "basal_cell_carcinoma/ISIC_0064424": "near_duplicate_of_train_or_val",
+      "basal_cell_carcinoma/ISIC_0064451": "same_lesion_as_near_duplicate",
+      "basal_cell_carcinoma/ISIC_0064981": "same_lesion_as_near_duplicate",
+      "basal_cell_carcinoma/ISIC_0065098": "same_lesion_as_near_duplicate",
+      "basal_cell_carcinoma/ISIC_0065143": "same_lesion_as_near_duplicate",
+      "basal_cell_carcinoma/ISIC_0065157": "near_duplicate_of_train_or_val",
+      "basal_cell_carcinoma/ISIC_0065384": "near_duplicate_of_train_or_val",
+      "basal_cell_carcinoma/ISIC_0066040": "same_lesion_as_near_duplicate",
+      "basal_cell_carcinoma/ISIC_0066717": "same_lesion_as_near_duplicate",
+      "basal_cell_carcinoma/ISIC_0067032": "same_lesion_as_near_duplicate",
+      "basal_cell_carcinoma/ISIC_0067063": "near_duplicate_of_train_or_val",
+      "basal_cell_carcinoma/ISIC_0067532": "same_lesion_as_near_duplicate",
+      "basal_cell_carcinoma/ISIC_0068030": "near_duplicate_of_train_or_val",
+      "basal_cell_carcinoma/ISIC_0068338": "same_lesion_as_near_duplicate",
+      "basal_cell_carcinoma/ISIC_0068486": "same_lesion_as_near_duplicate",
+      "basal_cell_carcinoma/ISIC_0068585": "near_duplicate_of_train_or_val",
+      "basal_cell_carcinoma/ISIC_0068746": "near_duplicate_of_train_or_val",
+      "basal_cell_carcinoma/ISIC_0069228": "same_lesion_as_near_duplicate",
+      "basal_cell_carcinoma/ISIC_0069422": "same_lesion_as_near_duplicate",
+      "basal_cell_carcinoma/ISIC_0069443": "same_lesion_as_near_duplicate",
+      "basal_cell_carcinoma/ISIC_0069794": "same_lesion_as_near_duplicate",
+      "basal_cell_carcinoma/ISIC_0070096": "near_duplicate_of_train_or_val",
+      "basal_cell_carcinoma/ISIC_0070656": "same_lesion_as_near_duplicate",
+      "basal_cell_carcinoma/ISIC_0071414": "same_lesion_as_near_duplicate",
+      "basal_cell_carcinoma/ISIC_0072406": "same_lesion_as_near_duplicate",
+      "basal_cell_carcinoma/ISIC_0072433": "same_lesion_as_near_duplicate",
+      "basal_cell_carcinoma/ISIC_0072492": "same_lesion_as_near_duplicate",
+      "basal_cell_carcinoma/ISIC_0072549": "near_duplicate_of_train_or_val",
+      "basal_cell_carcinoma/ISIC_0072701": "same_lesion_as_near_duplicate",
+      "basal_cell_carcinoma/ISIC_0072731": "same_lesion_as_near_duplicate",
+      "basal_cell_carcinoma/ISIC_0073170": "same_lesion_as_near_duplicate",
+      "basal_cell_carcinoma/PAT_122_185_957": "pad_patient_in_train",
+      "basal_cell_carcinoma/PAT_158_243_947": "pad_patient_in_train",
+      "basal_cell_carcinoma/PAT_172_266_950": "pad_patient_in_train",
+      "basal_cell_carcinoma/PAT_191_293_314": "pad_patient_in_train",
+      "basal_cell_carcinoma/PAT_191_293_391": "pad_patient_in_train",
+      "basal_cell_carcinoma/PAT_191_293_699": "pad_patient_in_train",
+      "basal_cell_carcinoma/PAT_272_419_906": "pad_patient_in_train",
+      "basal_cell_carcinoma/PAT_319_678_357": "pad_patient_in_train",
+      "basal_cell_carcinoma/PAT_46_881_14": "pad_patient_in_train",
+      "basal_cell_carcinoma/PAT_46_881_939": "pad_patient_in_train",
+      "basal_cell_carcinoma/PAT_493_1862_360": "pad_patient_in_train",
+      "basal_cell_carcinoma/PAT_639_1208_986": "pad_patient_in_train",
+      "basal_cell_carcinoma/PAT_645_1300_463": "pad_patient_in_train",
+      "basal_cell_carcinoma/PAT_722_1376_280": "pad_patient_in_train",
+      "basal_cell_carcinoma/PAT_771_1490_334": "pad_patient_in_train",
+      "basal_cell_carcinoma/PAT_827_1601_859": "pad_patient_in_train",
+      "basal_cell_carcinoma/PAT_830_1565_911": "pad_patient_in_train",
+      "basal_cell_carcinoma/PAT_897_1710_793": "pad_patient_in_train",
+      "basal_cell_carcinoma/PAT_938_1789_693": "pad_patient_in_train",
+      "benign_keratosis_like/ISIC_0053968": "near_duplicate_of_train_or_val",
+      "benign_keratosis_like/ISIC_0054521": "same_lesion_as_near_duplicate",
+      "benign_keratosis_like/ISIC_0055151": "same_lesion_as_near_duplicate",
+      "benign_keratosis_like/ISIC_0056312": "same_lesion_as_near_duplicate",
+      "benign_keratosis_like/ISIC_0056535": "same_lesion_as_near_duplicate",
+      "benign_keratosis_like/ISIC_0056564": "same_lesion_as_near_duplicate",
+      "benign_keratosis_like/ISIC_0056636": "same_lesion_as_near_duplicate",
+      "benign_keratosis_like/ISIC_0056711": "same_lesion_as_near_duplicate",
+      "benign_keratosis_like/ISIC_0056909": "same_lesion_as_near_duplicate",
+      "benign_keratosis_like/ISIC_0056976": "same_lesion_as_near_duplicate",
+      "benign_keratosis_like/ISIC_0057272": "near_duplicate_of_train_or_val",
+      "benign_keratosis_like/ISIC_0058195": "near_duplicate_of_train_or_val",
+      "benign_keratosis_like/ISIC_0058219": "same_lesion_as_near_duplicate",
+      "benign_keratosis_like/ISIC_0058277": "same_lesion_as_near_duplicate",
+      "benign_keratosis_like/ISIC_0058293": "near_duplicate_of_train_or_val",
+      "benign_keratosis_like/ISIC_0059109": "same_lesion_as_near_duplicate",
+      "benign_keratosis_like/ISIC_0059192": "same_lesion_as_near_duplicate",
+      "benign_keratosis_like/ISIC_0060271": "near_duplicate_of_train_or_val",
+      "benign_keratosis_like/ISIC_0061149": "same_lesion_as_near_duplicate",
+      "benign_keratosis_like/ISIC_0061235": "same_lesion_as_near_duplicate",
+      "benign_keratosis_like/ISIC_0061476": "same_lesion_as_near_duplicate",
+      "benign_keratosis_like/ISIC_0061757": "same_lesion_as_near_duplicate",
+      "benign_keratosis_like/ISIC_0062823": "near_duplicate_of_train_or_val",
+      "benign_keratosis_like/ISIC_0063076": "same_lesion_as_near_duplicate",
+      "benign_keratosis_like/ISIC_0063304": "near_duplicate_of_train_or_val",
+      "benign_keratosis_like/ISIC_0064511": "near_duplicate_of_train_or_val",
+      "benign_keratosis_like/ISIC_0065126": "same_lesion_as_near_duplicate",
+      "benign_keratosis_like/ISIC_0065135": "near_duplicate_of_train_or_val",
+      "benign_keratosis_like/ISIC_0065302": "near_duplicate_of_train_or_val",
+      "benign_keratosis_like/ISIC_0065639": "near_duplicate_of_train_or_val",
+      "benign_keratosis_like/ISIC_0066313": "same_lesion_as_near_duplicate",
+      "benign_keratosis_like/ISIC_0066777": "same_lesion_as_near_duplicate",
+      "benign_keratosis_like/ISIC_0066803": "same_lesion_as_near_duplicate",
+      "benign_keratosis_like/ISIC_0067096": "same_lesion_as_near_duplicate",
+      "benign_keratosis_like/ISIC_0068057": "same_lesion_as_near_duplicate",
+      "benign_keratosis_like/ISIC_0068063": "same_lesion_as_near_duplicate",
+      "benign_keratosis_like/ISIC_0069623": "near_duplicate_of_train_or_val",
+      "benign_keratosis_like/ISIC_0069663": "near_duplicate_of_train_or_val",
+      "benign_keratosis_like/ISIC_0070498": "same_lesion_as_near_duplicate",
+      "benign_keratosis_like/ISIC_0071054": "same_lesion_as_near_duplicate",
+      "benign_keratosis_like/ISIC_0071087": "near_duplicate_of_train_or_val",
+      "benign_keratosis_like/ISIC_0071753": "same_lesion_as_near_duplicate",
+      "benign_keratosis_like/ISIC_0072050": "near_duplicate_of_train_or_val",
+      "benign_keratosis_like/ISIC_0072343": "near_duplicate_of_train_or_val",
+      "benign_keratosis_like/ISIC_0072357": "near_duplicate_of_train_or_val",
+      "benign_keratosis_like/PAT_1184_678_86": "pad_patient_in_train",
+      "benign_keratosis_like/PAT_1340_1208_931": "pad_patient_in_train",
+      "benign_keratosis_like/PAT_1453_1565_529": "pad_patient_in_train",
+      "benign_keratosis_like/PAT_2016_4156_941": "pad_patient_in_train",
+      "melanocytic_nevus/ISIC_0007796_downsampled": "near_duplicate_of_train_or_val",
+      "melanocytic_nevus/ISIC_0009583_downsampled": "near_duplicate_of_train_or_val",
+      "melanocytic_nevus/ISIC_0014748_downsampled": "near_duplicate_of_train_or_val",
+      "melanocytic_nevus/ISIC_0026834": "near_duplicate_of_train_or_val",
+      "melanocytic_nevus/ISIC_0026838": "near_duplicate_of_train_or_val",
+      "melanocytic_nevus/ISIC_0026919": "near_duplicate_of_train_or_val",
+      "melanocytic_nevus/ISIC_0027148": "near_duplicate_of_train_or_val",
+      "melanocytic_nevus/ISIC_0027523": "near_duplicate_of_train_or_val",
+      "melanocytic_nevus/ISIC_0028531": "same_lesion_as_near_duplicate",
+      "melanocytic_nevus/ISIC_0028946": "near_duplicate_of_train_or_val",
+      "melanocytic_nevus/ISIC_0028951": "near_duplicate_of_train_or_val",
+      "melanocytic_nevus/ISIC_0029055": "same_lesion_as_near_duplicate",
+      "melanocytic_nevus/ISIC_0029708": "near_duplicate_of_train_or_val",
+      "melanocytic_nevus/ISIC_0029821": "near_duplicate_of_train_or_val",
+      "melanocytic_nevus/ISIC_0030975": "near_duplicate_of_train_or_val",
+      "melanocytic_nevus/ISIC_0031375": "near_duplicate_of_train_or_val",
+      "melanocytic_nevus/ISIC_0053629": "same_lesion_as_near_duplicate",
+      "melanocytic_nevus/ISIC_0053643": "near_duplicate_of_train_or_val",
+      "melanocytic_nevus/ISIC_0054400": "near_duplicate_of_train_or_val",
+      "melanocytic_nevus/ISIC_0054537": "near_duplicate_of_train_or_val",
+      "melanocytic_nevus/ISIC_0056370": "same_lesion_as_near_duplicate",
+      "melanocytic_nevus/ISIC_0056575": "same_lesion_as_near_duplicate",
+      "melanocytic_nevus/ISIC_0056583": "same_lesion_as_near_duplicate",
+      "melanocytic_nevus/ISIC_0056878": "same_lesion_as_near_duplicate",
+      "melanocytic_nevus/ISIC_0057487": "same_lesion_as_near_duplicate",
+      "melanocytic_nevus/ISIC_0057540": "same_lesion_as_near_duplicate",
+      "melanocytic_nevus/ISIC_0058108": "near_duplicate_of_train_or_val",
+      "melanocytic_nevus/ISIC_0058361": "same_lesion_as_near_duplicate",
+      "melanocytic_nevus/ISIC_0058729": "near_duplicate_of_train_or_val",
+      "melanocytic_nevus/ISIC_0059000": "same_lesion_as_near_duplicate",
+      "melanocytic_nevus/ISIC_0059217": "near_duplicate_of_train_or_val",
+      "melanocytic_nevus/ISIC_0059432": "same_lesion_as_near_duplicate",
+      "melanocytic_nevus/ISIC_0060473": "same_lesion_as_near_duplicate",
+      "melanocytic_nevus/ISIC_0060732": "near_duplicate_of_train_or_val",
+      "melanocytic_nevus/ISIC_0060746": "near_duplicate_of_train_or_val",
+      "melanocytic_nevus/ISIC_0060954": "same_lesion_as_near_duplicate",
+      "melanocytic_nevus/ISIC_0061111": "same_lesion_as_near_duplicate",
+      "melanocytic_nevus/ISIC_0061330": "same_lesion_as_near_duplicate",
+      "melanocytic_nevus/ISIC_0061651": "near_duplicate_of_train_or_val",
+      "melanocytic_nevus/ISIC_0061807": "near_duplicate_of_train_or_val",
+      "melanocytic_nevus/ISIC_0062027": "same_lesion_as_near_duplicate",
+      "melanocytic_nevus/ISIC_0062394": "near_duplicate_of_train_or_val",
+      "melanocytic_nevus/ISIC_0062861": "same_lesion_as_near_duplicate",
+      "melanocytic_nevus/ISIC_0063294": "same_lesion_as_near_duplicate",
+      "melanocytic_nevus/ISIC_0063876": "same_lesion_as_near_duplicate",
+      "melanocytic_nevus/ISIC_0064557": "same_lesion_as_near_duplicate",
+      "melanocytic_nevus/ISIC_0064576": "near_duplicate_of_train_or_val",
+      "melanocytic_nevus/ISIC_0064640": "same_lesion_as_near_duplicate",
+      "melanocytic_nevus/ISIC_0065377": "same_lesion_as_near_duplicate",
+      "melanocytic_nevus/ISIC_0065854": "near_duplicate_of_train_or_val",
+      "melanocytic_nevus/ISIC_0065882": "same_lesion_as_near_duplicate",
+      "melanocytic_nevus/ISIC_0066718": "near_duplicate_of_train_or_val",
+      "melanocytic_nevus/ISIC_0067373": "same_lesion_as_near_duplicate",
+      "melanocytic_nevus/ISIC_0067424": "near_duplicate_of_train_or_val",
+      "melanocytic_nevus/ISIC_0067590": "near_duplicate_of_train_or_val",
+      "melanocytic_nevus/ISIC_0067771": "same_lesion_as_near_duplicate",
+      "melanocytic_nevus/ISIC_0069371": "same_lesion_as_near_duplicate",
+      "melanocytic_nevus/ISIC_0069924": "same_lesion_as_near_duplicate",
+      "melanocytic_nevus/ISIC_0070182": "near_duplicate_of_train_or_val",
+      "melanocytic_nevus/ISIC_0070415": "same_lesion_as_near_duplicate",
+      "melanocytic_nevus/ISIC_0070638": "same_lesion_as_near_duplicate",
+      "melanocytic_nevus/ISIC_0070662": "same_lesion_as_near_duplicate",
+      "melanocytic_nevus/ISIC_0071554": "near_duplicate_of_train_or_val",
+      "melanocytic_nevus/ISIC_0071697": "same_lesion_as_near_duplicate",
+      "melanocytic_nevus/ISIC_0071975": "same_lesion_as_near_duplicate",
+      "melanocytic_nevus/ISIC_0072043": "same_lesion_as_near_duplicate",
+      "melanocytic_nevus/ISIC_0072611": "near_duplicate_of_train_or_val",
+      "melanocytic_nevus/ISIC_0073220": "same_lesion_as_near_duplicate",
+      "melanocytic_nevus/PAT_1245_845_32": "pad_patient_in_train",
+      "melanocytic_nevus/PAT_1379_1300_924": "pad_patient_in_train",
+      "melanocytic_nevus/PAT_2088_4524_465": "pad_patient_in_train",
+      "melanocytic_nevus/PAT_641_1211_321": "pad_patient_in_train",
+      "melanoma/ISIC_0000174": "near_duplicate_of_train_or_val",
+      "melanoma/ISIC_0027693": "same_lesion_as_near_duplicate",
+      "melanoma/ISIC_0027797": "near_duplicate_of_train_or_val",
+      "melanoma/ISIC_0028017": "same_lesion_as_near_duplicate",
+      "melanoma/ISIC_0029017": "near_duplicate_of_train_or_val",
+      "melanoma/ISIC_0053628": "same_lesion_as_near_duplicate",
+      "melanoma/ISIC_0053810": "same_lesion_as_near_duplicate",
+      "melanoma/ISIC_0053947": "same_lesion_as_near_duplicate",
+      "melanoma/ISIC_0054006": "same_lesion_as_near_duplicate",
+      "melanoma/ISIC_0054289": "same_lesion_as_near_duplicate",
+      "melanoma/ISIC_0054351": "near_duplicate_of_train_or_val",
+      "melanoma/ISIC_0055022": "same_lesion_as_near_duplicate",
+      "melanoma/ISIC_0055140": "near_duplicate_of_train_or_val",
+      "melanoma/ISIC_0055213": "near_duplicate_of_train_or_val",
+      "melanoma/ISIC_0055453": "same_lesion_as_near_duplicate",
+      "melanoma/ISIC_0055549": "near_duplicate_of_train_or_val",
+      "melanoma/ISIC_0055563": "same_lesion_as_near_duplicate",
+      "melanoma/ISIC_0055714": "same_lesion_as_near_duplicate",
+      "melanoma/ISIC_0056164": "same_lesion_as_near_duplicate",
+      "melanoma/ISIC_0056298": "same_lesion_as_near_duplicate",
+      "melanoma/ISIC_0056436": "same_lesion_as_near_duplicate",
+      "melanoma/ISIC_0056479": "same_lesion_as_near_duplicate",
+      "melanoma/ISIC_0056902": "same_lesion_as_near_duplicate",
+      "melanoma/ISIC_0057218": "same_lesion_as_near_duplicate",
+      "melanoma/ISIC_0057234": "near_duplicate_of_train_or_val",
+      "melanoma/ISIC_0057235": "near_duplicate_of_train_or_val",
+      "melanoma/ISIC_0057762": "same_lesion_as_near_duplicate",
+      "melanoma/ISIC_0057974": "same_lesion_as_near_duplicate",
+      "melanoma/ISIC_0059440": "same_lesion_as_near_duplicate",
+      "melanoma/ISIC_0059836": "near_duplicate_of_train_or_val",
+      "melanoma/ISIC_0060886": "same_lesion_as_near_duplicate",
+      "melanoma/ISIC_0061077": "same_lesion_as_near_duplicate",
+      "melanoma/ISIC_0061183": "same_lesion_as_near_duplicate",
+      "melanoma/ISIC_0061184": "same_lesion_as_near_duplicate",
+      "melanoma/ISIC_0061378": "same_lesion_as_near_duplicate",
+      "melanoma/ISIC_0061508": "near_duplicate_of_train_or_val",
+      "melanoma/ISIC_0061950": "same_lesion_as_near_duplicate",
+      "melanoma/ISIC_0062111": "same_lesion_as_near_duplicate",
+      "melanoma/ISIC_0062713": "near_duplicate_of_train_or_val",
+      "melanoma/ISIC_0063094": "same_lesion_as_near_duplicate",
+      "melanoma/ISIC_0063295": "same_lesion_as_near_duplicate",
+      "melanoma/ISIC_0063445": "near_duplicate_of_train_or_val",
+      "melanoma/ISIC_0063450": "near_duplicate_of_train_or_val",
+      "melanoma/ISIC_0063866": "same_lesion_as_near_duplicate",
+      "melanoma/ISIC_0063981": "same_lesion_as_near_duplicate",
+      "melanoma/ISIC_0064080": "same_lesion_as_near_duplicate",
+      "melanoma/ISIC_0064161": "same_lesion_as_near_duplicate",
+      "melanoma/ISIC_0064549": "same_lesion_as_near_duplicate",
+      "melanoma/ISIC_0064563": "same_lesion_as_near_duplicate",
+      "melanoma/ISIC_0064863": "same_lesion_as_near_duplicate",
+      "melanoma/ISIC_0064919": "same_lesion_as_near_duplicate",
+      "melanoma/ISIC_0065069": "same_lesion_as_near_duplicate",
+      "melanoma/ISIC_0065598": "near_duplicate_of_train_or_val",
+      "melanoma/ISIC_0065918": "same_lesion_as_near_duplicate",
+      "melanoma/ISIC_0066156": "same_lesion_as_near_duplicate",
+      "melanoma/ISIC_0066969": "same_lesion_as_near_duplicate",
+      "melanoma/ISIC_0067128": "same_lesion_as_near_duplicate",
+      "melanoma/ISIC_0067248": "same_lesion_as_near_duplicate",
+      "melanoma/ISIC_0067395": "same_lesion_as_near_duplicate",
+      "melanoma/ISIC_0067666": "same_lesion_as_near_duplicate",
+      "melanoma/ISIC_0068012": "same_lesion_as_near_duplicate",
+      "melanoma/ISIC_0068051": "same_lesion_as_near_duplicate",
+      "melanoma/ISIC_0068401": "same_lesion_as_near_duplicate",
+      "melanoma/ISIC_0068817": "same_lesion_as_near_duplicate",
+      "melanoma/ISIC_0069365": "same_lesion_as_near_duplicate",
+      "melanoma/ISIC_0070149": "same_lesion_as_near_duplicate",
+      "melanoma/ISIC_0070400": "same_lesion_as_near_duplicate",
+      "melanoma/ISIC_0070422": "near_duplicate_of_train_or_val",
+      "melanoma/ISIC_0070596": "same_lesion_as_near_duplicate",
+      "melanoma/ISIC_0071458": "same_lesion_as_near_duplicate",
+      "melanoma/ISIC_0071541": "same_lesion_as_near_duplicate",
+      "melanoma/ISIC_0071673": "same_lesion_as_near_duplicate",
+      "melanoma/ISIC_0071783": "same_lesion_as_near_duplicate",
+      "melanoma/ISIC_0073238": "same_lesion_as_near_duplicate",
+      "melanoma/PAT_115_1138_870": "pad_patient_in_train",
+      "melanoma/PAT_115_1138_970": "pad_patient_in_train",
+      "melanoma/PAT_894_1679_640": "pad_patient_in_train",
+      "vascular_lesion/ISIC_0027665": "near_duplicate_of_train_or_val",
+      "vascular_lesion/ISIC_0029404": "near_duplicate_of_train_or_val",
+      "vascular_lesion/ISIC_0030275": "near_duplicate_of_train_or_val",
+      "vascular_lesion/ISIC_0031950": "near_duplicate_of_train_or_val",
+      "vascular_lesion/ISIC_0054463": "same_lesion_as_near_duplicate",
+      "vascular_lesion/ISIC_0054546": "same_lesion_as_near_duplicate",
+      "vascular_lesion/ISIC_0068281": "same_lesion_as_near_duplicate",
+      "vascular_lesion/ISIC_0070716": "same_lesion_as_near_duplicate",
+      "vascular_lesion/ISIC_0071024": "same_lesion_as_near_duplicate",
+      "vascular_lesion/ISIC_0071267": "near_duplicate_of_train_or_val"
+    }
+  },
+  "phash": {
+    "val": {
+      "near_duplicates": 109,
+      "distance_histogram_0_to_10": [
+        2,
+        0,
+        16,
+        0,
+        91,
+        0,
+        146,
+        0,
+        287,
+        0,
+        364
+      ],
+      "examples": [
+        {
+          "id": "basal_cell_carcinoma/ISIC_0070154",
+          "matches": "basal_cell_carcinoma/ISIC_0066965",
+          "hamming": 0
+        },
+        {
+          "id": "melanocytic_nevus/PAT_1331_1173_380",
+          "matches": "melanocytic_nevus/ISIC_0030859",
+          "hamming": 0
+        },
+        {
+          "id": "actinic_keratoses/ISIC_0029141",
+          "matches": "melanocytic_nevus/ISIC_0031932",
+          "hamming": 2
+        },
+        {
+          "id": "actinic_keratoses/ISIC_0068843",
+          "matches": "basal_cell_carcinoma/ISIC_0071459",
+          "hamming": 2
+        },
+        {
+          "id": "basal_cell_carcinoma/ISIC_0059988",
+          "matches": "melanocytic_nevus/ISIC_0061616",
+          "hamming": 2
+        },
+        {
+          "id": "basal_cell_carcinoma/ISIC_0065565",
+          "matches": "basal_cell_carcinoma/ISIC_0056306",
+          "hamming": 2
+        },
+        {
+          "id": "basal_cell_carcinoma/ISIC_0066344",
+          "matches": "basal_cell_carcinoma/ISIC_0058806",
+          "hamming": 2
+        },
+        {
+          "id": "basal_cell_carcinoma/ISIC_0073225",
+          "matches": "basal_cell_carcinoma/ISIC_0066965",
+          "hamming": 2
+        },
+        {
+          "id": "dermatofibroma/ISIC_0054555",
+          "matches": "melanocytic_nevus/ISIC_0061274",
+          "hamming": 2
+        },
+        {
+          "id": "dermatofibroma/ISIC_0066239",
+          "matches": "actinic_keratoses/ISIC_0054137",
+          "hamming": 2
+        },
+        {
+          "id": "melanocytic_nevus/ISIC_0025375",
+          "matches": "melanocytic_nevus/ISIC_0026819",
+          "hamming": 2
+        },
+        {
+          "id": "melanocytic_nevus/ISIC_0033202",
+          "matches": "melanocytic_nevus/ISIC_0025619",
+          "hamming": 2
+        },
+        {
+          "id": "melanocytic_nevus/ISIC_0055626",
+          "matches": "basal_cell_carcinoma/ISIC_0057680",
+          "hamming": 2
+        },
+        {
+          "id": "melanocytic_nevus/ISIC_0057005",
+          "matches": "melanoma/ISIC_0073156",
+          "hamming": 2
+        },
+        {
+          "id": "melanocytic_nevus/ISIC_0059220",
+          "matches": "basal_cell_carcinoma/ISIC_0062682",
+          "hamming": 2
+        },
+        {
+          "id": "melanocytic_nevus/ISIC_0061868",
+          "matches": "actinic_keratoses/ISIC_0067297",
+          "hamming": 2
+        },
+        {
+          "id": "melanoma/ISIC_0000151_downsampled",
+          "matches": "melanocytic_nevus/ISIC_0030162",
+          "hamming": 2
+        },
+        {
+          "id": "melanoma/ISIC_0014788_downsampled",
+          "matches": "melanoma/ISIC_0000165",
+          "hamming": 2
+        },
+        {
+          "id": "actinic_keratoses/ISIC_0053506",
+          "matches": "basal_cell_carcinoma/ISIC_0062341",
+          "hamming": 4
+        },
+        {
+          "id": "actinic_keratoses/ISIC_0061121",
+          "matches": "basal_cell_carcinoma/ISIC_0069742",
+          "hamming": 4
+        },
+        {
+          "id": "actinic_keratoses/ISIC_0061967",
+          "matches": "benign_keratosis_like/ISIC_0071329",
+          "hamming": 4
+        },
+        {
+          "id": "actinic_keratoses/ISIC_0062609",
+          "matches": "basal_cell_carcinoma/ISIC_0069742",
+          "hamming": 4
+        },
+        {
+          "id": "actinic_keratoses/ISIC_0068607",
+          "matches": "basal_cell_carcinoma/ISIC_0059854",
+          "hamming": 4
+        },
+        {
+          "id": "actinic_keratoses/ISIC_0068845",
+          "matches": "melanoma/ISIC_0054670",
+          "hamming": 4
+        },
+        {
+          "id": "actinic_keratoses/ISIC_0068973",
+          "matches": "actinic_keratoses/ISIC_0056898",
+          "hamming": 4
+        },
+        {
+          "id": "actinic_keratoses/ISIC_0069384",
+          "matches": "basal_cell_carcinoma/ISIC_0059106",
+          "hamming": 4
+        },
+        {
+          "id": "actinic_keratoses/ISIC_0070713",
+          "matches": "melanocytic_nevus/ISIC_0056869",
+          "hamming": 4
+        },
+        {
+          "id": "actinic_keratoses/ISIC_0071606",
+          "matches": "melanocytic_nevus/ISIC_0056869",
+          "hamming": 4
+        },
+        {
+          "id": "basal_cell_carcinoma/ISIC_0027117",
+          "matches": "melanocytic_nevus/ISIC_0014879_downsampled",
+          "hamming": 4
+        },
+        {
+          "id": "basal_cell_carcinoma/ISIC_0053599",
+          "matches": "melanoma/ISIC_0064110",
+          "hamming": 4
+        },
+        {
+          "id": "basal_cell_carcinoma/ISIC_0053976",
+          "matches": "basal_cell_carcinoma/ISIC_0059997",
+          "hamming": 4
+        },
+        {
+          "id": "basal_cell_carcinoma/ISIC_0054451",
+          "matches": "basal_cell_carcinoma/ISIC_0057839",
+          "hamming": 4
+        },
+        {
+          "id": "basal_cell_carcinoma/ISIC_0056287",
+          "matches": "melanoma/ISIC_0064507",
+          "hamming": 4
+        },
+        {
+          "id": "basal_cell_carcinoma/ISIC_0057273",
+          "matches": "actinic_keratoses/ISIC_0072265",
+          "hamming": 4
+        },
+        {
+          "id": "basal_cell_carcinoma/ISIC_0057569",
+          "matches": "actinic_keratoses/ISIC_0054634",
+          "hamming": 4
+        },
+        {
+          "id": "basal_cell_carcinoma/ISIC_0059920",
+          "matches": "basal_cell_carcinoma/ISIC_0055396",
+          "hamming": 4
+        },
+        {
+          "id": "basal_cell_carcinoma/ISIC_0060588",
+          "matches": "actinic_keratoses/ISIC_0054634",
+          "hamming": 4
+        },
+        {
+          "id": "basal_cell_carcinoma/ISIC_0061311",
+          "matches": "basal_cell_carcinoma/ISIC_0060180",
+          "hamming": 4
+        },
+        {
+          "id": "basal_cell_carcinoma/ISIC_0061998",
+          "matches": "basal_cell_carcinoma/ISIC_0067281",
+          "hamming": 4
+        },
+        {
+          "id": "basal_cell_carcinoma/ISIC_0063167",
+          "matches": "actinic_keratoses/ISIC_0072514",
+          "hamming": 4
+        },
+        {
+          "id": "basal_cell_carcinoma/ISIC_0063599",
+          "matches": "melanocytic_nevus/ISIC_0070849",
+          "hamming": 4
+        },
+        {
+          "id": "basal_cell_carcinoma/ISIC_0064832",
+          "matches": "melanocytic_nevus/ISIC_0058624",
+          "hamming": 4
+        },
+        {
+          "id": "basal_cell_carcinoma/ISIC_0065108",
+          "matches": "melanocytic_nevus/ISIC_0063495",
+          "hamming": 4
+        },
+        {
+          "id": "basal_cell_carcinoma/ISIC_0066572",
+          "matches": "actinic_keratoses/ISIC_0067592",
+          "hamming": 4
+        },
+        {
+          "id": "basal_cell_carcinoma/ISIC_0068177",
+          "matches": "actinic_keratoses/ISIC_0060122",
+          "hamming": 4
+        },
+        {
+          "id": "basal_cell_carcinoma/ISIC_0069506",
+          "matches": "melanocytic_nevus/ISIC_0066621",
+          "hamming": 4
+        },
+        {
+          "id": "basal_cell_carcinoma/ISIC_0070539",
+          "matches": "melanoma/ISIC_0063002",
+          "hamming": 4
+        },
+        {
+          "id": "basal_cell_carcinoma/PAT_63_99_189",
+          "matches": "melanocytic_nevus/ISIC_0031042",
+          "hamming": 4
+        },
+        {
+          "id": "benign_keratosis_like/ISIC_0029068",
+          "matches": "melanocytic_nevus/ISIC_0014475_downsampled",
+          "hamming": 4
+        },
+        {
+          "id": "benign_keratosis_like/ISIC_0032463",
+          "matches": "melanoma/ISIC_0066109",
+          "hamming": 4
+        }
+      ]
+    },
+    "test": {
+      "near_duplicates": 108,
+      "distance_histogram_0_to_10": [
+        9,
+        0,
+        15,
+        0,
+        84,
+        0,
+        161,
+        0,
+        264,
+        0,
+        355
+      ],
+      "examples": [
+        {
+          "id": "actinic_keratoses/ISIC_0026203",
+          "matches": "melanocytic_nevus/ISIC_0024577",
+          "hamming": 0
+        },
+        {
+          "id": "actinic_keratoses/PAT_691_3994_671",
+          "matches": "basal_cell_carcinoma/PAT_691_1311_2",
+          "hamming": 0
+        },
+        {
+          "id": "actinic_keratoses/PAT_691_3994_791",
+          "matches": "basal_cell_carcinoma/PAT_691_1311_890",
+          "hamming": 0
+        },
+        {
+          "id": "basal_cell_carcinoma/ISIC_0054722",
+          "matches": "basal_cell_carcinoma/ISIC_0066965",
+          "hamming": 0
+        },
+        {
+          "id": "benign_keratosis_like/ISIC_0057272",
+          "matches": "benign_keratosis_like/ISIC_0072042",
+          "hamming": 0
+        },
+        {
+          "id": "benign_keratosis_like/ISIC_0062823",
+          "matches": "basal_cell_carcinoma/ISIC_0066965",
+          "hamming": 0
+        },
+        {
+          "id": "benign_keratosis_like/ISIC_0063304",
+          "matches": "benign_keratosis_like/ISIC_0064285",
+          "hamming": 0
+        },
+        {
+          "id": "benign_keratosis_like/ISIC_0065639",
+          "matches": "benign_keratosis_like/ISIC_0065588",
+          "hamming": 0
+        },
+        {
+          "id": "melanoma/ISIC_0027797",
+          "matches": "melanocytic_nevus/ISIC_0010356",
+          "hamming": 0
+        },
+        {
+          "id": "actinic_keratoses/ISIC_0056115",
+          "matches": "basal_cell_carcinoma/ISIC_0055806",
+          "hamming": 2
+        },
+        {
+          "id": "actinic_keratoses/ISIC_0059250",
+          "matches": "actinic_keratoses/ISIC_0056662",
+          "hamming": 2
+        },
+        {
+          "id": "actinic_keratoses/ISIC_0061767",
+          "matches": "basal_cell_carcinoma/ISIC_0065044",
+          "hamming": 2
+        },
+        {
+          "id": "actinic_keratoses/ISIC_0067394",
+          "matches": "basal_cell_carcinoma/ISIC_0067303",
+          "hamming": 2
+        },
+        {
+          "id": "basal_cell_carcinoma/ISIC_0065384",
+          "matches": "actinic_keratoses/ISIC_0054689",
+          "hamming": 2
+        },
+        {
+          "id": "basal_cell_carcinoma/ISIC_0070096",
+          "matches": "basal_cell_carcinoma/ISIC_0066965",
+          "hamming": 2
+        },
+        {
+          "id": "benign_keratosis_like/ISIC_0065135",
+          "matches": "dermatofibroma/ISIC_0066239",
+          "hamming": 2
+        },
+        {
+          "id": "benign_keratosis_like/ISIC_0069623",
+          "matches": "basal_cell_carcinoma/ISIC_0066965",
+          "hamming": 2
+        },
+        {
+          "id": "benign_keratosis_like/ISIC_0069663",
+          "matches": "basal_cell_carcinoma/ISIC_0069956",
+          "hamming": 2
+        },
+        {
+          "id": "benign_keratosis_like/ISIC_0071087",
+          "matches": "benign_keratosis_like/ISIC_0063136",
+          "hamming": 2
+        },
+        {
+          "id": "melanocytic_nevus/ISIC_0054400",
+          "matches": "melanocytic_nevus/ISIC_0057269",
+          "hamming": 2
+        },
+        {
+          "id": "melanocytic_nevus/ISIC_0058108",
+          "matches": "melanocytic_nevus/ISIC_0061179",
+          "hamming": 2
+        },
+        {
+          "id": "melanocytic_nevus/ISIC_0061807",
+          "matches": "melanocytic_nevus/ISIC_0033018",
+          "hamming": 2
+        },
+        {
+          "id": "melanoma/ISIC_0000174",
+          "matches": "melanoma/ISIC_0015071_downsampled",
+          "hamming": 2
+        },
+        {
+          "id": "vascular_lesion/ISIC_0031950",
+          "matches": "melanocytic_nevus/ISIC_0013311_downsampled",
+          "hamming": 2
+        },
+        {
+          "id": "actinic_keratoses/ISIC_0054178",
+          "matches": "melanoma/ISIC_0070933",
+          "hamming": 4
+        },
+        {
+          "id": "actinic_keratoses/ISIC_0054533",
+          "matches": "basal_cell_carcinoma/ISIC_0066292",
+          "hamming": 4
+        },
+        {
+          "id": "actinic_keratoses/ISIC_0054598",
+          "matches": "melanocytic_nevus/ISIC_0065111",
+          "hamming": 4
+        },
+        {
+          "id": "actinic_keratoses/ISIC_0058967",
+          "matches": "actinic_keratoses/ISIC_0061593",
+          "hamming": 4
+        },
+        {
+          "id": "actinic_keratoses/ISIC_0060755",
+          "matches": "actinic_keratoses/ISIC_0059146",
+          "hamming": 4
+        },
+        {
+          "id": "actinic_keratoses/ISIC_0062043",
+          "matches": "basal_cell_carcinoma/ISIC_0062090",
+          "hamming": 4
+        },
+        {
+          "id": "actinic_keratoses/ISIC_0067364",
+          "matches": "actinic_keratoses/ISIC_0053708",
+          "hamming": 4
+        },
+        {
+          "id": "actinic_keratoses/ISIC_0071932",
+          "matches": "actinic_keratoses/ISIC_0054137",
+          "hamming": 4
+        },
+        {
+          "id": "actinic_keratoses/ISIC_0072038",
+          "matches": "melanocytic_nevus/ISIC_0057240",
+          "hamming": 4
+        },
+        {
+          "id": "actinic_keratoses/ISIC_0072646",
+          "matches": "actinic_keratoses/ISIC_0055475",
+          "hamming": 4
+        },
+        {
+          "id": "basal_cell_carcinoma/ISIC_0054346",
+          "matches": "melanoma/ISIC_0072820",
+          "hamming": 4
+        },
+        {
+          "id": "basal_cell_carcinoma/ISIC_0055223",
+          "matches": "benign_keratosis_like/ISIC_0058020",
+          "hamming": 4
+        },
+        {
+          "id": "basal_cell_carcinoma/ISIC_0056372",
+          "matches": "basal_cell_carcinoma/ISIC_0061220",
+          "hamming": 4
+        },
+        {
+          "id": "basal_cell_carcinoma/ISIC_0057170",
+          "matches": "basal_cell_carcinoma/ISIC_0059994",
+          "hamming": 4
+        },
+        {
+          "id": "basal_cell_carcinoma/ISIC_0058130",
+          "matches": "basal_cell_carcinoma/ISIC_0063419",
+          "hamming": 4
+        },
+        {
+          "id": "basal_cell_carcinoma/ISIC_0061324",
+          "matches": "melanoma/ISIC_0054629",
+          "hamming": 4
+        },
+        {
+          "id": "basal_cell_carcinoma/ISIC_0062250",
+          "matches": "melanocytic_nevus/ISIC_0069026",
+          "hamming": 4
+        },
+        {
+          "id": "basal_cell_carcinoma/ISIC_0062615",
+          "matches": "melanocytic_nevus/ISIC_0069447",
+          "hamming": 4
+        },
+        {
+          "id": "basal_cell_carcinoma/ISIC_0062722",
+          "matches": "melanocytic_nevus/ISIC_0066247",
+          "hamming": 4
+        },
+        {
+          "id": "basal_cell_carcinoma/ISIC_0064226",
+          "matches": "basal_cell_carcinoma/ISIC_0067313",
+          "hamming": 4
+        },
+        {
+          "id": "basal_cell_carcinoma/ISIC_0064424",
+          "matches": "actinic_keratoses/ISIC_0054634",
+          "hamming": 4
+        },
+        {
+          "id": "basal_cell_carcinoma/ISIC_0065157",
+          "matches": "actinic_keratoses/ISIC_0062739",
+          "hamming": 4
+        },
+        {
+          "id": "basal_cell_carcinoma/ISIC_0067063",
+          "matches": "basal_cell_carcinoma/ISIC_0055510",
+          "hamming": 4
+        },
+        {
+          "id": "basal_cell_carcinoma/ISIC_0068030",
+          "matches": "melanoma/ISIC_0060671",
+          "hamming": 4
+        },
+        {
+          "id": "basal_cell_carcinoma/ISIC_0068585",
+          "matches": "dermatofibroma/ISIC_0069469",
+          "hamming": 4
+        },
+        {
+          "id": "basal_cell_carcinoma/ISIC_0068746",
+          "matches": "melanoma/ISIC_0053533",
+          "hamming": 4
+        }
+      ]
+    }
+  },
+  "embedding": {
+    "feature_extractor": "timm convnext_tiny (ImageNet), cosine similarity",
+    "threshold": 0.939693808555603,
+    "target_false_positive_rate": 0.01,
+    "calibration_queries": 3000,
+    "detector_sensitivity_on_known_same_lesion_pairs": 0.166,
+    "null_nn_similarity_quantiles": {
+      "0.5": 0.8579514026641846,
+      "0.9": 0.9119776487350464,
+      "0.99": 0.939693808555603,
+      "0.999": 0.9525363445281982
+    },
+    "same_lesion_nn_similarity_quantiles": {
+      "0.1": 0.6531990766525269,
+      "0.5": 0.8569353818893433,
+      "0.9": 0.9537883996963501
+    },
+    "val": {
+      "checked": 1105,
+      "above_threshold": 8,
+      "rate": 0.007239819004524887,
+      "expected_rate_if_no_hidden_leakage": 0.01,
+      "p_value_rate_exceeds_expected": 0.8612962537567335,
+      "per_class_above_threshold": {
+        "actinic_keratoses": 1,
+        "basal_cell_carcinoma": 3,
+        "benign_keratosis_like": 1,
+        "dermatofibroma": 0,
+        "melanocytic_nevus": 3,
+        "melanoma": 0,
+        "vascular_lesion": 0
+      },
+      "top_pairs_for_manual_review": [
+        {
+          "id": "melanocytic_nevus/ISIC_0000105_downsampled",
+          "nearest_train": "melanocytic_nevus/ISIC_0025779",
+          "similarity": 0.9451811909675598
+        },
+        {
+          "id": "actinic_keratoses/ISIC_0061593",
+          "nearest_train": "melanoma/ISIC_0070913",
+          "similarity": 0.9439824819564819
+        },
+        {
+          "id": "melanocytic_nevus/ISIC_0031267",
+          "nearest_train": "melanocytic_nevus/ISIC_0031816",
+          "similarity": 0.943769633769989
+        },
+        {
+          "id": "basal_cell_carcinoma/ISIC_0069161",
+          "nearest_train": "basal_cell_carcinoma/ISIC_0065875",
+          "similarity": 0.9429563283920288
+        },
+        {
+          "id": "basal_cell_carcinoma/ISIC_0054443",
+          "nearest_train": "basal_cell_carcinoma/ISIC_0054036",
+          "similarity": 0.9425512552261353
+        },
+        {
+          "id": "melanocytic_nevus/ISIC_0029421",
+          "nearest_train": "melanocytic_nevus/ISIC_0030599",
+          "similarity": 0.9407829642295837
+        },
+        {
+          "id": "basal_cell_carcinoma/ISIC_0030690",
+          "nearest_train": "basal_cell_carcinoma/ISIC_0024632",
+          "similarity": 0.9405169486999512
+        },
+        {
+          "id": "benign_keratosis_like/ISIC_0027435",
+          "nearest_train": "benign_keratosis_like/ISIC_0026524",
+          "similarity": 0.9402954578399658
+        },
+        {
+          "id": "actinic_keratoses/PAT_2050_4350_36",
+          "nearest_train": "actinic_keratoses/PAT_2051_4356_460",
+          "similarity": 0.9383081197738647
+        },
+        {
+          "id": "melanocytic_nevus/ISIC_0031861",
+          "nearest_train": "melanocytic_nevus/ISIC_0031058",
+          "similarity": 0.9382103085517883
+        },
+        {
+          "id": "melanocytic_nevus/ISIC_0027878",
+          "nearest_train": "melanoma/ISIC_0028069",
+          "similarity": 0.937192976474762
+        },
+        {
+          "id": "melanoma/ISIC_0030423",
+          "nearest_train": "melanocytic_nevus/ISIC_0032186",
+          "similarity": 0.9370567202568054
+        },
+        {
+          "id": "melanocytic_nevus/ISIC_0054310",
+          "nearest_train": "melanocytic_nevus/ISIC_0069347",
+          "similarity": 0.9364495277404785
+        },
+        {
+          "id": "melanocytic_nevus/ISIC_0027952",
+          "nearest_train": "melanocytic_nevus/ISIC_0025923",
+          "similarity": 0.9357675909996033
+        },
+        {
+          "id": "melanocytic_nevus/ISIC_0058171",
+          "nearest_train": "melanocytic_nevus/ISIC_0055727",
+          "similarity": 0.9352919459342957
+        },
+        {
+          "id": "benign_keratosis_like/ISIC_0028511",
+          "nearest_train": "basal_cell_carcinoma/ISIC_0024833",
+          "similarity": 0.9352461099624634
+        },
+        {
+          "id": "basal_cell_carcinoma/ISIC_0065785",
+          "nearest_train": "basal_cell_carcinoma/ISIC_0054448",
+          "similarity": 0.9346373677253723
+        },
+        {
+          "id": "basal_cell_carcinoma/ISIC_0062874",
+          "nearest_train": "dermatofibroma/ISIC_0072193",
+          "similarity": 0.9322780966758728
+        },
+        {
+          "id": "melanocytic_nevus/ISIC_0027520",
+          "nearest_train": "melanocytic_nevus/ISIC_0026648",
+          "similarity": 0.9315069317817688
+        },
+        {
+          "id": "basal_cell_carcinoma/ISIC_0054740",
+          "nearest_train": "basal_cell_carcinoma/ISIC_0063652",
+          "similarity": 0.9307743906974792
+        },
+        {
+          "id": "benign_keratosis_like/ISIC_0028254",
+          "nearest_train": "dermatofibroma/ISIC_0027876",
+          "similarity": 0.930442750453949
+        },
+        {
+          "id": "benign_keratosis_like/ISIC_0062369",
+          "nearest_train": "basal_cell_carcinoma/ISIC_0058689",
+          "similarity": 0.9295924305915833
+        },
+        {
+          "id": "actinic_keratoses/ISIC_0053944",
+          "nearest_train": "actinic_keratoses/ISIC_0059198",
+          "similarity": 0.9284531474113464
+        },
+        {
+          "id": "actinic_keratoses/ISIC_0065741",
+          "nearest_train": "benign_keratosis_like/ISIC_0053849",
+          "similarity": 0.9280626773834229
+        },
+        {
+          "id": "basal_cell_carcinoma/ISIC_0066630",
+          "nearest_train": "actinic_keratoses/ISIC_0064617",
+          "similarity": 0.9280238747596741
+        },
+        {
+          "id": "melanoma/ISIC_0062702",
+          "nearest_train": "melanocytic_nevus/ISIC_0060156",
+          "similarity": 0.9278631210327148
+        },
+        {
+          "id": "melanocytic_nevus/ISIC_0059654",
+          "nearest_train": "basal_cell_carcinoma/ISIC_0058591",
+          "similarity": 0.9273048043251038
+        },
+        {
+          "id": "basal_cell_carcinoma/ISIC_0055483",
+          "nearest_train": "actinic_keratoses/PAT_409_2614_805",
+          "similarity": 0.9272359013557434
+        },
+        {
+          "id": "melanocytic_nevus/ISIC_0058094",
+          "nearest_train": "melanocytic_nevus/ISIC_0060039",
+          "similarity": 0.9271357655525208
+        },
+        {
+          "id": "actinic_keratoses/ISIC_0056302",
+          "nearest_train": "actinic_keratoses/ISIC_0059198",
+          "similarity": 0.9262948632240295
+        },
+        {
+          "id": "melanocytic_nevus/ISIC_0030030",
+          "nearest_train": "melanocytic_nevus/ISIC_0024822",
+          "similarity": 0.9260544180870056
+        },
+        {
+          "id": "basal_cell_carcinoma/ISIC_0031539",
+          "nearest_train": "benign_keratosis_like/ISIC_0032271",
+          "similarity": 0.9258161187171936
+        },
+        {
+          "id": "melanoma/ISIC_0066143",
+          "nearest_train": "melanoma/ISIC_0059005",
+          "similarity": 0.9258042573928833
+        },
+        {
+          "id": "melanoma/ISIC_0026236",
+          "nearest_train": "melanocytic_nevus/ISIC_0029187",
+          "similarity": 0.9256415367126465
+        },
+        {
+          "id": "melanocytic_nevus/ISIC_0069871",
+          "nearest_train": "melanocytic_nevus/ISIC_0055269",
+          "similarity": 0.9239564538002014
+        },
+        {
+          "id": "dermatofibroma/ISIC_0071233",
+          "nearest_train": "actinic_keratoses/ISIC_0067468",
+          "similarity": 0.9237209558486938
+        },
+        {
+          "id": "melanocytic_nevus/ISIC_0026602",
+          "nearest_train": "melanocytic_nevus/ISIC_0025420",
+          "similarity": 0.923344075679779
+        },
+        {
+          "id": "melanocytic_nevus/ISIC_0030906",
+          "nearest_train": "melanocytic_nevus/ISIC_0024879",
+          "similarity": 0.9233329892158508
+        },
+        {
+          "id": "dermatofibroma/ISIC_0064115",
+          "nearest_train": "melanocytic_nevus/ISIC_0063919",
+          "similarity": 0.922210693359375
+        },
+        {
+          "id": "basal_cell_carcinoma/ISIC_0064725",
+          "nearest_train": "basal_cell_carcinoma/ISIC_0069601",
+          "similarity": 0.9219024181365967
+        }
+      ]
+    },
+    "test": {
+      "checked": 1069,
+      "above_threshold": 7,
+      "rate": 0.006548175865294668,
+      "expected_rate_if_no_hidden_leakage": 0.01,
+      "p_value_rate_exceeds_expected": 0.9088252668983139,
+      "per_class_above_threshold": {
+        "actinic_keratoses": 0,
+        "basal_cell_carcinoma": 3,
+        "benign_keratosis_like": 0,
+        "dermatofibroma": 0,
+        "melanocytic_nevus": 2,
+        "melanoma": 2,
+        "vascular_lesion": 0
+      },
+      "top_pairs_for_manual_review": [
+        {
+          "id": "basal_cell_carcinoma/ISIC_0054616",
+          "nearest_train": "basal_cell_carcinoma/ISIC_0055485",
+          "similarity": 0.9635167121887207
+        },
+        {
+          "id": "basal_cell_carcinoma/ISIC_0068124",
+          "nearest_train": "basal_cell_carcinoma/ISIC_0062918",
+          "similarity": 0.9532397985458374
+        },
+        {
+          "id": "melanocytic_nevus/ISIC_0032073",
+          "nearest_train": "melanocytic_nevus/ISIC_0031680",
+          "similarity": 0.9497189521789551
+        },
+        {
+          "id": "melanoma/ISIC_0033120",
+          "nearest_train": "melanocytic_nevus/ISIC_0033207",
+          "similarity": 0.9479942321777344
+        },
+        {
+          "id": "melanocytic_nevus/ISIC_0025423",
+          "nearest_train": "melanocytic_nevus/ISIC_0030948",
+          "similarity": 0.9465684294700623
+        },
+        {
+          "id": "basal_cell_carcinoma/ISIC_0072047",
+          "nearest_train": "basal_cell_carcinoma/ISIC_0057909",
+          "similarity": 0.9446129202842712
+        },
+        {
+          "id": "melanoma/ISIC_0034211",
+          "nearest_train": "melanocytic_nevus/ISIC_0033207",
+          "similarity": 0.9428243041038513
+        },
+        {
+          "id": "melanoma/ISIC_0032533",
+          "nearest_train": "melanoma/ISIC_0028069",
+          "similarity": 0.936586856842041
+        },
+        {
+          "id": "basal_cell_carcinoma/ISIC_0071878",
+          "nearest_train": "basal_cell_carcinoma/ISIC_0055014",
+          "similarity": 0.9360815286636353
+        },
+        {
+          "id": "basal_cell_carcinoma/ISIC_0062270",
+          "nearest_train": "basal_cell_carcinoma/ISIC_0072237",
+          "similarity": 0.9353728294372559
+        },
+        {
+          "id": "basal_cell_carcinoma/ISIC_0063479",
+          "nearest_train": "basal_cell_carcinoma/ISIC_0067721",
+          "similarity": 0.9342185854911804
+        },
+        {
+          "id": "vascular_lesion/ISIC_0025612",
+          "nearest_train": "vascular_lesion/ISIC_0028885",
+          "similarity": 0.9338845610618591
+        },
+        {
+          "id": "melanocytic_nevus/ISIC_0031800",
+          "nearest_train": "melanocytic_nevus/ISIC_0030946",
+          "similarity": 0.9333428144454956
+        },
+        {
+          "id": "actinic_keratoses/ISIC_0072169",
+          "nearest_train": "actinic_keratoses/ISIC_0059182",
+          "similarity": 0.93269282579422
+        },
+        {
+          "id": "melanocytic_nevus/ISIC_0025847",
+          "nearest_train": "melanocytic_nevus/ISIC_0033207",
+          "similarity": 0.9324865937232971
+        },
+        {
+          "id": "melanoma/ISIC_0066338",
+          "nearest_train": "melanocytic_nevus/ISIC_0062197",
+          "similarity": 0.9307498931884766
+        },
+        {
+          "id": "melanocytic_nevus/ISIC_0025920",
+          "nearest_train": "melanocytic_nevus/ISIC_0029863",
+          "similarity": 0.9297978281974792
+        },
+        {
+          "id": "melanoma/ISIC_0058807",
+          "nearest_train": "melanoma/ISIC_0060159",
+          "similarity": 0.9295174479484558
+        },
+        {
+          "id": "melanocytic_nevus/ISIC_0058481",
+          "nearest_train": "melanocytic_nevus/ISIC_0067607",
+          "similarity": 0.9289159774780273
+        },
+        {
+          "id": "dermatofibroma/ISIC_0067434",
+          "nearest_train": "melanocytic_nevus/ISIC_0067342",
+          "similarity": 0.9288104772567749
+        },
+        {
+          "id": "actinic_keratoses/ISIC_0057638",
+          "nearest_train": "basal_cell_carcinoma/ISIC_0059006",
+          "similarity": 0.9285434484481812
+        },
+        {
+          "id": "basal_cell_carcinoma/ISIC_0055703",
+          "nearest_train": "basal_cell_carcinoma/ISIC_0070264",
+          "similarity": 0.9277662634849548
+        },
+        {
+          "id": "melanocytic_nevus/ISIC_0027579",
+          "nearest_train": "melanocytic_nevus/ISIC_0026235",
+          "similarity": 0.9276797771453857
+        },
+        {
+          "id": "actinic_keratoses/ISIC_0062345",
+          "nearest_train": "actinic_keratoses/ISIC_0056613",
+          "similarity": 0.9273434281349182
+        },
+        {
+          "id": "benign_keratosis_like/ISIC_0033761",
+          "nearest_train": "melanocytic_nevus/ISIC_0033920",
+          "similarity": 0.9273224472999573
+        },
+        {
+          "id": "melanocytic_nevus/ISIC_0029595",
+          "nearest_train": "melanocytic_nevus/ISIC_0029871",
+          "similarity": 0.9263289570808411
+        },
+        {
+          "id": "basal_cell_carcinoma/ISIC_0065021",
+          "nearest_train": "melanocytic_nevus/ISIC_0066096",
+          "similarity": 0.9252721667289734
+        },
+        {
+          "id": "basal_cell_carcinoma/ISIC_0059826",
+          "nearest_train": "basal_cell_carcinoma/ISIC_0063419",
+          "similarity": 0.9251117706298828
+        },
+        {
+          "id": "actinic_keratoses/PAT_2034_4266_880",
+          "nearest_train": "actinic_keratoses/PAT_1406_1397_669",
+          "similarity": 0.9240982532501221
+        },
+        {
+          "id": "benign_keratosis_like/ISIC_0070512",
+          "nearest_train": "basal_cell_carcinoma/ISIC_0053714",
+          "similarity": 0.9239910244941711
+        },
+        {
+          "id": "dermatofibroma/ISIC_0027118",
+          "nearest_train": "melanocytic_nevus/ISIC_0028966",
+          "similarity": 0.923104465007782
+        },
+        {
+          "id": "actinic_keratoses/ISIC_0056004",
+          "nearest_train": "actinic_keratoses/ISIC_0056613",
+          "similarity": 0.9228881001472473
+        },
+        {
+          "id": "melanocytic_nevus/ISIC_0064688",
+          "nearest_train": "benign_keratosis_like/ISIC_0062258",
+          "similarity": 0.9225056767463684
+        },
+        {
+          "id": "basal_cell_carcinoma/PAT_915_1738_667",
+          "nearest_train": "basal_cell_carcinoma/PAT_388_1590_518",
+          "similarity": 0.9224913120269775
+        },
+        {
+          "id": "melanoma/ISIC_0055024",
+          "nearest_train": "basal_cell_carcinoma/ISIC_0062984",
+          "similarity": 0.9223541021347046
+        },
+        {
+          "id": "melanoma/ISIC_0032662",
+          "nearest_train": "melanocytic_nevus/ISIC_0034288",
+          "similarity": 0.9219599962234497
+        },
+        {
+          "id": "basal_cell_carcinoma/ISIC_0056870",
+          "nearest_train": "basal_cell_carcinoma/ISIC_0059115",
+          "similarity": 0.9217211604118347
+        },
+        {
+          "id": "basal_cell_carcinoma/ISIC_0069163",
+          "nearest_train": "basal_cell_carcinoma/ISIC_0062683",
+          "similarity": 0.921322762966156
+        },
+        {
+          "id": "melanocytic_nevus/ISIC_0031497",
+          "nearest_train": "melanocytic_nevus/ISIC_0027245",
+          "similarity": 0.9208328723907471
+        },
+        {
+          "id": "benign_keratosis_like/ISIC_0060567",
+          "nearest_train": "basal_cell_carcinoma/ISIC_0062834",
+          "similarity": 0.9208115935325623
+        }
+      ]
+    }
+  }
+}
