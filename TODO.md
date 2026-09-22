@@ -218,7 +218,10 @@ Względem runu 1 (te same zdjęcia, niesparowane): accuracy 72,6% → **76,4%** 
   - [x] **Run 7 uruchomiony (Colab A100, 2026-09-20)**: głowice odrzucone przez walidację (waga 0,0), czułość czerniaka spadła istotnie, **nie wdrażać**; kandydatem zostaje para z runu 6
   - [x] **Tryb selektywny zmierzony dla pary wdrożeniowej (2026-09-21)**: `selective_mode_run6_pair_colab.py`, próg pewności z walidacji; **accuracy 0,815 i balanced accuracy 0,828 przy pokryciu 90,1%**, przy pełnym pokryciu 0,769/0,776. Wyniki niżej
   - [ ] **Zamknięcie Stage B:** wdrożyć parę ConvNeXt-Small (cn42) + B3 na VPS, zmierzyć `free -m` i `docker stats`, przełączyć frontend na build produkcyjny; w pracy raportować 76,9% accuracy przy pełnym pokryciu oraz **81,5% / 82,8% balanced przy pokryciu 90%** (tryb z odmową odpowiedzi), a obok metryki 6 klas 0,824, złośliwe czy nie 0,863, top-3 0,966
-  - [ ] Ustawić w backendzie próg flagi niepewności na 0,509 zamiast 0,65, żeby wdrożenie pracowało w zmierzonym punkcie (dziś 0,65 odpowiada pokryciu ~75%)
+  - [x] Próg flagi niepewności ustawiony na 0,509 w `backend/.env` i w `backend/.env.example` (2026-09-22), czyli w punkcie odpowiadającym pokryciu 90% zmierzonemu na walidacji; 0,65 odpowiadało pokryciu około 75%
+  - [x] Testy backendu (2026-09-22): `backend/tests/`, 13 testów endpointu `/analyze` z atrapami modeli, bez wymagania wag i PyTorcha. Pokrywają progi niepewności, degradację przy brakujących wagach, przycinanie ramki i walidację konfiguracji zestawu
+  - [x] `backend/.env.example` (2026-09-22): bez niego `docker compose up` kończył się błędem po sklonowaniu repo
+  - [x] README zaktualizowany do stanu po runie 8 (2026-09-22): kandydat wdrożeniowy, skuteczność z trybem selektywnym, rozbicie na zbiory źródłowe i uczciwa lista ograniczeń
   - [x] **Run 8 uruchomiony (Colab A100, 2026-09-22)**: wszystkie cztery dźwignie bez zysku, czyszczenie etykiet prawdopodobnie zaszkodziło; **zestaw trzech modeli cn8+cn42+b3 daje pierwszą istotną poprawę accuracy od runu 3** (+1,81 pp, p=0,003) bez kosztu w czułości czerniaka; **rozbicie na źródła: HAM10000 0,857, BCN20000 0,742**. Wyniki niżej
   - [ ] **Decyzja do podjęcia: czy odblokować trzeci model w zestawie.** Zestaw trzech ma accuracy 0,789 i balanced 0,791 wobec 0,771/0,779 pary z runu 6, przy czułości czerniaka nieodróżnialnej (0,873 wobec 0,877), kosztem ~825 ms na CPU zamiast 419 i około 1,5 GB RAM
   - [ ] Potwierdzić przynależność zdjęć do HAM10000 listą `image_id` z `HAM10000_metadata.csv` (dziś rozdzielone po zakresie identyfikatorów ISIC)
@@ -628,6 +631,8 @@ Wynik na tym samym splicie testowym (1028 próbek, `test_metrics_efficientnet_b5
 **Ale w drugą stronę: `melanocytic_nevus → melanoma` wzrosła z 25/200 (B3) do 34/200 (B5).** To 65% wszystkich fałszywych predykcji "melanoma" w tym runie to w rzeczywistości zwykłe znamiona — precyzja `melanoma` spadła do 76,4%. Potwierdzone praktycznym testem: typowe zdjęcie znamienia melanocytarnego dostało 56% pewności na "melanoma".
 
 Przy tej okazji znaleziony osobny, niezależny bug w froncie: backend poprawnie liczy `uncertain=true` (56% < próg 65%) z powodem `low_classification_confidence`, ale `frontend/app/page.tsx:517` (`hasResults && uncertain && !isUrgent`) **ukrywa banner "Wynik z niską pewnością" właśnie wtedy, gdy etykieta jest "pilna"** (`melanoma`/`basal_cell_carcinoma` w `URGENT_LABELS`) — użytkownik widzi tylko pewnie wyglądający czerwony banner "Wymagana konsultacja dermatologa" bez kontekstu, że model wcale nie jest tego pewny. Dotyczy każdego backendu klasyfikacji, nie tylko B5.
+
+> **Naprawione przy przebudowie frontu 2026-09-13, potwierdzone 2026-09-22.** Warunek wyświetlania bannera to dziś samo `result.uncertain` (`frontend/components/analysis/report-step.tsx:104`), bez dawnego `!isUrgent`. Ostrzeżenie pojawia się więc także wtedy, gdy model wskazuje czerniaka albo BCC, a dodatkowo dochodzi osobne zdanie, gdy w różnicowaniu jest klasa wysokiego ryzyka.
 
 **Decyzja: zostajemy na EfficientNet-B3 w produkcji** — mimo gorszych zagregowanych metryk, w praktycznych testach zachowuje się lepiej (mniej fałszywych alarmów na zwykłych znamionach).
 

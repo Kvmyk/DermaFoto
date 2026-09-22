@@ -1,0 +1,6 @@
+# Zależności do testów. Nie trafiają do obrazu produkcyjnego.
+# Testy podstawiają atrapy pod ultralytics/torch, więc nie wymagają wag ani GPU:
+#   pip install -r requirements.txt -r requirements-dev.txt
+#   pytest
+pytest
+httpx
