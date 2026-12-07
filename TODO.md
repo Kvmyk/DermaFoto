@@ -111,7 +111,7 @@ Dane: 27 006 zdjęć, train 24 157 (run 1: 13 129), val/test identyczne jak w ru
 
 ### Run 3: wyższa rozdzielczość + poprawiony ConvNeXt (skrypt gotowy 2026-09-14, NIE uruchomiony)
 
-**Ustalenia z użytkownikiem (2026-09-14):** DermaFoto to praca inżynierska. **Bez metadanych pacjenta** w UI/API (mimo że to najlepiej udokumentowany zysk) i **bez PanDerm/DermLIP** (licencja CC-BY-NC-ND). Poprawa ma przyjść z samego obrazu.
+**Założenia przyjęte 2026-09-14:** DermaFoto to praca inżynierska. **Bez metadanych pacjenta** w UI/API (mimo że to najlepiej udokumentowany zysk) i **bez PanDerm/DermLIP** (licencja CC-BY-NC-ND). Poprawa ma przyjść z samego obrazu.
 
 Research (źródła): [Mahbod i in. 2020](https://arxiv.org/abs/2006.14715): większa rozdzielczość daje niewielki zysk, ensemble z różnych rozdzielczości wyraźnie lepszy; zwycięzca SIIM-ISIC 2020 trenował na 384-896 px; [ConvNeXt V2](https://ar5iv.labs.arxiv.org/html/2301.00808): malejący learning rate warstwami (0,7-0,8) przy dostrajaniu małych modeli. ISIC 2020 jako dodatkowe dane ma słabe wsparcie (AUROC czerniaka 0,896 → 0,899), odłożone.
 
@@ -166,7 +166,7 @@ Względem runu 1 (te same zdjęcia, niesparowane): accuracy 72,6% → **76,4%** 
 
 **Prognoza przed runem vs wynik:** accuracy ~76% (75-77) → **76,4%, trafiona**; balanced accuracy ~75,5% → 74,2%, lekko poniżej; AUROC ~0,92 → **0,921, trafiona**.
 
-**Decyzja (użytkownik, 2026-09-14):**
+**Decyzja (2026-09-14):**
 - run 3 jest istotnie lepszy od runu 2 i to on jest kandydatem do wdrożenia
 - architektura: **na razie zostajemy przy ensemble B3 + ConvNeXt-Tiny 0,5/0,5 (384 px)**. Statystycznie pojedynczy ConvNeXt-Tiny 384 px jest równie dobry (reguła z runu 2 wskazywałaby jeden model, ~40% szybciej na CPU), ale ensemble ma nominalnie lepsze wszystkie metryki i decyzja o przejściu na jeden model jest odłożona
 - **zostajemy przy ConvNeXt-Tiny, bez ConvNeXt-Small.** Rozważane: Small z wagami 384 px (szac. +1 pp, szansa na istotną poprawę ~30-40%, 2x wolniejszy, większe ryzyko przeuczenia; wymagałby layer decay 0,92 zamiast 0,85, bo ma 38 grup warstw zamiast 20). Odrzucone na rzecz danych
@@ -177,6 +177,16 @@ Względem runu 1 (te same zdjęcia, niesparowane): accuracy 72,6% → **76,4%** 
 - [ ] **Porównanie z produkcją przed wdrożeniem:** ten sam skrypt z `--export-dir` (folder z checkpointami runu 3), `--run2-dir` i `--production-dir`; trening pominięty, ~30 min (odbudowa danych + ewaluacja)
 - [ ] Próg „zalecana konsultacja” dobrany pod czułość zamiast argmax (dane w `highres_ensemble_config.json`), żeby świadomie ustawić kompromis `nev→mel` vs `mel→nev`
 - [ ] Margines wokół ramki Stage A przy przycinaniu + ocena end-to-end (patrz rekomendacje po runie 3)
+- [x] **Analiza danych z ISIC Archive (2026-09-14, same metadane, bez obrazów):** pobrane przez API metadane wszystkich 124 961 zdjęć dermatoskopowych i kolekcji HAM10000, Challenge 2019/2020 Training, PAD-UFES-20. Wyniki:
+  - **Mapowanie klas zweryfikowane na naszym teście:** diagnoza z Archive zmapowana na 7 klas zgadza się z naszą etykietą dla **1111/1125 zdjęć (98,8%)**; 100% dla BCC, keratozy, włókniaka, znamienia, czerniaka; rogowacenie 90/104 (14 zdjęć Archive opisuje jako „Squamous cell carcinoma, NOS”, bo `akiec` w HAM10000 obejmuje też chorobę Bowena, czyli SCC in situ). Liczby „już posiadanych” zgadzają się co do zdjęcia z ISIC 2019 (MEL 4522, BCC 3323, BKL 2624, DF 239, AK 867)
+  - mapowanie (`diagnosis_3`): Nevus → znamię; Melanoma NOS / in situ / Invasive → czerniak; Basal cell carcinoma → BCC; Solar or actinic keratosis → rogowacenie; Seborrheic keratosis, Solar lentigo, Lichen planus like keratosis, Pigmented benign keratosis → keratoza; Dermatofibroma → włókniak; zmiany naczyniowe **na poziomie `diagnosis_2` = „Benign soft tissue proliferations - Vascular”** (nasze 253 zdjęcia VASC z ISIC 2019 nie mają `diagnosis_3`). Do decyzji: SCC in situ → rogowacenie (+433), Melanoma metastasis (+702, 286 zmian)
+  - **nowe dane (poza tym, co mamy), unikalne zmiany; zdjęcia bez `lesion_id` liczone jako osobne zmiany, więc to górna granica:** rogowacenie +758 (×1,7), BCC +4666 (×3,5), keratoza +2967 (×2,8), włókniak +394 (×4,5), znamię +33 891 (×4,8), czerniak +3854 (×3,3), naczyniowe ~+549 zdjęć (×~3,5). Tylko CC-0/CC-BY: ×1,5 / ×1,9 / ×2,3 / ×3,6 / ×3,9 / ×2,4 / ×3,1
+  - **licencje:** 89% danych, na których już trenujemy, to CC-BY-NC (HAM10000 i BCN20000), więc odrzucanie nowych danych NC nie jest spójne; dla pracy inżynierskiej (niekomercyjnej) NC jest dopuszczalne
+  - główne źródła nowych zdjęć: Anonymous (15 066, CC-0, głównie MSK i ISIC 2020, wysoka rozdzielczość), Imperial College London (11 900, CC-BY, bez `lesion_id`), MILK study team (6 098, CC-BY-NC: test HAM10000 + MILK10k), Vienna ViDIR (5 466), Hospital Clínic Barcelona (4 475), MSK (3 007)
+  - jakość etykiet nowych zdjęć: histopatologia 19 881, brak informacji 13 319, zgoda ekspertów na jednym zdjęciu 11 450, obserwacja bez zmian 6 127
+  - **ryzyko wycieku:** 41 nowych zdjęć przedstawia zmiany z naszego testu (znane `lesion_id`, do wykluczenia); 1259 nowych zdjęć to kolejne zdjęcia zmian, które już mamy (OK dla train, wykluczyć dla val/test). Nasze zdjęcia testu nie mają `patient_id` w Archive (0/1257), a 127 z nich nie ma `lesion_id`; 13 295 nowych zdjęć bez `lesion_id` pochodzi od „Anonymous”, tego samego źródła co część testu, więc nie da się wykluczyć ukrytych zdjęć tych samych zmian. Rozwiązanie w runie 4: wynik główny na zdjęciach testu ze znanym `lesion_id` (1130 + PAD) i dodatkowo na całym teście
+  - **szacunek po dołożeniu (ensemble run 3, ten sam test):** accuracy ~78,5-79% (77,5-80,5), AUROC złośliwe ~0,93; szansa na ≥80% ok. 25-30% (wszystkie licencje) / ~20% (tylko otwarte). Mnożnik zmian jest zawyżony przez zdjęcia bez `lesion_id`, a część etykiet jest słabiej potwierdzona
+
 - [ ] **Run 4: więcej danych z ISIC Archive** przy tej samej architekturze (ensemble B3 + ConvNeXt-Tiny, 384 px, przepis z runu 3) i **tym samym teście** co runy 1-3. Stan archiwum sprawdzony przez API (2026-09-14, wszystkie typy zdjęć): czerniak 11 324 (mamy 4 570), BCC 12 449 (4 159), łagodne naskórkowe ~6 950 (keratoza, 2 865), fibro-histiocytic 1 479 (włókniak, 239), naczyniowe 864 (253). Do zrobienia w skrypcie:
   - tylko zdjęcia dermatoskopowe (archiwum ma ~400 tys. kafelków TBP z ISIC 2024, inna domena) i licencje CC-0 / CC-BY (bez CC-BY-NC)
   - mapowanie `diagnosis_1-5` na 7 klas, odrzucenie klas spoza aplikacji
@@ -184,6 +194,282 @@ Względem runu 1 (te same zdjęcia, niesparowane): accuracy 72,6% → **76,4%** 
   - grupowanie po `lesion_id` / `patient_id` z archiwum, także dla zdjęć obecnego testu, tak żeby żadna nowa fotografia zmiany lub pacjenta z testu nie trafiła do train
   - najpierw policzyć realny przyrost unikalnych zmian per klasa; szacunek +30-100% zależnie od klasy, oczekiwany zysk +2-5 pp accuracy (niepewny)
   - checkpointy i `--export-dir` od razu na Drive
+  - **Decyzje (2026-09-14):** (1) wszystkie licencje (CC-0, CC-BY, CC-BY-NC; praca inżynierska = użycie niekomercyjne); (2) SCC in situ **nie** dołączany do rogowacenia; (3) etykiety: brane histopatologia, konfokal, obserwacja w czasie i konsensus ekspertów; odrzucona ocena jednej osoby; „brak informacji” odrzucony tylko dla znamion (11,6 tys., prawie wszystkie Imperial College London bez `lesion_id`), zostawiony dla rzadkich klas; (4) limit 12 tys. nowych znamion, najpierw po jednym zdjęciu na zmianę
+  - [x] **Manifest wyboru gotowy:** `backend/colab/build_isic_archive_manifest.py` → `backend/colab/data/isic_archive_new_images.csv.gz` (27 875 zdjęć) i `isic_archive_current_images.csv.gz` (metadane Archive dla 25 331 zdjęć ISIC 2019, do przegrupowania po `lesion_id`). Wybrane zdjęcia / unikalne zmiany: rogowacenie 1 038 / 734, BCC 5 324 / 4 664, keratoza 3 361 / 2 923, włókniak 421 / 381, znamię 12 000 / 12 000, czerniak 5 258 / 3 854, naczyniowe 473 / 413. Licencje: CC-BY-NC 12 179, CC-0 9 770, CC-BY 5 926. Potwierdzenie: histopatologia 16 372, konsensus 6 187, obserwacja 3 289, brak informacji 1 800 (tylko rzadkie klasy), konfokal 227. Adresy S3 `https://isic-archive.s3.amazonaws.com/images/<isic_id>.jpg` sprawdzone na 14 losowych zdjęciach; pliki mają 20 KB-1 MB, więc pobranie to raczej ~5-15 GB, a nie wcześniej szacowane 41 GB
+  - [x] **Skrypt runu 4 gotowy (2026-09-14):** `backend/colab/train_isic_archive_ensemble_colab.py`. Przepis identyczny jak w runie 3 (jedyna zmienna: dane). Domyślnie montuje Google Drive i zapisuje wszystko do `MyDrive/dermavision_lesion_grouped/export_v4` (ostrzega, jeśli folder nie jest na Drive); pobrane zdjęcia Archive zapisuje jako `isic_archive_448.tar` na Drive. Nowe zdjęcia tylko do train; zdjęcia zmian z val/test odrzucane po `lesion_id` z Archive (asercja). Wynik główny na zdjęciach testu ze znaną tożsamością zmiany. Porównania sparowane z runem 3 (`export_v3`) i produkcją. Przetestowany lokalnie na syntetycznym „Archive” (adresy `file://`): 58/58 podłożonych zdjęć zmian z val/test odrzuconych, 0 w train, zdjęcia zmian z treningu dołączone do swoich grup, drugi przebieg odtworzył zdjęcia z tar i użył istniejących checkpointów
+  - [x] **Run 4 uruchomiony (Colab L4, 2026-09-14)**, bez checkpointów runu 3 i produkcji na Drive; porównanie z runem 3 policzone lokalnie ze sparowanych `test_predictions.csv` (te same 1421 zdjęć). Pliki w `results/stage_b/2026-09-14_isic_archive_run4/` (brak jeszcze `training_archive_photos.csv`, potrzebnego do cytowań)
+  - **Wyniki runu 4:**
+    - dane: pobrane 27 875/27 875 zdjęć (20 min), **85 zdjęć zmian z val/test odrzuconych**, 563 dołączone do zmian z treningu; train 24 157 → 51 947 zdjęć (włókniak 189 → 609, naczyniowe 202 → 671, czerniak 3 969 → 9 194). Duplikaty: próg 21 bitów, czułość 0,35 (jak w runie 3), wykluczone 12 zdjęć testu + 20 tych samych zmian. Test zapamiętywania: żadna wykluczona grupa nie jest istotnie łatwiejsza (zdjęcia bez znanej tożsamości zmiany 0,726 vs 0,764)
+    - trening (L4, 127 s/epokę): B3 najlepszy w epoce 9 (val bal acc 0,772, run 3: 0,757), **wczesne zatrzymanie w epoce 15, gdy accuracy jeszcze rosło**; ConvNeXt najlepszy w epoce 14/15 (0,785, run 3: 0,786), **wciąż rósł**
+    - **ensemble run 4 vs run 3, pełny test, sparowany bootstrap: brak istotnych różnic** na żadnej kluczowej metryce: accuracy 0,761 vs 0,764 (−0,4 pp [−2,3, +1,5]), balanced accuracy 0,767 vs 0,742 (+2,5 pp [−1,2, +6,1]), AUROC złośliwe 0,927 vs 0,921 (+0,006 [−0,002, +0,015]), recall czerniaka 0,817 vs 0,837, `nev→mel` 19,2% vs 21,2%; McNemar 91 vs 96, p = 0,77. To samo na podzbiorze głównym (1220) i czystym w obu runach (1344)
+    - **B3 sam: balanced accuracy +6,8 pp, istotnie** (0,752 vs 0,685); ConvNeXt sam: bez istotnych zmian
+    - **zmieniony profil błędów (per klasa, McNemar):** rogowacenie **+11,2 pp (0,624 → 0,736, p < 0,001)**, BCC **−3,9 pp (0,882 → 0,842, p = 0,036)**, zmiany naczyniowe +11,5 pp (n=26, nieistotne), keratoza −3,5 pp, czerniak −2 pp (nieistotne). Model **częściej przewiduje rogowacenie** (239 predykcji vs 178 prawdziwych; w runie 3 168): keratoza→rogowacenie +34, BCC→rogowacenie +12; za to keratoza→czerniak −20 i rogowacenie→BCC −15
+    - **decyzja „nowotwór złośliwy czy nie”:** accuracy 82,3% → 84,7%, istotnie (McNemar p = 0,011), ale to przesunięcie punktu pracy: czułość 0,884 → 0,854, swoistość 0,778 → 0,841. „Wymaga konsultacji”: 84,0% → 84,5%, nieistotne
+    - ensemble vs najlepszy pojedynczy (ConvNeXt run 4): istotnie lepszy na AUROC złośliwe (+0,010) i czerniak (+0,009); kalibracja ECE 0,03 (run 3: 0,06)
+    - **prognoza (accuracy ~78,5-79%) nietrafiona:** 76,1%
+  - **Wniosek:** dodatkowe dane nie poprawiły istotnie ensemble przy przepisie z runu 3; zmieniły rozkład błędów (lepsze rogowacenie i mniej fałszywych czerniaków z keratoz, gorszy BCC i nadmiar rogowacenia). Najbardziej prawdopodobne przyczyny: (1) niedotrenowanie, bo przepis był dobrany do dwa razy mniejszego zbioru (ConvNeXt wciąż rósł, B3 zatrzymany za wcześnie); (2) różnice etykiet i domeny między źródłami (nadmiar rogowacenia). **Nie wdrażać runu 4 zamiast runu 3 na tej podstawie**; run 3 ma wyższą czułość na nowotwory
+  - [x] **Sprawdzony nadmiar rogowacenia (hipoteza 2, 2026-09-15, lokalnie z predykcji i manifestu):**
+    - nowe rogowacenie: 1037 zdjęć, same „Solar or actinic keratosis”, 76% histopatologia; źródła: MSK/Anonymous 398 + 63, **Barcelona 353** (nowe zdjęcia BCN spoza ISIC 2019), MILK 117, Imperial 58, Buenos Aires 46 (dotychczas: Barcelona 737, HAM 130)
+    - nowa keratoza: 3344 zdjęcia, w tym **478 „Lichen planus like keratosis”, której w obecnych danych ISIC 2019 nie było** (tam: brodawka łojotokowa 1316, „pigmented benign keratosis” 1099, soczewicowate 209)
+    - **gdzie rośnie keratoza → rogowacenie w teście:** brodawka łojotokowa 12 → 35, plama soczewicowata 10 → 14, „pigmented benign keratosis” 4 → 7; według źródła **Barcelona 22 → 49**, MILK 4 → 7, PAD 3 → 7. BCC z Barcelony: recall 0,870 → 0,822, w tym 21 BCC → rogowacenie. Rogowacenie z Barcelony: recall 0,447 → 0,658
+    - **wniosek:** to nie konflikt etykiet obcego źródła (błędy dotyczą zwykłych brodawek łojotokowych z Barcelony, nie LPLK), tylko przesunięcie granicy decyzji rogowacenie / keratoza / BCC po dołożeniu zróżnicowanych przykładów rogowacenia. Kandydat do korekty bez treningu: przesunięcia (bias) klas dobrane na walidacji
+  - [x] **Run 5 uruchomiony (Colab A100, 2026-09-19)**, wyniki i wnioski niżej; cel 80/80 nieosiągnięty (accuracy 77,2%), kandydat do wdrożenia: ConvNeXt-Small + B3
+  - [x] **Run 6 uruchomiony (Colab A100, 2026-09-20)**: accuracy 77,5-77,8%, cel 80% nieosiągnięty; uśrednianie ziaren bez istotnego zysku, rozrzut ziaren 2 pp; wyniki niżej
+  - [x] **Run 7 uruchomiony (Colab A100, 2026-09-20)**: głowice odrzucone przez walidację (waga 0,0), czułość czerniaka spadła istotnie, **nie wdrażać**; kandydatem zostaje para z runu 6
+  - [x] **Tryb selektywny zmierzony dla pary wdrożeniowej (2026-09-21)**: `selective_mode_run6_pair_colab.py`, próg pewności z walidacji; **accuracy 0,815 i balanced accuracy 0,828 przy pokryciu 90,1%**, przy pełnym pokryciu 0,769/0,776. Wyniki niżej
+  - [ ] **Zamknięcie Stage B:** wdrożyć parę ConvNeXt-Small (cn42) + B3 na VPS, zmierzyć `free -m` i `docker stats`, przełączyć frontend na build produkcyjny; w pracy raportować 76,9% accuracy przy pełnym pokryciu oraz **81,5% / 82,8% balanced przy pokryciu 90%** (tryb z odmową odpowiedzi), a obok metryki 6 klas 0,824, złośliwe czy nie 0,863, top-3 0,966
+  - [x] Próg flagi niepewności ustawiony na 0,509 w `backend/.env` i w `backend/.env.example` (2026-09-22), czyli w punkcie odpowiadającym pokryciu 90% zmierzonemu na walidacji; 0,65 odpowiadało pokryciu około 75%
+  - [x] Testy backendu (2026-09-22): `backend/tests/`, 13 testów endpointu `/analyze` z atrapami modeli, bez wymagania wag i PyTorcha. Pokrywają progi niepewności, degradację przy brakujących wagach, przycinanie ramki i walidację konfiguracji zestawu
+  - [x] `backend/.env.example` (2026-09-22): bez niego `docker compose up` kończył się błędem po sklonowaniu repo
+  - [x] README zaktualizowany do stanu po runie 8 (2026-09-22): kandydat wdrożeniowy, skuteczność z trybem selektywnym, rozbicie na zbiory źródłowe i uczciwa lista ograniczeń
+  - [x] **Run 8 uruchomiony (Colab A100, 2026-09-22)**: wszystkie cztery dźwignie bez zysku, czyszczenie etykiet prawdopodobnie zaszkodziło; **zestaw trzech modeli cn8+cn42+b3 daje pierwszą istotną poprawę accuracy od runu 3** (+1,81 pp, p=0,003) bez kosztu w czułości czerniaka; **rozbicie na źródła: HAM10000 0,857, BCN20000 0,742**. Wyniki niżej
+  - [ ] **Decyzja do podjęcia: czy odblokować trzeci model w zestawie.** Zestaw trzech ma accuracy 0,789 i balanced 0,791 wobec 0,771/0,779 pary z runu 6, przy czułości czerniaka nieodróżnialnej (0,873 wobec 0,877), kosztem ~825 ms na CPU zamiast 419 i około 1,5 GB RAM
+  - [ ] Potwierdzić przynależność zdjęć do HAM10000 listą `image_id` z `HAM10000_metadata.csv` (dziś rozdzielone po zakresie identyfikatorów ISIC)
+
+### Wyniki runu 6 (Colab A100, 2026-09-20): cel 80% nieosiągnięty, uśrednianie ziaren bez istotnego zysku
+
+Pliki: `results/stage_b/2026-09-20_run6_seeds_fixres/`. Trening: ConvNeXt-Small trzy razy (ziarna 42, 1337, 2024), po ~78 s na epokę, zatrzymania w epokach 25, 19 i 28; B3 wzięty z runu 5; cztery dotrenowania w 448 px po 3 epoki.
+
+- **Rozrzut ziaren jest duży:** najlepsze checkpointy na czystym val to 0,793/0,808 (cn42), 0,796/0,801 (cn2024) i 0,763/0,795 (cn1337, zatrzymany najwcześniej). Na teście podstawowym pojedyncze modele dają 0,772, 0,761 i 0,752 accuracy, czyli **2 pp rozrzutu z samego ziarna**. To odpowiedź na pytanie, ile w wyniku jest przypadku
+- **SWA wybrane tylko dla cn1337**, dla dwóch pozostałych wygrała najlepsza epoka. Uwaga metodologiczna: to porównanie jest z definicji stronnicze wobec SWA, bo „najlepsza epoka" była wybierana pod walidację
+- **FixRes w 448 px nie wygrał u żadnego modelu.** Zgodnie z przewidywaniem: zdjęcia są zapisane w 448 px, więc ewaluacja w 448 px je skaluje w górę i nie ma skąd wziąć detalu
+- **Test podstawowy (n=1220), accuracy / balanced:** trzy ziarna + B3 0,778/0,781, cn42+cn1337+B3 0,778/0,782, trzy ziarna 0,775/0,777, cn42+cn2024 0,776/0,777, **cn42+B3 0,769/0,776** (czułość czerniaka 0,877, czerniak→znamię 15/260, AUROC złośliwe 0,933), cn42 sam 0,772/0,782, B3 sam 0,748/0,756, run 4 0,764/0,764
+- **Uśrednianie trzech ziaren kontra jedno:** accuracy +0,25 pp (nieistotne), balanced -0,5 pp, a `nev→mel` istotnie gorsze (+3,2 pp, p=0,002). Czyli nic
+- **run 7 kontra run 6 pair na pełnym teście:** AUROC złośliwe +0,005 istotnie, reszta bez różnic
+- **Metryki, które przekraczają 80%** (trzy ziarna, test podstawowy): accuracy przy pokryciu 90% **0,812**, przy 80% 0,845, wersja 6-klasowa (rogowacenie scalone z keratozą) **0,824**, decyzja złośliwe czy nie 0,863, top-3 0,966
+- **Różnica walidacja kontra test per klasa** (pierwszy raz mamy `val_predictions.csv`): keratoza -10,6 pp, włókniak -14,1 pp, BCC -6,4 pp, rogowacenie +2,4 pp, znamię +2,1 pp, czerniak -0,4 pp; accuracy -2,6 pp. Żeby mieć 80% na teście, trzeba mieć około 82,6% na walidacji
+- **Wyciek:** wszystkie kontrole czyste
+
+**DECYZJA (2026-09-20): maksymalnie dwa modele w zestawie.** Przy tym ograniczeniu kandydatem pozostaje **cn42 + B3**, czyli dokładnie ten sam zestaw co kandydat z runu 5 (cn42 to ten sam model, to samo ziarno i przepis). Run 6 nie zmienia więc tego, co wdrażamy; jego wartością jest pomiar rozrzutu ziaren i potwierdzenie, że uśrednianie modeli tej samej architektury jest wyczerpane.
+
+### Run 7: głowice specjalistyczne zamiast kolejnego głosu (skrypt napisany 2026-09-20: `backend/colab/train_run7_specialist_heads_colab.py`)
+
+**Diagnoza (policzona na predykcjach runu 6, test podstawowy, para cn42 + B3):** 655 zdjęć trafia do trójkąta rogowacenie / keratoza / BCC i **134 z nich są pomylone wewnątrz trójkąta**, czyli 11,0 pp accuracy; kolejne 58 błędów to znamię kontra czerniak, czyli 4,8 pp. Razem 15,8 pp w dwóch decyzjach. W 71% błędów w trójkącie prawdziwa klasa jest druga w kolejności, ale mediana przewagi błędnej klasy wynosi 0,501, więc model myli się pewnie. **Wniosek: głowica na zamrożonych cechach nie wystarczy, specjalista musi uczyć się własnych cech.**
+
+**Architektura, nadal dwie sieci:**
+- sieć 1: ConvNeXt-Small z runu 6 (`best_cn42_run6.pt`), reużyta bez trenowania, 7 klas
+- sieć 2: EfficientNet-B3 trenowany tu wielozadaniowo, jeden backbone i trzy głowice: 7 klas (zachowuje dzisiejsze zachowanie pary i głos B3 przy czerniaku), 3 klasy trójkąta keratynocytowego (uczone w 448 px na przebudowanym zbiorze 640 px, bo o tej granicy decyduje tekstura) i 2 klasy znamię / czerniak
+
+**Decyzja przy jednym zdjęciu:** para uśrednia rozkłady 7-klasowe jak dziś; jeśli szczyt wypada w grupie, decyzję wewnątrz grupy miesza się z odpowiednią głowicą, zachowując całą masę prawdopodobieństwa grupy. Routing się nie zmienia, więc **głowica keratynocytowa nie może dotknąć żadnej decyzji o czerniaku**. Głowica melanocytarna może, więc jej waga jest dobierana pod twardym warunkiem: czułość na czerniaka na czystym val nie może spaść poniżej pary bazowej.
+
+**Zasada akceptacji:** każdy pokrętek (TTA z odbiciem, dwie wagi mieszania, jednoparametrowa korekta rozkładu klas) wchodzi do użycia tylko jeśli daje co najmniej `--min-val-gain` accuracy na czystym val i nie kosztuje więcej niż `--max-bal-drop` balanced accuracy. Jeśli nic nie pomaga, systemem jest niezmieniona para, więc **dolna granica to wynik runu 6**.
+
+**Sprawdzona i odrzucona po drodze:** korekta rozkładu klas jako główny mechanizm. Zmierzona na runie 5 daje najwyżej +1,0 pp accuracy kosztem 2 pp balanced accuracy i rozbija rzadkie klasy (włókniak 0,667 → 0,542). Zostaje tylko jako opcjonalny pokrętek z jednym parametrem.
+
+**Raport:** para z każdą głowicą osobno i z obiema, efekt routingu w sztukach (skierowane, zmienione, naprawione, zepsute), porównania sparowane z runem 6 i runem 4, metryki per klasa i kliniczne, czas i RAM na CPU oraz zwykły checkpoint 7-klasowy specjalisty (`best_b3_run7_7class.pt`), który obecny backend wczytuje bez zmian.
+
+**Czas (A100):** przebudowa zbioru w 640 px ~10 min, specjalista ~35-45 min, strojenie i ewaluacja ~25 min, razem **~1 h 15 min**. ConvNeXt nie jest trenowany od nowa.
+
+**Prognoza:** start 76,9% (para cn42 + B3), głowica keratynocytowa +1,0 do 2,5 pp, melanocytarna +0,5 do 1,5 pp plus czułość czerniaka, TTA i korekta rozkładu +0,3 do 1,0 pp, czyli **79 do 80,5%** i **około 45% szans na przekroczenie 80%**. Przedział ufności pomiaru to ±2,3 pp, więc nawet trafione 80% będzie statystycznie nieodróżnialne od 77%.
+
+**Nieujęte celowo:** dedykowany specjalista jako trzecia sieć (wyższy sufit, ale łamie ograniczenie dwóch modeli) i ponowne pobranie archiwum ISIC w wyższej rozdzielczości (zdjęcia z archiwum są ograniczone do 448 px, więc przebudowa 640 px pomaga tylko zdjęciom z HAM10000, ISIC 2019 i PAD).
+
+
+### WYNIKI runu 8 (Colab A100, 2026-09-22): cztery dźwignie bez zysku, ale zestaw trzech modeli wreszcie istotnie lepszy
+
+Pliki: `results/stage_b/2026-09-22_run8_longer_highres/`, w tym `analiza_offline.md` z poprawkami policzonymi lokalnie. Test podstawowy ma tu **n=1217**, a nie 1220: kontrola wycieku przeliczona na zbiorze 640 px znalazła 13 duplikatów zamiast 12 i 62 pacjentów PAD zamiast 60.
+
+**Prognoza przed runem: 78-81% accuracy, 50-55% szans na 80%. NIETRAFIONA** - para runu 8 dała 0,7683, a po naprawieniu błędu ze skryptu 0,7781.
+
+- **Błąd w skrypcie:** modele runu 6 dostały kopię zbioru w 448 px, a B3 w parze runu 8 ten sam zbiór 640 px. Ten sam checkpoint traci **1,3 pp accuracy i 3,1 pp czułości czerniaka wyłącznie przez rozdzielczość zapisu zdjęć**. To osobny wynik wart odnotowania w pracy
+- **Żadna z czterech dźwigni nie zadziałała.** Dłuższy trening: najlepsza epoka i tak wypadła na 9. Zbiór 640 px: bez zysku. Wykładnik losowania z cRT: +1,1 pp na walidacji i wszystko stracone na teście (luka -3,3 pp, największa w projekcie), do tego ECE 0,113. Czyszczenie etykiet: **prawdopodobnie zaszkodziło**, bo odrzuciło 213 czerniaków, a `mel→nev` wzrósł o 4,6 pp przy p<0,001
+- **Wniosek metodologiczny:** czyszczenie etykiet metodą „model pewnie mówi co innego" nie odróżnia błędnej etykiety od trudnego, ale poprawnego przypadku. W czerniaku usuwa dokładnie te przykłady, na których trzeba się nauczyć
+- **`cn8` sam jest gorszy od `cn42` sam** (0,7666 wobec 0,7732). Run 8 nie zrobił lepszego modelu, tylko inny; jego wartość to różnorodność błędów
+- **Zestaw trzech modeli cn8+cn42+b3: 0,7888 / 0,7905, czułość czerniaka 0,8731.** Wobec pary z runu 6 accuracy **+1,81 pp (p=0,003)** i balanced **+1,20 pp (p=0,012)**, przy czułości czerniaka nieodróżnialnej (-0,38 pp, p=0,895). **Pierwsza istotna poprawa accuracy od runu 3.** Zestawianie nasyca się na trzech: cztery i pięć modeli są gorsze
+- **Tryb selektywny, trzy modele:** 0,8233 accuracy i 0,8314 balanced przy pokryciu 91,6%
+- **Rozbicie na zbiory źródłowe (zestaw trzech modeli):** HAM10000 n=384 **accuracy 0,8568, balanced 0,8500**; ISIC 2019 / BCN20000 n=731 0,7415 / 0,7123; PAD-UFES-20 n=102 0,8725 / 0,7746. **To wyjaśnia wszystkie liczby projektu:** na dystrybucji HAM10000, tej samej, na której zwycięzca ISIC 2018 ma 0,885 balanced, ten system ma 0,850, bez metadanych i na podziale grupowanym po zmianach. Spadek wyniku łącznego bierze się z BCN20000, czyli zdjęć „in the wild"
+
+### Run 8: dłuższy trening, prawdziwe 640 px, rozkład losowania i czyszczenie etykiet (skrypt napisany 2026-09-21)
+
+Pełny przegląd literatury z cytatami: `RESEARCH.md`. Ten run nie zmienia architektury, tylko naprawia cztery rzeczy w przepisie.
+
+**Diagnoza policzona na `run6_ensemble_summary.json`, nie z literatury:**
+
+- **Model jest niedotrenowany.** Zbiór treningowy ma 51 947 zdjęć, `samples_per_epoch` = 14 000, najlepsze epoki 16 / 10 / 20. Przy najlepszym checkpoincie model zobaczył 238 000 / 154 000 / 294 000 próbek, czyli **4,6 / 3,0 / 5,7 przejścia przez zbiór**. Zwycięzca SIIM-ISIC 2020 trenował każdy model na ~500 tys. próbek
+- Przy `class_balance_power = 1.0` każda klasa dostaje 2000 losowań na epokę niezależnie od liczności. Dla znamion (24 502 zdjęcia) to 8% klasy na epokę, więc przez 17 epok **około 25% zdjęć znamion nie zostaje pokazanych ani razu**, a włókniak dostaje ponad 50 powtórzeń każdego zdjęcia
+- **Skutek: wniosek runu 4 („więcej danych nie pomaga") jest przedwczesny.** Budżet 14 000 próbek na epokę się nie zmienił, więc dołożone 27 790 zdjęć nie dołożyło ani jednej próbki obliczeń. Nie przetestowano hipotezy „więcej danych", tylko „te same obliczenia rozłożone na większą pulę"
+- **`class_balance_power` było zaszyte na stałe** w `SHARED_RECIPE` i nie miało flagi; przez sześć runów nigdy nie ruszone. Literatura (Kang i in., arXiv:1910.09217) wskazuje pełne zbalansowanie jako najgorsze dla ogólnego accuracy i przeuczające na klasach rzadkich. Nasze liczby to potwierdzają: balanced accuracy 0,7765 jest **wyższe** niż accuracy 0,7689
+- **Zapis w 448 px pomniejsza HAM10000**, które ma natywnie 600x450. FixRes w runie 6 nie miał szans, bo detal został wyrzucony przy budowaniu zbioru. Przebudowa do 640 px zajęła w runie 7 **47 sekund**
+- Czyszczenie etykiet ma poparcie w literaturze o jakości tych zbiorów (Cassidy i in. 2022: 14 310 duplikatów; audyt Nature Scientific Data 2025: duplikaty, wyciek, błędne etykiety)
+
+**Cztery dźwignie runu 8:**
+
+| Dźwignia | Zmiana wobec runu 6 | Oczekiwany zysk |
+|---|---|---|
+| Dłuższy trening | `samples_per_epoch` 14k → 28k, epok 28 → 45, patience 9 → 12 | +1 do 2,5 pp |
+| Prawdziwe 640 px | `--resize-to` 448 → 640, trening w 448 px zamiast 384 | +0,5 do 2 pp |
+| Rozkład losowania | `--class-balance-power` 1,0 → 0,7, plus cRT z wyborem wykładnika na walidacji | +0,5 do 1,5 pp |
+| Czyszczenie etykiet | odrzucenie ~3% treningu na podstawie predykcji out-of-fold | +1 do 2 pp |
+
+**Architektura bez zmian: nadal dwie sieci.** Nowy ConvNeXt-Small (`cn8`) plus B3 z runu 5/6 bez trenowania (chyba że `--retrain-b3`).
+
+**cRT (faza 3):** po treningu backbone jest zamrażany, cechy liczone raz, a sama warstwa liniowa uczona pod wykładniki 0,0 / 0,3 / 0,5 / 0,7 / 1,0. Wybór na czystej walidacji z regułą akceptacji: accuracy musi wzrosnąć o `--min-val-gain`, a balanced accuracy i czułość czerniaka nie mogą spaść więcej niż o `--max-bal-drop` (1,5 pp) i `--max-melanoma-drop` (1 pp). Gdy nic nie przejdzie, zostaje głowica z treningu, więc **dolna granica to wynik samego treningu**.
+
+**Czego run 8 nie robi, celowo:** nie zmienia architektury (run 5 pokazał, że to nie jest wąskie gardło), nie dokłada metadanych pacjenta (poza zakresem pracy) i nie używa modeli fundamentowych na licencjach niekomercyjnych.
+
+**Nowe w raporcie wobec runu 6:** krzywa pokrycie-trafność z progiem z walidacji, **rozbicie wyników na zbiory źródłowe** (HAM10000 / ISIC 2019 / PAD-UFES-20) oraz pełne wektory siedmiu prawdopodobieństw dla **każdego** wariantu w plikach CSV, żeby analizy pewności nie wymagały ponownej inferencji.
+
+**Uczciwość porównania:** modele runu 6 są oceniane na kopii val/test zapisanej w 448 px, czyli w rozdzielczości, w której były uczone. Ocenianie ich na zbiorze 640 px byłoby przesunięciem dystrybucji na ich niekorzyść, czyli wygodnym dla runu 8.
+
+**Czas na A100:** zbiór 640 px ~8 min, czyszczenie ~35 min, trening ~2,5-3 h, cRT ~10 min, ewaluacja ~25 min, razem **około 4 godzin**.
+
+**Prognoza przed runem:** accuracy **78 do 81%** na teście podstawowym, **szansa na przekroczenie 80%: 50-55%**. To ósme podejście do tego samego zbioru testowego, więc niezależnie od wyniku do pracy idzie formuła „X% przy przedziale ufności ±2,3 pp, po ośmiu eksperymentach na tym samym zbiorze testowym".
+
+**Uwaga konstrukcyjna:** w odróżnieniu od runów 1-7 ten skrypt nie powiela kodu budowania zbioru, kontroli wycieku i ewaluacji, tylko importuje `train_run6_seeds_fixres_colab.py` jako moduł. Powód: ta część ma być identyczna co do bitu, żeby porównania były sparowane, a przepisywanie 1500 linii to wyłącznie okazja do pomyłki.
+
+### Tryb selektywny pary wdrożeniowej (2026-09-21): pierwszy wynik powyżej 80% na obu metrykach naraz
+
+Pliki: `results/stage_b/2026-09-21_selective_mode_run6_pair/`. Skrypt: `backend/colab/selective_mode_run6_pair_colab.py` (nic nie trenuje, ~4 min na A100 plus odtworzenie zdjęć). Para ConvNeXt-Small (`best_cn42_run6.pt`) + EfficientNet-B3 (`best_b3_run6.pt`), wagi 0,5/0,5, czyli dokładnie kandydat wdrożeniowy.
+
+**Metoda:** pewność = największe z siedmiu prawdopodobieństw uśrednionej pary. Próg wyznaczany jako kwantyl pewności na **czystej walidacji** (n=1336) i stosowany na teście podstawowym (n=1220) bez zmian, więc pokrycie na teście wychodzi inne niż zadane. Dobranie progu wprost na teście byłoby strojeniem na teście.
+
+**Walidacja pomiaru:** przy pełnym pokryciu skrypt odtworzył accuracy 0,76885 i balanced 0,77645, czyli **co do cyfry** wyniki runu 6 dla tej pary. Potwierdza to, że odtworzone z Kaggle zdjęcia val/test to te same zdjęcia co w runie 6 (zdjęcia z archiwum ISIC trafiały wyłącznie do treningu, więc nie są do tego potrzebne).
+
+| Cel pokrycia | Próg z walidacji | Pokrycie na teście | Accuracy | Balanced |
+|---|---|---|---|---|
+| 100% | - | 100% | 0,7689 | 0,7765 |
+| 95% | 0,4749 | 93,4% | 0,8009 | 0,8206 |
+| **90%** | **0,5091** | **90,1%** | **0,8153** | **0,8283** |
+| 85% | 0,5528 | 85,8% | 0,8271 | 0,8355 |
+| 80% | 0,6051 | 80,8% | 0,8438 | 0,8464 |
+| 70% | 0,7112 | 69,8% | 0,8779 | 0,8767 |
+
+- **Balanced accuracy rośnie szybciej niż accuracy** (+5,2 pp wobec +4,6 pp przy pokryciu 90%), czyli odrzucane są głównie przypadki z klas trudnych, a nie losowe. Para wypada tu lepiej niż zestaw trzech ziaren zmierzony na tych samych zasadach (0,8151 / 0,8106 przy pokryciu 89,1%): ta sama accuracy, ale **balanced wyżej o 1,8 pp**
+- **Bezpieczeństwo, przy pokryciu 90%:** czerniaków rozpoznanych błędnie mimo wydania odpowiedzi **25 zamiast 32**, a 15 czerniaków trafia do oceny lekarskiej; nowotworów złośliwych uznanych za łagodne **45 zamiast 66**. Czułość czerniaka wśród zdjęć, na które model odpowiada, rośnie z 0,877 do **0,898**. Czyli tryb selektywny nie chowa błędów, tylko część z nich zamienia na skierowanie
+- **Skład odrzuconych (121 zdjęć):** keratoza 35/235, znamię 30/249, BCC 20/283, czerniak 15/260, rogowacenie 14/143, włókniak 7/24, naczyniowe 0/26. Rozkład zgodny z profilem błędów modelu
+- **Punkt pracy backendu:** dziś `DERMAVISION_CLASSIFICATION_THRESHOLD=0.65` odpowiada pokryciu około 75%, czyli ostrzej niż zmierzone 90%. Żeby wdrożenie pracowało w raportowanym punkcie, próg powinien wynosić **0,509**
+
+**Formuła do pracy (obie liczby zawsze razem):** „Przy pokryciu 90% dokładność na przypadkach rozstrzyganych automatycznie wynosi 81,5%, a zrównoważona 82,8%, wobec 76,9% i 77,6% przy pełnym pokryciu. Próg pewności wyznaczono na zbiorze walidacyjnym." Samo „81,5%" bez pokrycia jest nieuczciwe.
+
+**WYNIKI runu 7 (Colab A100, 2026-09-20): głowice specjalistyczne odrzucone przez walidację, run 7 nie jest wdrożeniowy.**
+
+Trening: B3 wielozadaniowy, 25 epok po ~158 s (pierwsza 545 s), bez wczesnego zatrzymania, score na czystym val rósł do końca (0,8183). Głowice na walidacji: trójkąt 0,80-0,83 balanced, znamię / czerniak 0,84. Zbiór 640 px zbudowany w 47 s (16 971 zdjęć treningowych trójkąta).
+
+- **Obie wagi mieszania wyszły 0,0, czyli głowice nie weszły do użycia.** Siatka dla trójkąta spada monotonicznie (0,0: 0,8099; 0,2: 0,8084; 0,5: 0,8001; 0,7: 0,7987), czyli **rozkład warunkowy pary wewnątrz trójkąta jest lepszy niż dedykowana głowica**. Dla znamię / czerniak waga 0,1 dała +0,15 pp, poniżej progu akceptacji 0,3 pp. Korekta rozkładu klas też odrzucona (tau 0,25 dawało +0,3 pp accuracy kosztem 0,4 pp balanced, poniżej reguły). TTA z odbiciem przyjęte (+0,37 pp na val)
+- **Powód porażki: głowice siedzą na słabszym modelu.** B3 wielozadaniowy sam daje 0,736 accuracy na teście podstawowym, a ConvNeXt-Small 0,772, więc specjalista uczony na cechach B3 nie ma jak pobić uśrednionej decyzji pary. Do tego **wielozadaniowość pogorszyła samego B3**: czułość czerniaka 0,731 wobec 0,862 dla B3 z runu 6, accuracy 0,736 wobec 0,748
+- **Skutek dla pary:** run 7 (cn42 + B3 wielozadaniowy, z TTA) ma na teście podstawowym accuracy 0,772 i balanced 0,777, czyli tyle samo co para z runu 6 (0,769/0,776, różnica nieistotna), ale **czułość czerniaka spadła istotnie: 0,831 wobec 0,877 (p=0,004)**, czerniak→znamię 22 wobec 15 (p=0,036), AUROC złośliwe 0,928 wobec 0,933 (p=0,030). Na pełnym teście to samo
+- **Wniosek: nie wdrażać runu 7.** Kandydatem pozostaje para z runu 6, czyli ConvNeXt-Small (cn42) + B3 z runu 5/6, bez zmian
+- **Zafałszowany alarm w kontroli zapamiętywania:** zdjęcia wykluczone jako `pad_patient_in_train` mają accuracy 0,898 przy 0,772 na podzbiorze podstawowym (p=0,012). To artefakt modalności, nie wyciek: PAD-UFES-20 to zdjęcia telefonem, a cały podzbiór telefonowy ma accuracy 0,843 wobec 0,766 dla dermoskopii. Do poprawy w przyszłych skryptach: porównywać w obrębie tej samej modalności
+- **Koszt na CPU (2 wątki, 384 px):** ConvNeXt-Small 295 ms, B3 126 ms, para 421 ms; z drugim przejściem specjalisty w 448 px 592 ms. RSS świeżego procesu z obiema sieciami 1090 MB po wczytaniu, szczyt 1143 MB (Colab z torchem CUDA, na CPU-owym VPS będzie o kilkaset MB mniej)
+
+**Co z tego wynika dla ewentualnego runu 8 (nieplanowany):** żeby głowica specjalistyczna miała sens, musiałaby siedzieć na ConvNeXt-Small, a nie na B3, i nie powinna psuć głowicy 7-klasowej (mniejsze lambdy albo trening dwuetapowy z zamrożonym backbonem i odmrożonym ostatnim blokiem). Druga opcja, tania: mieszanie warunkowe tylko wtedy, gdy para jest niepewna wewnątrz grupy (bramka na marginesie), zamiast mieszania na wszystkich skierowanych zdjęciach. Obie do policzenia bez ponownego treningu, bo logity są w `export_v7/logits_cache`.
+
+### Run 5 „na maksa”: ConvNeXt-Small + EfficientNetV2-M (+ B3), plan zaakceptowany 2026-09-15, skrypt napisany 2026-09-16 (`backend/colab/train_run5_max_ensemble_colab.py`)
+
+**Decyzja:** cel accuracy i balanced accuracy ≥80%; zgoda na kilka zmian naraz (kosztem rozdzielenia przyczyn w analizie), budżet A100 ~4-5 h i ~1 s na zmianę na CPU; **384 px** (nie 448); ConvNeXt-Tiny zastąpiony **ConvNeXt-Small** (zmiana wcześniejszej decyzji o pozostaniu przy Tiny).
+
+**Dlaczego nie para z B3 (pomiar na runie 4, pełny test):** B3 prawie nie poprawia accuracy ensemble (naprawia 49 błędów ConvNeXt, psuje 44 jego trafienia, netto +0,4 pp), bo jest słabszy (73,1% vs 75,7%) i mało różny (korelacja błędów 0,63, kappa 0,79, sufit „oracle” pary 81,6%). Realnie wnosi tylko lepsze szeregowanie ryzyka: AUROC złośliwe 0,918 → 0,927 i czerniak 0,937 → 0,946 (oba istotne) oraz przewagę na rzadkich klasach (rogowacenie 73,6 vs 69,7%, naczyniowe 96,2 vs 88,5%). Do celu 80% accuracy potrzebny jest mocniejszy i bardziej różny partner.
+
+**Skład (timm, otwarte licencje):**
+| model | parametry | CPU 384 px, 2 wątki (PC dewelopera) | wagi startowe | rola |
+|---|---|---|---|---|
+| ConvNeXt-Small | 49,5 mln | ~400 ms | `convnext_small.in12k_ft_in1k` | główny model, najlepsza rodzina w runach 3-4 |
+| EfficientNetV2-M | 52,9 mln | ~500 ms | `tf_efficientnetv2_m.in21k_ft_in1k` (pretrening w 384 px) | mocny partner z innej rodziny |
+| EfficientNet-B3 | 10,7 mln | ~130 ms | jak dotąd | opcjonalny trzeci głos (AUROC, rzadkie klasy) |
+
+**Co robi skrypt (zmiany względem runu 4):**
+1. dane i val/test identyczne jak w runie 4 (zdjęcia z `isic_archive_448.tar` na Drive, manifest, te same wykluczenia)
+2. trening wszystkich trzech modeli w 384 px, dłużej: ~25-30 epok, patience 8-10, cosine rozciągnięty; ConvNeXt-Small z layer decay przeliczonym na jego 38 grup warstw (0,92, najniższy mnożnik lr ~0,046, jak w Tiny); przepis i augmentacje jak w runach 3-4
+3. dwa checkpointy z każdego modelu (najlepszy po val balanced accuracy i ostatnia epoka)
+4. **wszystkie 7 kombinacji trzech nowych modeli** (3 pojedyncze, 3 pary: ConvNeXt-S + V2-M, ConvNeXt-S + B3, V2-M + B3, oraz trójka). Kolejność wyboru, wyłącznie na czystym val: (a) checkpoint każdego modelu (najlepszy vs ostatnia epoka), (b) ranking 7 kombinacji z równymi wagami, (c) tylko dla zwycięskiej kombinacji wagi ensemble i korekta granic klas (przesunięcia logitów pod balanced accuracy, z regularyzacją). Na teście raportowane wszystkie kombinacje ze sparowanym porównaniem z runami 3 i 4 oraz czasem i pamięcią na CPU każdej. Bez mieszania z modelami z runów 3-4 w wyborze (ryzyko dopasowania do val); ewentualnie tylko jako raport informacyjny
+5. porównania sparowane z runem 4 (checkpointy na Drive) i runem 3 (lokalnie z `test_predictions.csv`), per klasa, decyzje kliniczne, pomiar pamięci i czasu na CPU
+
+**Czas (A100):** odtworzenie zdjęć i zbioru ~20 min, ConvNeXt-S ~40-45 min, V2-M ~50-60 min, B3 ~25 min, ewaluacja ~20-30 min; **łącznie ~2,5-3 h**.
+
+**Skrypt (2026-09-16):** `backend/colab/train_run5_max_ensemble_colab.py`, uruchomienie na Colabie `sys.argv = ["train_run5_max_ensemble_colab.py"]; main()`. Zapisuje do `MyDrive/dermavision_lesion_grouped/export_v5`, korzysta z danych i tara runu 4 (nic nie pobiera od nowa), każdy model zapisuje dwa razy (najlepsza epoka i ostatnia), wybiera checkpoint, kombinację z 7, wagi i przesunięcia klas wyłącznie na czystym val, a na teście raportuje wszystkie 7 kombinacji z porównaniami sparowanymi z runem 4, runem 3 i produkcją oraz czasem i szczytem RAM każdej kombinacji mierzonym w osobnym, czystym procesie. Przetestowany lokalnie na danych syntetycznych (3 modele po 1 epoce): pełna ścieżka wyboru, strojenia i raportu przechodzi bez błędu.
+
+**Prognoza przed runem:** accuracy **~78-79,5%**, balanced accuracy **~78,5-80,5%**, AUROC złośliwe **~0,935**; **szansa, że oba ≥80%: ~15-20%** (384 px, jeden seed). Szansa na istotną poprawę accuracy względem runu 3: ~45%.
+
+**Czy to zadziała na VPS (2,25 GB RAM, sam CPU)? Pomiar RAM procesu przy inferencji w 384 px (Python + torch + timm, bez YOLO i FastAPI):**
+| zestaw | RAM po wczytaniu | szczyt przy inferencji |
+|---|---|---|
+| sam import torch + timm | 353 MB | |
+| B3 + ConvNeXt-Tiny 224 px (**obecna produkcja**) | 515 MB | 554 MB |
+| B3 + ConvNeXt-Tiny 384 px (runy 3-4) | 529 MB | 629 MB |
+| **ConvNeXt-S + V2-M 384 px** | 802 MB | **859 MB** |
+| **ConvNeXt-S + V2-M + B3 384 px** | 873 MB | **957 MB** |
+
+- względem obecnej produkcji to **+300-400 MB**. Do tego YOLO Stage A i FastAPI (~150-200 MB) oraz chwilowy szczyt przy starcie, gdy checkpoint i model są w pamięci jednocześnie (~+200 MB); backend ~1,1-1,4 GB
+- frontend w `docker-compose.yml` działa jako `npm run dev` (serwer deweloperski Next.js, zwykle ~300-600 MB), plus system ~150-250 MB: **razem ~1,6-2,2 GB przy limicie 2,25 GB, czyli mieści się na styk**; dwa równoczesne żądania albo `docker compose build` na serwerze mogą zabraknąć pamięci
+- **czas:** na PC dewelopera para ~0,9 s, trójka ~1 s na zmianę; na słabszym CPU VPS realnie ~1,5-2 s na zmianę (zdjęcie z 2 zmianami: 3-4 s)
+- zabezpieczenia przed wdrożeniem: zmierzyć obecne zużycie na VPS (`docker stats --no-stream`, `free -m`); przełączyć frontend na build produkcyjny (`next build` + `next start`, zwykle ~2-3x mniej RAM niż `next dev`, ale build lepiej robić poza VPS); ustawić swap 1-2 GB jako bufor; w razie problemów para zamiast trójki albo ograniczenie `torch.set_num_threads`
+
+### Wyniki runu 5 (Colab A100, 2026-09-19): najlepsze modele w projekcie, ale cel 80/80 nieosiągnięty
+
+Pliki: `results/stage_b/2026-09-19_run5_ensemble_max/`. Trening: ConvNeXt-Small 25 epok (77 s/epokę, najlepsza epoka 16), EfficientNetV2-M 23 epoki (98 s, najlepsza 14), B3 20 epok (66 s, najlepsza 12); wszystkie zatrzymane wcześniej przez patience. Łącznie ~2,5 h.
+
+- **Wybór na czystym val (n=1336):** z każdego modelu wygrał checkpoint z najlepszej epoki, nie ostatniej. Ranking 7 kombinacji: para ConvNeXt-S + V2-M 0,795/0,815, V2-M sam 0,787/0,816, ConvNeXt-S sam 0,793/0,808, trójka 0,782/0,805, B3 sam 0,742/0,781. Po dostrojeniu wag (0,35/0,65) i przesunięciu BCC o −0,3: 0,802/0,823 na val
+- **Test podstawowy (n=1220), accuracy / balanced accuracy:** trójka 0,775/0,776, para ConvNeXt-S + V2-M 0,772/0,785, **ConvNeXt-Small sam 0,772/0,782**, ConvNeXt-S + B3 0,769/0,776, V2-M sam 0,739/0,729, B3 sam 0,748/0,756, wariant strojony 0,764/0,766, run 4 0,764/0,764
+- **Strojenie wag i przesunięć klas na walidacji zaszkodziło:** wariant strojony wobec tej samej pary z równymi wagami ma balanced accuracy −2,0 pp (p=0,03) i AUROC złośliwe −0,004 (p<0,001). Powód: walidacja przeszacowała EfficientNetV2-M (val balanced 0,816, test 0,729) i dostał on wagę 0,65. **Wniosek na przyszłość: dobieramy tylko skład zestawu, wagi zostają równe, bez korekty granic klas na val**
+- **Różnica walidacja–test jest systematyczna, nie jest błędem:** run 3 0,784 → 0,735, run 4 0,782 → 0,764, run 5 0,815 → 0,785. Składają się na nią: wybór maksimum z szumiącej krzywej (ConvNeXt-S: szczyt 0,808, średnia z 10 ostatnich epok 0,791 przy odchyleniu 0,007; V2-M 0,816 vs 0,804), wybór najlepszej z 7 kombinacji i zwykły błąd próby (przedział ufności balanced accuracy na teście ±3,1 pp, accuracy ±2,3 pp). Wartości walidacyjne nie nadają się do raportu w pracy
+- **run 5 wobec runu 4: brak istotnych różnic** na żadnej metryce (porównanie dotyczyło wariantu strojonego, czyli najgorszego z runu 5). Sam ConvNeXt-Small jest realnie o ~1 pp accuracy i 1,8 pp balanced accuracy lepszy od runu 4
+- **Ensemble znów się nie broni na accuracy:** para ConvNeXt-S + V2-M naprawia 28 błędów ConvNeXta i psuje 28 jego trafień (McNemar p=1,000). Sufit „oracle” trzech modeli runu 5 to 0,849, a wszystkie trzy mylą się jednocześnie na 15,1% zdjęć
+- **Struktura błędów ConvNeXt-Small (278 błędów z 1220):** keratoza ↔ rogowacenie 60 (4,9 pp accuracy), rogowacenie ↔ BCC 53 (4,3 pp), znamię ↔ czerniak 57 (4,7 pp); te trzy pary to 61% wszystkich błędów. Do 80% brakuje 34 poprawnych zdjęć
+- **Metryki, które już teraz przekraczają 80%** (ConvNeXt-Small, test podstawowy): accuracy przy pokryciu 90% 0,807, przy 80% 0,839, scalone rogowacenie z keratozą 0,821, decyzja złośliwe czy nie 0,863, „wymaga konsultacji” 0,857, top-3 0,966
+- **Wyciek:** wszystkie kontrole czyste, żadna wykluczona grupa nie jest łatwiejsza od podstawowej (duplikaty 0,417 przy 0,764 podstawowego, zdjęcia bez znanej tożsamości zmiany 0,758)
+- **Pomiar RAM z Colaba (1,1-1,45 GB) jest zawyżony**, bo tam torch jest zbudowany z CUDA. Wiążące są pomiary lokalne na CPU: para ~859 MB, trójka ~957 MB, pojedynczy model ~700 MB
+
+**DECYZJA (2026-09-19): wdrożeniowym kandydatem jest ensemble ConvNeXt-Small + EfficientNet-B3, ze względu na bezpieczeństwo pacjenta.** Zmierzone na teście podstawowym wobec samego ConvNeXt-Small: czułość czerniaka 0,877 vs 0,846 (+3,1 pp, istotne), czerniaków nietrafionych 32 vs 40, czerniak wzięty za znamię 15 vs 20, AUROC złośliwe 0,933 vs 0,928, kosztem 6 fałszywych alarmów znamię→czerniak więcej (43 vs 37) i czasu CPU 419 ms vs 291 ms. Accuracy bez zmian (0,769 vs 0,772, nieistotne). EfficientNetV2-M odpada: najsłabszy pojedynczy model na teście mimo najlepszego wyniku na val.
+
+### Run 6: wycisnąć 80% accuracy (plan zaakceptowany 2026-09-19, skrypt napisany 2026-09-20: `backend/colab/train_run6_seeds_fixres_colab.py`)
+
+**Cel:** accuracy ≥80% na teście podstawowym przy zachowaniu ensemble z B3 dla czułości na czerniaka. Dane i podział bez zmian (te same co w runach 4-5), więc różnica pochodzi wyłącznie z procedury treningu.
+
+**Co się zmienia względem runu 5, w kolejności pewności zysku:**
+1. **Trzy ziarna losowe ConvNeXt-Small** (42, 1337, 2024) i uśrednienie prawdopodobieństw. Najpewniejszy znany zysk, zwykle +1 do 1,5 pp accuracy, przy okazji usuwa loterię „która epoka wypadła najlepiej”
+2. **Uśrednianie wag z ostatnich epok (SWA) zamiast wybierania najlepszej epoki.** Usuwa 1,5-2 pp optymizmu walidacji zmierzonego w runie 5; na teście zwykle +0,5-1 pp. Zapisujemy trzy checkpointy z modelu: najlepsza epoka, ostatnia, średnia z ostatnich 5
+3. **Dotrenowanie 2-3 epok w 448 px i ewaluacja w 448 px** (FixRes). Zwykle +0,5-1 pp; raportujemy oba warianty rozdzielczości
+4. **Bez strojenia wag i przesunięć klas na walidacji** (run 5 pokazał stratę 2 pp). Na val wybieramy tylko: checkpoint, rozdzielczość ewaluacji i skład zestawu, zawsze z równymi wagami
+5. **Opcjonalnie, jeśli zostanie czas: druga głowa na trójkę rogowacenie / keratoza / BCC**, uczona tylko na tych klasach i wywoływana, gdy model główny wskaże którąś z nich. Tam leży 113 z 278 błędów, więc nawet częściowa poprawa to +1-2 pp
+6. **B3:** trenowany raz, tym samym przepisem co w runie 5 (albo wczytany z `export_v5`), wchodzi do zestawu jako drugi głos
+7. **Skrypt zapisuje `val_predictions.csv`**, czego zabrakło w runie 5, żeby dało się porównać odzysk per klasa między walidacją a testem
+
+**Ewaluacja:** ten sam protokół co w runie 5 (podzbiór podstawowy, czysty i pełny, porównania sparowane z runem 5 i runem 4, metryki kliniczne, czas i RAM na CPU) plus zestawienie: pojedyncze ziarno, średnia trzech ziaren, średnia trzech ziaren + B3, każde w 384 i 448 px.
+
+**Czas (A100):** ConvNeXt-Small 3 × ~45 min, dotrenowanie w 448 px 3 × ~10 min, B3 ~25 min (albo 0, jeśli wczytany), ewaluacja ~30 min; **łącznie ~3,5-4 h**.
+
+**Skrypt (2026-09-20):** `backend/colab/train_run6_seeds_fixres_colab.py`, uruchomienie na Colabie `sys.argv = ["train_run6_seeds_fixres_colab.py"]; main()`. Zapisuje do `export_v6`, korzysta z danych runu 4, B3 kopiuje z `export_v5` (albo `--retrain-b3`). Z każdego modelu trzy checkpointy (najlepsza epoka, ostatnia, średnia SWA z ostatniej części harmonogramu, ze statystykami BatchNorm przeliczonymi na nowo), potem opcjonalne dotrenowanie w 448 px. Wybór wyłącznie na czystym val i wyłącznie równe wagi; na teście 15 kombinacji plus porównania sparowane z kandydatem z runu 5, pojedynczym modelem z runu 5 i runem 4. Zapisuje też `val_predictions.csv`. Przetestowany lokalnie: ziarna, SWA z BatchNorm, FixRes, wznawianie po przerwaniu (SWA obejmuje epoki sprzed i po przerwie), tryb częściowy `--models`.
+
+**Prognoza:** accuracy **78,5-80,5%**, balanced accuracy **79-81%**; **szansa na accuracy ≥80%: 35-40%**. Uczciwe zastrzeżenie: przedział ufności samego pomiaru to ±2,3 pp, więc 77,2% i 80% to przy tej wielkości testu statystycznie ten sam wynik. Jeśli run 6 nie dowiezie 80%, w pracy raportujemy 77-79% accuracy plus metryki, które próg 80% przekraczają (pokrycie 90%, decyzja złośliwe czy nie, top-3).
+
+
+### Run 5: pierwotny plan (2026-09-15, zastąpiony wersją „na maksa” wyżej)
+
+**Cel:** sprawdzić hipotezę niedotrenowania z runu 4 (ConvNeXt wciąż rósł w epoce 14/15, B3 zatrzymany w epoce 15 przy rosnącym accuracy) i skorygować nadmiar rogowacenia, bez nowych danych i bez zmiany architektury.
+
+**Co się zmienia względem runu 4 (celowo tylko długość treningu; reszta to ewaluacja):**
+1. **Trening dłuższy, cosine rozciągnięty na więcej epok:** B3 30 epok (patience 10, było 20/6), ConvNeXt 25 epok (patience 8, było 15/6). Liczba losowań na epokę bez zmian (14 tys.), więc łącznie +50% (B3) i +67% (ConvNeXt) kroków. Learning rate, batch, augmentacje, EMA, layer decay, wagi startowe: bez zmian
+2. **Dwa checkpointy z każdego treningu, bez dodatkowego kosztu:** najlepszy po val balanced accuracy (jak dotąd) i ostatnia epoka (EMA). Ewaluacja obu rozstrzyga, czy wybór po balanced accuracy zabiera modelowi accuracy (przypadek B3 w runie 4)
+3. **Korekta granic klas (post-hoc, tylko na czystym val):** 7 przesunięć logitów dobranych na val pod balanced accuracy z regularyzacją (małe wartości, siatka + walidacja krzyżowa na val), raportowana jako osobny wariant `run5_ens+bias`. Wdrożenie wymagałoby dopisania przesunięć w `backend/main.py` (kilka linii), więc tylko jeśli sparowany test pokaże istotny zysk
+4. **Dane:** te same co w runie 4 (zdjęcia z `isic_archive_448.tar` na Drive, manifest, identyczne val/test i wykluczenia)
+
+**Porównania (sparowane, te same zdjęcia):** run 5 vs run 4 (checkpointy `export_v4` są na Drive), run 5 vs run 3 (lokalnie z `test_predictions.csv`), warianty checkpointów (najlepszy vs ostatni), `+bias` vs bez, ensemble vs najlepszy pojedynczy model, per klasa z McNemarem (szczególnie rogowacenie, keratoza, BCC, czerniak), czułość/swoistość decyzji „nowotwór złośliwy” i „wymaga konsultacji”.
+
+**Czas (L4):** odtworzenie zdjęć z tar ~5-10 min, zapis zbioru ~2 min, duplikaty ~2 min, B3 do 30 × ~127 s ≈ 64 min, ConvNeXt do 25 × ~127 s ≈ 53 min, ewaluacja ~20 min. **Łącznie ~2,3-2,5 h** (mniej przy wczesnym zatrzymaniu). Na A100 ~1,3-1,5 h.
+
+**Prognoza przed runem** (ensemble, pełny test; kalibrowana w dół, bo prognozy accuracy w runach 2 i 4 były zbyt optymistyczne, a w runie 3 trafione):
+
+| metryka | run 3 | run 4 | **run 5 (szacunek)** |
+|---|---|---|---|
+| accuracy | 76,4% | 76,1% | **~77%** (76-78,5) |
+| balanced accuracy | 74,2% | 76,7% | **~77,5%** (76,5-79) |
+| AUROC złośliwe | 0,921 | 0,927 | **~0,93** (0,925-0,937) |
+| recall czerniaka | 0,837 | 0,817 | ~0,82-0,85 |
+| rogowacenie → predykcje (prawdziwych 178) | 168 | 239 | ~220-240 bez korekty, ~180-200 z `+bias` |
+
+- szansa na istotną poprawę względem runu 3: accuracy ~25%, balanced accuracy ~55%, AUROC złośliwe ~40%; względem runu 4: accuracy ~30%, reszta ~20-30%
+- korekta `+bias`: zysk accuracy 0 do +1 pp i odzyskanie części recallu BCC; ryzyko dopasowania do val (tylko ~1350 zdjęć), dlatego osobny wariant i sparowany test
+- szansa na ≥80% accuracy: ~5%
+- jeśli run 5 nie da istotnej poprawy: przepis jest nasycony dla tych danych i architektur; dalszy zysk wymagałby innych zmian (większy lub inny backbone, inne źródła danych, metadane, które są wykluczone), a do pracy lepiej zamknąć Stage B na runie 3 lub 4 i skupić się na ocenie end-to-end i progach klinicznych
+  - [ ] ~~Uruchomić run 4 na Colabie (L4):~~ najpierw wgrać `backend/colab/data/isic_archive_new_images.csv.gz` i `isic_archive_current_images.csv.gz` do `MyDrive/dermavision_lesion_grouped/manifest/` (repozytorium jest prywatne), opcjonalnie checkpointy runu 3 do `export_v3`
+  - **Plan i czas (2026-09-14):**
+    1. *Decyzje przed pisaniem skryptu:* licencje (wszystkie vs CC-0/CC-BY), SCC in situ → rogowacenie (tak/nie), etykiety bez histopatologii (tak/nie), limit nowych znamion (propozycja 12 tys. zdjęć; losowanie po zmianach i tak daje każdej klasie ~1/7 losowań, a 35 tys. znamion to ~40 GB więcej do pobrania)
+    2. *Manifest wyboru lokalnie* (bez Colaba, ~15 min): z pobranych metadanych plik CSV `isic_id, klasa, lesion_id, patient_id, licencja, atrybucja, URL`; Colab nie musi ponownie pobierać metadanych (API: 100 rekordów na stronę, ~30 min)
+    3. *Skrypt `train_isic_archive_ensemble_colab.py`* (nowy plik): pobieranie wybranych zdjęć równolegle z S3 ISIC, zmniejszanie od razu do 448 px (oryginały nie zajmują dysku), grupowanie wszystkich zdjęć po `lesion_id` z Archive, wykluczenie z train każdej zmiany z val/test, trening B3 + ConvNeXt-Tiny 384 px przepisem z runu 3, ewaluacja i sparowane porównanie z runem 3 (join po id `test_predictions.csv`), wynik główny na zdjęciach testu ze znanym `lesion_id`; test identyczny jak w runach 1-3
+    4. *Pobieranie danych na Colabie:* ~28 tys. zdjęć (z limitem znamion), szac. ~41 GB oryginałów, po zmniejszeniu ~2 GB; ~45-75 min (pobieranie + dekodowanie dużych zdjęć MSK na 2 CPU). Gotowy zbiór zapisać jako archiwum na Drive, żeby kolejne sesje go nie pobierały
+    5. *Trening na T4:* B3 ~20 epok × ~340 s ≈ 1,9 h, ConvNeXt ~15-20 epok × ~350 s ≈ 1,5-1,9 h; ewaluacja ~20 min. **Łącznie ~5-6 h na T4** (w 2-3 sesjach dzięki wznawianiu) albo ~2,5-3 h na L4/A100 (Colab Pro)
+    6. *Po runie:* wpis wyników do `TODO.md`, porównanie z runem 3 i z produkcją, decyzja o wdrożeniu
+  - [x] Stage A: usunięte martwe pobieranie PH2 z `train_stage_a_detect_colab.py` (2026-09-22). Skrypt nigdy go nie czytał, a regulamin PH2 dopuszcza tylko badania i dydaktykę oraz zabrania redystrybucji; kopia z Kaggle jest nieoficjalna. Jedyne źródło ramek dla Stage A to teraz ISIC 2018 Task 1
 - [ ] Jeśli wdrażamy wersję z TTA/temperaturą: obsługa w `backend/main.py` (wartości w `improved_ensemble_config.json`)
 - [ ] Rogowacenie vs BCC na dermatoskopii (run 1: AK recall 0,40, 38/104 jako BCC): sprawdzić w wynikach runu 2, czy problem zostaje
 
@@ -214,7 +500,7 @@ Otwarte kierunki w ramach A+B (bez priorytetu):
 ## 1. Datasety
 
 ### Obecny stan projektu
-- Stage A (detekcja): ISIC 2018 Task 1 (segmentacja) + PH2, skrypt `backend/colab/train_stage_a_detect_colab.py`
+- Stage A (detekcja): ISIC 2018 Task 1 (segmentacja), skrypt `backend/colab/train_stage_a_detect_colab.py` (pobieranie PH2 usunięte 2026-09-22 jako martwy kod o niewygodnej licencji)
 - Stage B (klasyfikacja): HAM10000 (+ ISIC 2019 w wersji "balanced"), 7 klas: `melanocytic_nevus`, `melanoma`, `basal_cell_carcinoma`, `actinic_keratoses`, `benign_keratosis_like`, `dermatofibroma`, `vascular_lesion`
 
 ### Kandydaci na nowe dane: ocena licencji
@@ -346,6 +632,8 @@ Wynik na tym samym splicie testowym (1028 próbek, `test_metrics_efficientnet_b5
 
 Przy tej okazji znaleziony osobny, niezależny bug w froncie: backend poprawnie liczy `uncertain=true` (56% < próg 65%) z powodem `low_classification_confidence`, ale `frontend/app/page.tsx:517` (`hasResults && uncertain && !isUrgent`) **ukrywa banner "Wynik z niską pewnością" właśnie wtedy, gdy etykieta jest "pilna"** (`melanoma`/`basal_cell_carcinoma` w `URGENT_LABELS`) — użytkownik widzi tylko pewnie wyglądający czerwony banner "Wymagana konsultacja dermatologa" bez kontekstu, że model wcale nie jest tego pewny. Dotyczy każdego backendu klasyfikacji, nie tylko B5.
 
+> **Naprawione przy przebudowie frontu 2026-09-13, potwierdzone 2026-09-22.** Warunek wyświetlania bannera to dziś samo `result.uncertain` (`frontend/components/analysis/report-step.tsx:104`), bez dawnego `!isUrgent`. Ostrzeżenie pojawia się więc także wtedy, gdy model wskazuje czerniaka albo BCC, a dodatkowo dochodzi osobne zdanie, gdy w różnicowaniu jest klasa wysokiego ryzyka.
+
 **Decyzja: zostajemy na EfficientNet-B3 w produkcji** — mimo gorszych zagregowanych metryk, w praktycznych testach zachowuje się lepiej (mniej fałszywych alarmów na zwykłych znamionach).
 
 **Diagnoza przyczyny (zmierzone z logów treningu B5):** sprawdzone, czy to asymetria wag klas między `melanoma` i `melanocytic_nevus` — **nie jest.** Log treningu (`Class weights: {...}`) pokazuje, że obie klasy dostały **identyczną wagę 0,633** (obie przekroczyły cap `--target-train-per-class=3000` — 13119 i 4574 surowych zdjęć — więc `CrossEntropyLoss(weight=...)` nie faworyzuje żadnej z nich względem drugiej). To wyklucza najprostszą hipotezę i wskazuje na dwie inne, bardziej prawdopodobne przyczyny:
@@ -459,7 +747,7 @@ Skrypt `backend/colab/train_altbackbone_cls_colab.py`: ConvNeXt-Tiny (~28,6M par
 
 ### Dwuetapowy (freeze→unfreeze) fine-tuning ConvNeXt (zmierzone, 2026-08-24) — odrzucone, hipoteza się nie potwierdziła
 
-**Zaobserwowane 2026-08-24 (użytkownik, testy poza test-splitem):** `nevus→melanoma` sprawia w praktyce wrażenie częstsze, niż liczba 35/200 z testu sugeruje — traktowane jako realny, nieodłożony problem, nie tylko artefakt jednego pomiaru.
+**Zaobserwowane 2026-08-24 (testy poza test-splitem):** `nevus→melanoma` sprawia w praktyce wrażenie częstsze, niż liczba 35/200 z testu sugeruje — traktowane jako realny, nieodłożony problem, nie tylko artefakt jednego pomiaru.
 
 **Hipoteza (literatura):** praca 2026 na ResNet50 (wysokoczuła detekcja czerniaka) notuje zysk czułości >4pp z dwuetapowego fine-tuningu (Faza 1: backbone zamrożony, trenuje się tylko głowica; Faza 2: cały model odmrożony, fine-tuning przy niskim LR) względem jednofazowego, na analogicznym zadaniu. Zaimplementowane jako `--freeze-epochs`/`--freeze-lr` w `train_altbackbone_cls_colab.py` (domyślnie 5 epok fazy 1 przy lr=1e-3, potem faza 2 identyczna jak dotychczasowy jednofazowy przepis — imgsz=224, surowe wagi klas, warmup+lr=1e-4).
 
@@ -484,7 +772,7 @@ Możliwe wyjaśnienie (niezweryfikowane): głowica trenowana samodzielnie w fazi
 
 ### Cross-architektoniczny ensemble: EfficientNet-B3 + ConvNeXt-Tiny (zmierzone, 2026-08-24) — nowy najlepszy wynik
 
-Po odrzuceniu dwuetapowego fine-tuningu (wyżej) i segmentacji (za duży zakres na teraz) użytkownik zwrócił uwagę, że we własnym prywatnym teście ensemble B3+B5 sprawdzał się najlepiej praktycznie — warto więc sprawdzić ensemble złożony z **różnych rodzin architektur** (B3=EfficientNet, ConvNeXt-Tiny), nie tylko różnych rozmiarów tej samej rodziny jak dotychczasowy B3+B5. Zmierzone nowym, samodzielnym skryptem `backend/colab/ensemble_crossarch_colab.py` (uogólniona wersja `calibrate_ensemble_efficientnet_colab.py`, działa dla dowolnej pary checkpointów `timm`, nie tylko B3/B5) — tylko pomiar, bez treningu, na tym samym splicie testowym.
+Po odrzuceniu dwuetapowego fine-tuningu (wyżej) i segmentacji (za duży zakres na teraz) we własnym prywatnym teście ensemble B3+B5 sprawdzał się najlepiej praktycznie — warto więc sprawdzić ensemble złożony z **różnych rodzin architektur** (B3=EfficientNet, ConvNeXt-Tiny), nie tylko różnych rozmiarów tej samej rodziny jak dotychczasowy B3+B5. Zmierzone nowym, samodzielnym skryptem `backend/colab/ensemble_crossarch_colab.py` (uogólniona wersja `calibrate_ensemble_efficientnet_colab.py`, działa dla dowolnej pary checkpointów `timm`, nie tylko B3/B5) — tylko pomiar, bez treningu, na tym samym splicie testowym.
 
 | Wariant | Accuracy | Recall `melanoma` | `melanoma→nevus` (przeoczony rak) | `nevus→melanoma` (fałszywy alarm) |
 |---|---|---|---|---|
@@ -503,20 +791,20 @@ Po odrzuceniu dwuetapowego fine-tuningu (wyżej) i segmentacji (za duży zakres 
 **Decyzja: zamiana produkcyjnego ensemble — wdrożone (2026-08-25).** `best_efficientnet_b3.pt` + `best_convnext_tiny.pt` z wagą 0,5/0,5 zastąpiły B3+B5 (0,7/0,3) na VPS. Rozmiar porównywalny (ConvNeXt-Tiny ~110-115MB, podobnie do B5), więc zużycie RAM nie powinno się istotnie zmienić względem poprzedniego działającego wdrożenia. `EnsembleClassifierBackend` obsłużył to bez żadnych zmian w kodzie — tylko wgranie pliku wag i zmiana `DERMAVISION_CLASSIFICATION_ENSEMBLE_MODEL_PATHS`/`_WEIGHTS` w `backend/.env`.
 
 - [x] Wgrać `best_convnext_tiny.pt` na VPS obok istniejącego B3, zaktualizować `.env`, `docker compose up -d --build` — zrobione
-- [x] Zweryfikować w praktyce (nie tylko na test-splicie) — użytkownik przetestował realnym zdjęciem znamienia melanocytarnego: model dał `melanoma` jako top-1 (spodziewane, mieści się w zmierzonych 27/200 `nev→mel`), **ale poprawnie pokazał baner "niska pewność"** (próg pewności/marginesu złapał ten przypadek) — mechanizm bezpieczeństwa zadziałał zgodnie z projektem, użytkownik nie zobaczył fałszywie pewnego wyniku
+- [x] Zweryfikować w praktyce (nie tylko na test-splicie) — sprawdzone realnym zdjęciem znamienia melanocytarnego: model dał `melanoma` jako top-1 (spodziewane, mieści się w zmierzonych 27/200 `nev→mel`), **ale poprawnie pokazał baner "niska pewność"** (próg pewności/marginesu złapał ten przypadek) — mechanizm bezpieczeństwa zadziałał zgodnie z projektem, nie pojawił się fałszywie pewny wynik
 - [ ] Dalsza obserwacja w praktyce na większej liczbie zdjęć, żeby potwierdzić, że to nie odosobniony dobry przypadek
 
 ### Stage A nie wykrywa `vascular_lesion` (próba naprawy wycofana, temat wstrzymany)
 
-**Zaobserwowane (użytkownik, 2026-08-25):** dla zdjęć zmian naczyniowych Stage A (detektor) często **w ogóle nie rysuje ramki** — zdjęcie nigdy nie trafia do klasyfikatora, niezależnie od tego, jaki mamy ensemble w Stage B. To osobny problem od wszystkiego, czym zajmowaliśmy się dotąd w tej sesji (Stage B/klasyfikacja) — dotyczy wcześniejszego etapu pipeline'u.
+**Zaobserwowane 2026-08-25:** dla zdjęć zmian naczyniowych Stage A (detektor) często **w ogóle nie rysuje ramki** — zdjęcie nigdy nie trafia do klasyfikatora, niezależnie od tego, jaki mamy ensemble w Stage B. To osobny problem od wszystkiego, czym zajmowaliśmy się dotąd w tej sesji (Stage B/klasyfikacja) — dotyczy wcześniejszego etapu pipeline'u.
 
 **Zdiagnozowana przyczyna (sprawdzone w kodzie):** `train_stage_a_detect_colab.py` trenuje detektor wyłącznie na ISIC 2018 Task 1 (maski segmentacyjne → boxy), gdzie zmiany naczyniowe są rzadkie/nieobecne — ISIC Archive historycznie zdominowany przez zmiany barwnikowe. Detektor prawdopodobnie nigdy nie widział wystarczająco przykładów tego wzorca wizualnego (rozlana czerwień, brak wyraźnej pigmentowanej granicy), więc nie rozpoznaje go jako "zmiana do zaznaczenia" (albo daje pewność poniżej `DERMAVISION_DETECTION_THRESHOLD=0,45`). Przy okazji znaleziony martwy kod: skrypt **pobiera** PH2 (`ensure_raw_datasets()`), ale nigdy go nie używa do budowy datasetu (`bootstrap_dataset()` wywołuje tylko `build_from_isic()`, nie ma `build_from_ph2()`) — nieistotne dla tego konkretnego problemu (PH2 to same zmiany melanocytarne, brak naczyniowych), ale warto odnotować jako osobną, mniejszą sprawę do ewentualnego posprzątania.
 
-**Plan naprawy — zaimplementowane, jeszcze NIE uruchomione na Colabie:** nowy plik `backend/colab/train_stage_a_detect_vasc_colab.py` (osobny od `train_stage_a_detect_colab.py`, zgodnie z zasadą "nowy plik na nowy eksperyment" — patrz [[feedback-ml-experimentation-workflow]]). Dorzuca do treningu Stage A zdjęcia `vascular_lesion` z HAM10000 (`dx=="vasc"`) i ISIC 2019 (kolumna `VASC` jako top-score, logika parsowania metadanych skopiowana z `train_efficientnet_cls_colab.py`), z przybliżonym, heurystycznym boxem (wyśrodkowany, `WEAK_BOX_FRAC=0.85` ramki) zamiast prawdziwej maski segmentacyjnej — uzasadnione tym, że zdjęcia dermoskopowe są z założenia wykadrowane na środek zmiany. Świadomie tylko do splitu **train** (`add_vascular_lesions()` nigdy nie dotyka val/test), żeby nie zanieczyszczać metryki walidacyjnej przybliżonymi/niepewnymi etykietami. Pliki prefiksowane `vasc_<source>_...` żeby uniknąć kolizji nazw z ISIC 2018. Reszta pipeline'u (ISIC 2018 Task 1 + healthy negatives, hiperparametry) bez zmian względem oryginalnego skryptu. Bazowy checkpoint zmieniony z YOLOv8n na **YOLO26n** — świadoma decyzja użytkownika, miesza dwie zmienne naraz (nowe dane + nowsza architektura), więc porównanie z produkcją nie odizoluje, co konkretnie odpowiada za ewentualną poprawę.
+**Plan naprawy — zaimplementowane, jeszcze NIE uruchomione na Colabie:** nowy plik `backend/colab/train_stage_a_detect_vasc_colab.py` (osobny od `train_stage_a_detect_colab.py`, zgodnie z zasadą "nowy plik na nowy eksperyment" — patrz [[feedback-ml-experimentation-workflow]]). Dorzuca do treningu Stage A zdjęcia `vascular_lesion` z HAM10000 (`dx=="vasc"`) i ISIC 2019 (kolumna `VASC` jako top-score, logika parsowania metadanych skopiowana z `train_efficientnet_cls_colab.py`), z przybliżonym, heurystycznym boxem (wyśrodkowany, `WEAK_BOX_FRAC=0.85` ramki) zamiast prawdziwej maski segmentacyjnej — uzasadnione tym, że zdjęcia dermoskopowe są z założenia wykadrowane na środek zmiany. Świadomie tylko do splitu **train** (`add_vascular_lesions()` nigdy nie dotyka val/test), żeby nie zanieczyszczać metryki walidacyjnej przybliżonymi/niepewnymi etykietami. Pliki prefiksowane `vasc_<source>_...` żeby uniknąć kolizji nazw z ISIC 2018. Reszta pipeline'u (ISIC 2018 Task 1 + healthy negatives, hiperparametry) bez zmian względem oryginalnego skryptu. Bazowy checkpoint zmieniony z YOLOv8n na **YOLO26n** — świadoma decyzja, miesza dwie zmienne naraz (nowe dane + nowsza architektura), więc porównanie z produkcją nie odizoluje, co konkretnie odpowiada za ewentualną poprawę.
 
 **Status 2026-08-29:** trening na Colabie ukończony (80/80 epok). Val (ISIC 2018, zero zdjęć naczyniowych — nic nie mówi o skuteczności na `vascular_lesion`): precision 0,928, recall 0,938, mAP50 0,964 — brak regresji na zwykłych zmianach. Skrypt wywrócił się z braku RAM na Colabie podczas końcowej wizualizacji predykcji na test-splicie (obrazek 229/260), ale to nastąpiło **po** eksporcie wag — `best_vasc.pt` zapisany poprawnie. Plik ściągnięty, leży w `models/archive/best_vasc.pt` (5,39 MB — celowo NIE w `backend/`, nie nadpisuje produkcyjnego `backend/best.pt`, 6,25 MB).
 
-**Wdrożenie na VPS testowym i rollback (2026-08-29):** `best_vasc.pt` wgrany na VPS (`julia130.mikrus.xyz`, `~/DermaFoto/backend/`), `DERMAVISION_DETECTION_MODEL_PATH` przełączony, `docker compose up -d --build backend`. Użytkownik zaobserwował w praktyce, że model zaczął "przekręcać" wyniki dla innych (niekoniecznie naczyniowych) zmian — podejrzenie: sztywny, wyśrodkowany box (`WEAK_BOX_FRAC=0,85`), identyczny dla każdego dodanego zdjęcia `vascular_lesion`, mógł nauczyć detektor ogólnego uprzedzenia w stronę dużych/wyśrodkowanych ramek, co pogarsza jakość crop'a trafiającego do Stage B nawet dla zmian niezwiązanych z naczyniowymi — czego mAP50 na val (ISIC 2018) by nie złapał, bo toleruje niedokładność ramki przy IoU≥0,5. Hipoteza NIE zweryfikowana empirycznie (brak dalszej diagnostyki), tylko zaproponowana. **Rollback wykonany** — VPS z powrotem na produkcyjnym `best.pt`, użytkownik potwierdził że znowu działa poprawnie.
+**Wdrożenie na VPS testowym i rollback (2026-08-29):** `best_vasc.pt` wgrany na VPS (`julia130.mikrus.xyz`, `~/DermaFoto/backend/`), `DERMAVISION_DETECTION_MODEL_PATH` przełączony, `docker compose up -d --build backend`. W praktyce model zaczął "przekręcać" wyniki dla innych (niekoniecznie naczyniowych) zmian — podejrzenie: sztywny, wyśrodkowany box (`WEAK_BOX_FRAC=0,85`), identyczny dla każdego dodanego zdjęcia `vascular_lesion`, mógł nauczyć detektor ogólnego uprzedzenia w stronę dużych/wyśrodkowanych ramek, co pogarsza jakość crop'a trafiającego do Stage B nawet dla zmian niezwiązanych z naczyniowymi — czego mAP50 na val (ISIC 2018) by nie złapał, bo toleruje niedokładność ramki przy IoU≥0,5. Hipoteza NIE zweryfikowana empirycznie (brak dalszej diagnostyki), tylko zaproponowana. **Rollback wykonany** — VPS z powrotem na produkcyjnym `best.pt`, potwierdzone, że znowu działa poprawnie.
 
 **Wniosek na przyszłość:** podejście "jeden sztywny heurystyczny box dla wszystkich dodanych zdjęć" — odrzucone w tej formie. Jeśli temat `vascular_lesion` wróci, warto rozważyć coś mniej sztywnego niż stały `WEAK_BOX_FRAC` (np. losowy rozstrzał rozmiaru/pozycji boxa w rozsądnym zakresie zamiast identycznego kształtu za każdym razem) oraz koniecznie zmierzyć wpływ na inne klasy zmian przed wdrożeniem, nie tylko na `vascular_lesion`. Plik `backend/colab/train_stage_a_detect_vasc_colab.py` zostaje w repo jako punkt wyjścia, ale wymaga poprawki przed ponownym użyciem.
 
@@ -666,7 +954,7 @@ Cel: odejść od wyglądu „vibe-coded” (ciemny motyw slate/cyan/emerald, jed
 **Design system**
 - [x] Jasna, kliniczna paleta (tokeny Tailwind v4 w `app/globals.css`): ciepłe tło, tekst grafitowy, akcent petrol, kolory ryzyka zarezerwowane wyłącznie dla znaczenia klinicznego. **Zmiana 2026-09-14:** akcent petrol zastąpiony błękitem `#1e6bb8`, neutralne tło i linie przestawione na chłodne, niebieskawe odcienie, ciemne tło podglądu na granat (token `viewer`); kontrast sprawdzony pod WCAG AA
 - [x] Niskie ryzyko ma celowo neutralny kolor (slate), a nie zielony ✓, żeby łagodnie wyglądający wynik AI nie był odbierany jako „wszystko w porządku”
-- [x] Fonty IBM Plex Sans / Plex Mono z `latin-ext` (polskie znaki). Własny znak graficzny i favicon dodane, a potem usunięte na prośbę użytkownika (zostaje sama nazwa tekstowa)
+- [x] Fonty IBM Plex Sans / Plex Mono z `latin-ext` (polskie znaki). Własny znak graficzny i favicon dodane, a potem usunięte (zostaje sama nazwa tekstowa)
 - [x] Metadane: `lang="pl"`, tytuł i opis (wcześniej domyślne „Create Next App”), usunięte pliki z szablonu create-next-app
 
 **Logika raportu**
@@ -690,7 +978,7 @@ Cel: odejść od wyglądu „vibe-coded” (ciemny motyw slate/cyan/emerald, jed
 - [x] `app/page.tsx` jako Server Component; logika w `components/analysis/*` (client), dane i helpery w `lib/`, zoom w `hooks/use-camera-zoom.ts`
 - [x] Zweryfikowane: `npm run lint`, `tsc --noEmit`, `npm run build`, zrzuty ekranu desktop/mobile na atrapie API (2 zmiany z niepewnością oraz brak wykrycia)
 
-**Poprawki 2026-09-13 (druga runda, na prośbę użytkownika)**
+**Poprawki 2026-09-13 (druga runda)**
 - [x] Zmiana nazwy projektu na **DermaFoto** (UI, metadane, tytuł API, dokumentacja). Stara nazwa zostaje tylko w identyfikatorach technicznych: `DERMAVISION_*`, nazwy kontenerów, ścieżki Colaba/Drive
 - [x] Usunięta ikona aplikacji (znak w nagłówku i favicon), nagłówek to sama nazwa tekstowa
 - [x] Większe i lepiej widoczne przyciski „Zrób zdjęcie” i „Galeria”:

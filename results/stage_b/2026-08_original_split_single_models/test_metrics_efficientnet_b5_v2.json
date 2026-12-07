@@ -1,0 +1,134 @@
+{
+  "n_test_samples": 1028,
+  "classification_report": {
+    "actinic_keratoses": {
+      "precision": 0.9066666666666666,
+      "recall": 0.7597765363128491,
+      "f1-score": 0.8267477203647416,
+      "support": 179.0
+    },
+    "basal_cell_carcinoma": {
+      "precision": 0.8425925925925926,
+      "recall": 0.91,
+      "f1-score": 0.875,
+      "support": 200.0
+    },
+    "benign_keratosis_like": {
+      "precision": 0.8223350253807107,
+      "recall": 0.81,
+      "f1-score": 0.8161209068010076,
+      "support": 200.0
+    },
+    "dermatofibroma": {
+      "precision": 0.9523809523809523,
+      "recall": 0.8333333333333334,
+      "f1-score": 0.8888888888888888,
+      "support": 24.0
+    },
+    "melanocytic_nevus": {
+      "precision": 0.7835051546391752,
+      "recall": 0.76,
+      "f1-score": 0.7715736040609137,
+      "support": 200.0
+    },
+    "melanoma": {
+      "precision": 0.7555555555555555,
+      "recall": 0.85,
+      "f1-score": 0.8,
+      "support": 200.0
+    },
+    "vascular_lesion": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1-score": 1.0,
+      "support": 25.0
+    },
+    "accuracy": 0.8239299610894941,
+    "macro avg": {
+      "precision": 0.866147992459379,
+      "recall": 0.8461585528065976,
+      "f1-score": 0.8540473028736503,
+      "support": 1028.0
+    },
+    "weighted avg": {
+      "precision": 0.8277705659767345,
+      "recall": 0.8239299610894941,
+      "f1-score": 0.8237938496605121,
+      "support": 1028.0
+    }
+  },
+  "confusion_matrix": [
+    [
+      136,
+      18,
+      16,
+      0,
+      4,
+      5,
+      0
+    ],
+    [
+      6,
+      182,
+      7,
+      0,
+      2,
+      3,
+      0
+    ],
+    [
+      8,
+      8,
+      162,
+      1,
+      12,
+      9,
+      0
+    ],
+    [
+      0,
+      2,
+      1,
+      20,
+      1,
+      0,
+      0
+    ],
+    [
+      0,
+      3,
+      7,
+      0,
+      152,
+      38,
+      0
+    ],
+    [
+      0,
+      3,
+      4,
+      0,
+      23,
+      170,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      25
+    ]
+  ],
+  "class_order": [
+    "actinic_keratoses",
+    "basal_cell_carcinoma",
+    "benign_keratosis_like",
+    "dermatofibroma",
+    "melanocytic_nevus",
+    "melanoma",
+    "vascular_lesion"
+  ]
+}

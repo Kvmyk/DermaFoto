@@ -1,0 +1,72 @@
+{
+  "actinic_keratoses": {
+    "max_group_size": 16,
+    "n_groups": 1085,
+    "n_multi_image_groups": 377,
+    "n_samples_in_multi_image_groups": 1086,
+    "raw_total": 1794,
+    "test_written": 179,
+    "train_written": 1436,
+    "val_written": 179
+  },
+  "basal_cell_carcinoma": {
+    "max_group_size": 18,
+    "n_groups": 1962,
+    "n_multi_image_groups": 1121,
+    "n_samples_in_multi_image_groups": 3327,
+    "raw_total": 4168,
+    "test_written": 200,
+    "train_written": 3000,
+    "val_written": 201
+  },
+  "benign_keratosis_like": {
+    "max_group_size": 19,
+    "n_groups": 1665,
+    "n_multi_image_groups": 605,
+    "n_samples_in_multi_image_groups": 1799,
+    "raw_total": 2859,
+    "test_written": 201,
+    "train_written": 2458,
+    "val_written": 200
+  },
+  "dermatofibroma": {
+    "max_group_size": 7,
+    "n_groups": 113,
+    "n_multi_image_groups": 70,
+    "n_samples_in_multi_image_groups": 196,
+    "raw_total": 239,
+    "test_written": 26,
+    "train_written": 188,
+    "val_written": 25
+  },
+  "melanocytic_nevus": {
+    "max_group_size": 19,
+    "n_groups": 8859,
+    "n_multi_image_groups": 2141,
+    "n_samples_in_multi_image_groups": 6401,
+    "raw_total": 13119,
+    "test_written": 200,
+    "train_written": 3000,
+    "val_written": 205
+  },
+  "melanoma": {
+    "max_group_size": 31,
+    "n_groups": 1712,
+    "n_multi_image_groups": 908,
+    "n_samples_in_multi_image_groups": 3770,
+    "raw_total": 4574,
+    "test_written": 218,
+    "train_written": 3000,
+    "val_written": 210
+  },
+  "vascular_lesion": {
+    "max_group_size": 10,
+    "n_groups": 135,
+    "n_multi_image_groups": 63,
+    "n_samples_in_multi_image_groups": 181,
+    "raw_total": 253,
+    "test_written": 25,
+    "train_written": 202,
+    "val_written": 26
+  }
+}

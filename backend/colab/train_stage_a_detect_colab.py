@@ -2,8 +2,12 @@
 Stage A detection training script for DermaVision (YOLOv8, Colab-ready).
 
 Hardcoded sources (Kaggle):
-- ISIC 2018 Task 1 segmentation (primary)
-- PH2 dataset (supplement)
+- ISIC 2018 Task 1 segmentation (only source of boxes; masks are converted to boxes)
+
+PH2 used to be downloaded here as a "supplement" but was never read by any step of this
+script, so the download was removed on 2026-09-22: its licence allows research and teaching
+only and forbids redistribution, and there is no reason to pull a licensed dataset that
+nothing uses.
 
 Requirements in Colab:
 - /root/.kaggle/kaggle.json
@@ -32,11 +36,9 @@ SPLITS = ("train", "val", "test")
 
 RAW_ROOT = Path("/content/raw_derma")
 ISIC_ROOT = RAW_ROOT / "isic2018"
-PH2_ROOT = RAW_ROOT / "ph2"
 HEALTHY_NEG_ROOT = Path("/content/healthy_negatives")
 
 KAGGLE_ISIC = "tschandl/isic2018-challenge-task1-data-segmentation"
-KAGGLE_PH2 = "spacesurfer/ph2-dataset"
 
 RANDOM_SEED = 42
 VAL_RATIO = 0.15
@@ -86,11 +88,6 @@ def ensure_raw_datasets() -> None:
     if not isic_marker:
         ISIC_ROOT.mkdir(parents=True, exist_ok=True)
         run(f"kaggle datasets download -d {KAGGLE_ISIC} -p {ISIC_ROOT} --unzip")
-
-    ph2_marker = list(PH2_ROOT.rglob("PH2Dataset"))
-    if not ph2_marker:
-        PH2_ROOT.mkdir(parents=True, exist_ok=True)
-        run(f"kaggle datasets download -d {KAGGLE_PH2} -p {PH2_ROOT} --unzip")
 
 
 def ensure_dataset_layout() -> None:

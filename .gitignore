@@ -18,11 +18,15 @@ AGENTS.md
 *.pt
 !backend/best.pt
 !backend/best_ham.pt
-TODO.md
 
 # Pobrane próbki datasetów (zdjęcia osób, nie trafiają do repo)
 backend/colab/scin_sample*/
 
-# Wyniki eksperymentów i zarchiwizowane wagi
-results/
+# Wyniki eksperymentów: podsumowania, predykcje i analizy trafiają do repo
+# (to baza dowodowa do pracy, ~15 MB tekstu). Poza repo zostają tylko wagi,
+# które łapie reguła *.pt wyżej, oraz pobrane archiwa.
+results/**/*.zip
+results/**/*.tar
+
+# Zarchiwizowane wagi
 models/

@@ -1,0 +1,63 @@
+{
+  "ensemble": {
+    "model_paths": [
+      "best_efficientnet_b3_lesiongrouped_v2.pt",
+      "best_convnext_tiny_lesiongrouped_v2.pt"
+    ],
+    "weights": [
+      0.6,
+      0.4
+    ],
+    "per_model_temperature_tta": [
+      1.47789189126323,
+      1.0374495520785048
+    ],
+    "temperature_on_blend": 0.8864753950074822,
+    "tta": "mean logits over 8 dihedral views, then per-model temperature, blend, blend temperature",
+    "sensitivity_thresholds_val": {
+      "malignant": {
+        "0.9": 0.3451511561870575,
+        "0.95": 0.18800829350948334,
+        "0.98": 0.12456364929676056
+      },
+      "needs_consultation": {
+        "0.9": 0.4874940514564514,
+        "0.95": 0.3339398205280304,
+        "0.98": 0.18506917357444763
+      },
+      "melanoma": {
+        "0.9": 0.22064979374408722,
+        "0.95": 0.14586061239242554,
+        "0.98": 0.07101953029632568
+      }
+    }
+  },
+  "best_single_model": {
+    "model_path": "best_convnext_tiny_lesiongrouped_v2.pt",
+    "temperature_tta": 1.0374495520785048,
+    "temperature_plain": 1.0580459404833151,
+    "sensitivity_thresholds_val": {
+      "malignant": {
+        "0.9": 0.3146383762359619,
+        "0.95": 0.20157434046268463,
+        "0.98": 0.10914267599582672
+      },
+      "needs_consultation": {
+        "0.9": 0.4679620862007141,
+        "0.95": 0.3232835531234741,
+        "0.98": 0.18462342023849487
+      },
+      "melanoma": {
+        "0.9": 0.2117391973733902,
+        "0.95": 0.1556689739227295,
+        "0.98": 0.06064921244978905
+      }
+    }
+  },
+  "backend_without_changes": {
+    "DERMAVISION_CLASSIFICATION_BACKEND": "ensemble",
+    "DERMAVISION_CLASSIFICATION_ENSEMBLE_MODEL_PATHS": "best_efficientnet_b3_lesiongrouped_v2.pt,best_convnext_tiny_lesiongrouped_v2.pt",
+    "DERMAVISION_CLASSIFICATION_ENSEMBLE_WEIGHTS": "0.6,0.4",
+    "note": "Plain inference only: matches the */plain rows, not tta+T. Calibration/TTA need backend support."
+  }
+}

@@ -247,6 +247,206 @@ Expect ~3-3.5 h on a T4 (resumable per epoch). Outputs: `best_*_highres_v3.pt`,
 `highres_ensemble_summary.json`, `leakage_audit.json`, `test_predictions.csv`,
 `highres_ensemble_config.json`.
 
+## ISIC Archive data, run 4 (`build_isic_archive_manifest.py` + `train_isic_archive_ensemble_colab.py`)
+
+Run 3's recipe unchanged, trained with ~28k extra dermoscopic photos from the ISIC Archive, so any
+change against run 3 comes from the data.
+
+1. `build_isic_archive_manifest.py` (local, metadata only) picks the photos and writes
+   `data/isic_archive_new_images.csv.gz` (27,875 photos) and `data/isic_archive_current_images.csv.gz`
+   (archive lesion ids of the ISIC 2019 photos we already have). Class mapping verified on run 3's
+   test photos (98.8% agreement). Selection: all licenses, no SCC in situ, histopathology / confocal /
+   serial imaging / expert consensus labels, no unknown-confirmation nevi, max 12,000 new nevi.
+2. `train_isic_archive_ensemble_colab.py` mounts Google Drive automatically and writes everything to
+   `MyDrive/dermavision_lesion_grouped/export_v4`. It downloads the selected photos from the ISIC S3
+   bucket (resized to 448 px on the fly, ~15-40 min), saves them as `isic_archive_448.tar` on Drive for
+   later sessions, adds them to train only (photos of any val/test lesion are dropped, asserted), keeps
+   val/test identical to runs 1-3, trains B3 + ConvNeXt-Tiny at 384 px and compares paired with run 3
+   (`export_v3`) and production. Primary result: test photos with a known lesion identity.
+
+Before the first run upload the two manifest files to `MyDrive/dermavision_lesion_grouped/manifest/`
+(the repository is private, so the GitHub fallback does not work). Then paste the script into a cell,
+run it, and:
+
+```python
+sys.argv = ["train_isic_archive_ensemble_colab.py"]
+main()
+```
+
+Expected time: ~1.7-2 h training on L4 (~1-1.3 h A100, ~3.5-4 h T4) plus ~1 h data preparation on the
+first run. Outputs: `isic_archive_ensemble_summary.json`, `leakage_audit.json`, `test_predictions.csv`,
+`isic_archive_ensemble_config.json`, `training_archive_photos.csv` (license and attribution of every added
+photo, for citations), `best_*_isic_archive_v4.pt`.
+
+## Bigger models, run 5 (`train_run5_max_ensemble_colab.py`)
+
+Same data as run 4, different models: ConvNeXt-Small (`convnext_small.in12k_ft_in1k`, layer decay 0.92),
+EfficientNetV2-M (`tf_efficientnetv2_m.in21k_ft_in1k`, pretrained at 384 px) and EfficientNet-B3, all at
+384 px and trained longer (25-28 epochs, patience 8-9). Target: accuracy **and** balanced accuracy >= 80%.
+
+Each model is saved twice, at its best epoch by clean-val balanced accuracy and after the last epoch.
+Everything is then chosen on the clean validation set only: the checkpoint per model, then all 7
+combinations (3 single, 3 pairs, 1 triple) with equal weights ranked by `0.5 * (accuracy + balanced
+accuracy)`, then - for the winning combination alone - the ensemble weights (simplex grid) and per-class
+logit offsets (regularised coordinate ascent). On the test set all 7 combinations are reported, plus
+paired comparisons against run 4 (`export_v4`), run 3 (`export_v3`) and production, and the CPU time and
+peak RSS of each combination measured in a fresh process, for the 2.25 GB VPS.
+
+Runs 3-4 models are never mixed into the selection, only used as reference rows. The dataset, archive tar
+and manifest are the run 4 ones, so nothing is downloaded again.
+
+```python
+sys.argv = ["train_run5_max_ensemble_colab.py"]
+main()
+```
+
+Expected time on A100: ~2.5-3 h (ConvNeXt-Small ~40-45 min, EfficientNetV2-M ~50-60 min, B3 ~25 min,
+evaluation ~20-30 min), roughly twice that on L4. Outputs in `MyDrive/dermavision_lesion_grouped/export_v5`:
+`run5_ensemble_summary.json`, `run5_ensemble_config.json`, `leakage_audit.json`, `test_predictions.csv`,
+`best_*_run5.pt` and `best_*_run5_last.pt`. Useful flags: `--models` (train a subset), `--retrain`,
+`--weight-grid-step`, `--class-bias-l2`.
+
+## Seeds, weight averaging and FixRes, run 6 (`train_run6_seeds_fixres_colab.py`)
+
+Same data and same val/test photos as runs 4-5; only the training procedure changes, chasing the
+missing 2.8 pp of accuracy. ConvNeXt-Small is trained three times (seeds 42 / 1337 / 2024) and the
+probabilities are averaged, EfficientNet-B3 is reused from `export_v5` as the second vote (kept for
+melanoma sensitivity), and each model is saved three times: best epoch, last epoch and an SWA average
+of the EMA weights over the last part of the schedule (BatchNorm statistics are recalibrated, which
+matters for B3). Each model's val-best checkpoint is then optionally fine-tuned for a few epochs at
+448 px and evaluated there (FixRes); the dataset stores 448 px images, so this upscales a little and
+validation decides whether the 448 variant is used at all.
+
+Selection happens on the clean validation set only and never fits anything: one checkpoint variant per
+model, then all 15 combinations with **equal weights** (run 5 measured that val-fitted weights and class
+offsets cost 2 pp of balanced accuracy on the test set). The test set reports every combination, paired
+comparisons against the run 5 deployment candidate, the run 5 single model and run 4, per-class metrics,
+and CPU time plus peak RSS per combination. Unlike run 5 it also writes `val_predictions.csv`.
+
+```python
+sys.argv = ["train_run6_seeds_fixres_colab.py"]
+main()
+```
+
+Expected time on A100: ~3.5-4 h (3 x ~45 min for the seeds, ~10 min per FixRes fine-tune, B3 reused,
+~30 min evaluation). Outputs in `MyDrive/dermavision_lesion_grouped/export_v6`: `run6_ensemble_summary.json`,
+`run6_ensemble_config.json`, `leakage_audit.json`, `test_predictions.csv`, `val_predictions.csv`,
+`best_*_run6*.pt`. Useful flags: `--models` (train a subset, e.g. one seed), `--retrain-b3`,
+`--fixres-imgsz 0` (skip FixRes), `--swa-start-fraction`, `--retrain`.
+
+## Specialist heads, run 7 (`train_run7_specialist_heads_colab.py`)
+
+Run 6 measured where the remaining errors are: of 655 photos the pair predicts as actinic keratosis /
+keratosis / BCC, **134 are wrong inside that triangle** (11.0 pp of accuracy), and 58 more are nevus vs
+melanoma (4.8 pp). In 71% of the triangle errors the true class is ranked second, but the median margin
+of the wrong class is 0.501, so the generalist is confidently wrong and a head on frozen features cannot
+fix it. Run 7 therefore keeps two networks but changes what the second one is.
+
+- **Model 1:** ConvNeXt-Small from run 6 (`best_cn42_run6.pt`), reused unchanged, 7 classes.
+- **Model 2:** EfficientNet-B3 trained here with three heads on one backbone: 7 classes (so the pair
+  behaves exactly as today and B3 keeps its melanoma vote), 3 classes for the keratinocyte triangle
+  (trained at 448 px on a 640 px rebuild of the dataset, because that boundary is about fine texture),
+  and 2 classes for nevus vs melanoma.
+- **Inference:** the pair averages its 7-class probabilities; if the argmax lands in a group, the decision
+  inside that group is blended with the matching head. The blend keeps the group's total probability
+  mass, so routing never changes - which is why the keratinocyte head **cannot touch a melanoma
+  decision**. The melanocytic head can, so its weight is chosen under a hard constraint that melanoma
+  recall on clean val must not drop below the base pair.
+- **Tuning** happens on the clean validation set only, with an acceptance rule: a knob (flip TTA, the two
+  blending weights, an optional one-parameter class-prior correction) is used only if it gains at least
+  `--min-val-gain` accuracy without costing more than `--max-bal-drop` balanced accuracy. If nothing
+  helps, the reported system is the unchanged pair, so the floor is run 6's result.
+
+The report includes the pair with and without each head, the routing effect in photos (routed, changed,
+fixed, broken), paired comparisons against run 6 and run 4, and a plain 7-class export of the specialist
+(`best_b3_run7_7class.pt`) that the existing ensemble backend can load as is.
+
+```python
+sys.argv = ["train_run7_specialist_heads_colab.py"]
+main()
+```
+
+Expected time on A100: ~10 min for the 640 px rebuild, ~35-45 min for the specialist, ~25 min for tuning
+and evaluation. Outputs in `MyDrive/dermavision_lesion_grouped/export_v7`: `run7_summary.json`,
+`run7_config.json`, `leakage_audit.json`, `test_predictions.csv`, `val_predictions.csv`,
+`best_b3mt_run7*.pt`, `best_b3_run7_7class.pt`. Useful flags: `--tri-imgsz`, `--hi-resize-to`,
+`--lambda-tri`, `--lambda-mel`, `--subtask-every 2` (halves the specialist cost), `--no-tta`, `--retrain`.
+
+## Longer schedule, real 640 px, sampling power and label cleaning, run 8 (`train_run8_longer_highres_colab.py`)
+
+Run 8 attacks four recipe defects found by auditing run 6's own summary and the literature
+(written up in `RESEARCH.md`, sections 13-15), not another architecture:
+
+1. **Undertrained.** 51,947 training images, `samples_per_epoch` 14,000, best epoch 16 -> the model
+   saw 238,000 samples, i.e. **4.6 passes**; with full class balancing about 25% of the nevus images
+   were never drawn. The SIIM-ISIC 2020 winner trained each model on ~500k samples. This also makes
+   run 4's "more data does not help" premature: the sample budget never changed, so the 27,790 extra
+   photos added no compute.
+2. **`class_balance_power` was hard-coded at 1.0** and never varied in six runs. Kang et al.
+   (arXiv:1910.09217) rank full class balancing worst for overall accuracy and show it overfits the
+   rare classes - which matches our balanced accuracy (0.7765) being above accuracy (0.7689).
+3. **Storing at 448 px shrinks HAM10000**, whose native size is 600x450, so run 6's FixRes had no
+   detail left to use.
+4. **Label noise**, documented for these datasets by Cassidy et al. (2022) and the 2025 Scientific
+   Data audit.
+
+Pipeline: build the dataset at 640 px in a **separate directory**; drop confidently-mislabelled
+training images using out-of-fold predictions from `--clean-folds` lesion-disjoint models; train
+ConvNeXt-Small at 448 px for 45 epochs of 28,000 samples at power 0.7; then cRT - freeze the
+backbone, cache features once and re-train only the linear head under several sampling powers,
+accepting one on clean val only if accuracy rises while balanced accuracy and melanoma recall stay
+within `--max-bal-drop` / `--max-melanoma-drop`. The deployment pair stays two networks: the new
+ConvNeXt-Small plus the run 5/6 B3 (not retrained unless `--retrain-b3`).
+
+Unlike runs 1-7 this file does **not** duplicate the dataset, leakage and evaluation code - it
+imports `train_run6_seeds_fixres_colab.py` as a module, so that half is identical by construction
+and the comparison stays paired. Keep both files side by side (or pass `--run6-script`). Run 6's
+reference checkpoints are evaluated on a val/test copy written at 448 px, the resolution they were
+trained at, so the comparison is not tilted towards run 8.
+
+```python
+sys.argv = ["train_run8_longer_highres_colab.py"]
+exec(open("train_run8_longer_highres_colab.py").read())
+```
+
+Outputs in `MyDrive/dermavision_lesion_grouped/export_v8`: `run8_summary.json`, `run8_config.json`,
+`label_cleaning.json`, `leakage_audit.json`, `test_predictions.csv`, `val_predictions.csv`,
+`best_cn8_run8*.pt`. New relative to run 6: a coverage-accuracy curve with the threshold taken from
+clean val, a per-source breakdown (HAM10000 / ISIC 2019 / PAD-UFES-20), and full seven-class
+probability vectors **for every variant** in the CSVs. ~4 h on an A100. Pipeline smoke test:
+`--clean-folds 0 --epochs 3 --samples-per-epoch 4000 --bootstrap 100`.
+
+## Selective mode for the run 6 pair (`selective_mode_run6_pair_colab.py`)
+
+Measures what the deployment pair (`best_cn42_run6.pt` + `best_b3_run6.pt`, equal weights)
+scores when it is allowed to abstain. Run 6 saved the full seven-class probability vectors
+only for the three-seed ensemble, so the pair's confidence (its largest class probability)
+had to be recomputed; this script does that and nothing else - no training, no selection on
+the test set.
+
+The confidence threshold is a quantile of the **clean validation** confidences and is applied
+to the primary test subset unchanged, so the achieved test coverage differs from the target.
+Picking the threshold on the test set would be tuning on the test set.
+
+The photo lists come from run 6's own `val_predictions.csv` / `test_predictions.csv`, and every
+file is checked, so the measurement either runs on exactly run 6's images or refuses to run. If
+`/content` was wiped, the script rebuilds **only** val and test (~2.8k photos) through run 6's own
+collection and split code - the ISIC Archive tar and manifest are not needed, because archive
+photos only ever went into train - and stores them on Drive as `valtest_run6.tar` so the next
+run just unpacks them. `--no-rebuild` turns that off.
+
+```python
+sys.argv = ["selective_mode_run6_pair_colab.py"]
+exec(open("selective_mode_run6_pair_colab.py").read())
+```
+
+Needs `train_run6_seeds_fixres_colab.py` next to it (or `--run6-script`) and a Kaggle token if a
+rebuild is required. ~4 min on an A100 once the photos are present. Output:
+`selective_mode_summary.json` in the export dir. Result (2026-09-21): accuracy 0.8153 and
+balanced accuracy 0.8283 at 90.1% coverage, against 0.7689 / 0.7765 at full coverage; at full
+coverage it reproduces run 6's numbers to the digit. Useful flags: `--drive-root`, `--data-dir`,
+`--rebuild-dir`, `--valtest-tar`, `--skip-download`, `--batch`, `--workers`.
+
 ## Deploying a trained classifier to the backend
 
 `backend/main.py` picks the Stage B backend via `DERMAVISION_CLASSIFICATION_BACKEND`:

@@ -1,0 +1,12 @@
+{
+  "backbone": "efficientnet_b5",
+  "temperature": 1.0019605159759521,
+  "val_nll_before": 0.9182339906692505,
+  "val_nll_after": 0.918498694896698,
+  "test_nev_to_mel_false_positives": 34,
+  "test_nev_to_mel_avg_confidence_before": 0.5621833801269531,
+  "test_nev_to_mel_avg_confidence_after": 0.5614786148071289,
+  "test_nev_to_mel_flagged_uncertain_before": 28,
+  "test_nev_to_mel_flagged_uncertain_after": 28,
+  "note": "Argmax/accuracy/recall are unchanged by temperature scaling -- this only affects reported confidence, i.e. whether DERMAVISION_CLASSIFICATION_THRESHOLD (0.65) flags a prediction as uncertain."
+}

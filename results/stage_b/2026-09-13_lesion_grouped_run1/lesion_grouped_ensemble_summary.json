@@ -1,0 +1,1347 @@
+{
+  "data_dir": "/content/dermavision_lesion_grouped/lesion_grouped_cls",
+  "checkpoints": {
+    "efficientnet_b3": "/content/dermavision_lesion_grouped/export/best_efficientnet_b3_lesiongrouped.pt",
+    "convnext_tiny": "/content/dermavision_lesion_grouped/export/best_convnext_tiny_lesiongrouped.pt"
+  },
+  "recipes": {
+    "efficientnet_b3": {
+      "epochs": 30,
+      "patience": 8,
+      "weight_decay": 0.0001,
+      "dropout": 0.2,
+      "label_smoothing": 0.1,
+      "class_weight_power": 1.0,
+      "imgsz": 224,
+      "batch": 64,
+      "lr": 0.0003,
+      "warmup_epochs": 0
+    },
+    "convnext_tiny": {
+      "epochs": 30,
+      "patience": 8,
+      "weight_decay": 0.0001,
+      "dropout": 0.2,
+      "label_smoothing": 0.1,
+      "class_weight_power": 1.0,
+      "imgsz": 224,
+      "batch": 48,
+      "lr": 0.0001,
+      "warmup_epochs": 2
+    }
+  },
+  "ensemble_weight_convnext": 0.5,
+  "split_caps": {
+    "val": 300,
+    "test": 300,
+    "train": 3000
+  },
+  "val_thresholds": {
+    "malignant": {
+      "0.9": 0.17825165390968323,
+      "0.95": 0.08700444549322128,
+      "0.98": 0.060602735728025436
+    },
+    "needs_consultation": {
+      "0.9": 0.2682203948497772,
+      "0.95": 0.16322043538093567,
+      "0.98": 0.08962452411651611
+    },
+    "melanoma": {
+      "0.9": 0.06433354318141937,
+      "0.95": 0.04604712128639221,
+      "0.98": 0.026226326823234558
+    }
+  },
+  "calibration": {
+    "temperature": 0.6600907093485542,
+    "ece_val_before": 0.2199662314827035,
+    "ece_val_after": 0.09206479013550516,
+    "ece_test_before": 0.20710885621224545,
+    "ece_test_after": 0.08210149910733536,
+    "uncertainty_flag_test_before": {
+      "flag_rate": 0.8662913441238564,
+      "accuracy_unflagged": 0.9105263157894737,
+      "accuracy_flagged": 0.6978066612510154,
+      "missed_cancers_total": 123,
+      "missed_cancers_flagged": 119
+    },
+    "uncertainty_flag_test_after": {
+      "flag_rate": 0.43209007741027444,
+      "accuracy_unflagged": 0.8451053283767038,
+      "accuracy_flagged": 0.5749185667752443,
+      "missed_cancers_total": 122,
+      "missed_cancers_flagged": 78
+    }
+  },
+  "results": {
+    "new_ensemble/test/all": {
+      "argmax": {
+        "n": 1421,
+        "n_per_class": {
+          "actinic_keratoses": 178,
+          "basal_cell_carcinoma": 304,
+          "benign_keratosis_like": 287,
+          "dermatofibroma": 24,
+          "melanocytic_nevus": 302,
+          "melanoma": 300,
+          "vascular_lesion": 26
+        },
+        "accuracy": 0.7262491203377903,
+        "accuracy_ci95": [
+          0.7024788242274872,
+          0.7487994090863072
+        ],
+        "balanced_accuracy": 0.7223888400200853,
+        "macro_f1": 0.6698012445652062,
+        "recall_per_class": {
+          "actinic_keratoses": 0.5674157303370787,
+          "basal_cell_carcinoma": 0.8355263157894737,
+          "benign_keratosis_like": 0.6689895470383276,
+          "dermatofibroma": 0.5,
+          "melanocytic_nevus": 0.7814569536423841,
+          "melanoma": 0.7033333333333334,
+          "vascular_lesion": 1.0
+        },
+        "melanoma_recall_ci95": [
+          0.649335553589633,
+          0.7521894515446212
+        ],
+        "mel_to_nev": "53/300",
+        "nev_to_mel": "35/302",
+        "confusion_matrix": [
+          [
+            101,
+            52,
+            17,
+            4,
+            1,
+            3,
+            0
+          ],
+          [
+            12,
+            254,
+            20,
+            1,
+            2,
+            8,
+            7
+          ],
+          [
+            30,
+            13,
+            192,
+            9,
+            20,
+            22,
+            1
+          ],
+          [
+            0,
+            3,
+            1,
+            12,
+            1,
+            7,
+            0
+          ],
+          [
+            1,
+            4,
+            6,
+            12,
+            236,
+            35,
+            8
+          ],
+          [
+            5,
+            8,
+            14,
+            3,
+            53,
+            211,
+            6
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            26
+          ]
+        ]
+      },
+      "binary": {
+        "malignant": {
+          "n_positive": 604,
+          "n_negative": 817,
+          "current_rule_argmax": {
+            "tp": 481,
+            "fn": 123,
+            "fp": 139,
+            "tn": 678,
+            "sensitivity": 0.7963576158940397,
+            "sensitivity_ci95": [
+              0.7624152040530798,
+              0.8265540274045895
+            ],
+            "specificity": 0.8298653610771114,
+            "specificity_ci95": [
+              0.802569719325526,
+              0.8540734137710423
+            ],
+            "false_alarms_per_100_benign": 17.0,
+            "benign_flagged_per_detected_cancer_at_prevalence": {
+              "0.01": 21.15,
+              "0.05": 4.06
+            }
+          },
+          "auroc": 0.8859014160999296,
+          "auroc_ci95": [
+            0.8682867647342124,
+            0.9027411014193886
+          ],
+          "pauc": 0.12602195076479117,
+          "pauc_max": 0.19999999999999996,
+          "pauc_ci95": [
+            0.1160450907406167,
+            0.13684295015178818
+          ],
+          "operating_points_val_thresholds": {
+            "0.9": {
+              "threshold": 0.17825165390968323,
+              "tp": 537,
+              "fn": 67,
+              "fp": 250,
+              "tn": 567,
+              "sensitivity": 0.8890728476821192,
+              "sensitivity_ci95": [
+                0.8615271067587095,
+                0.9117006552108563
+              ],
+              "specificity": 0.6940024479804161,
+              "specificity_ci95": [
+                0.6615556481709319,
+                0.7246333558951388
+              ],
+              "false_alarms_per_100_benign": 30.6,
+              "benign_flagged_per_detected_cancer_at_prevalence": {
+                "0.01": 34.07,
+                "0.05": 6.54
+              }
+            },
+            "0.95": {
+              "threshold": 0.08700444549322128,
+              "tp": 571,
+              "fn": 33,
+              "fp": 372,
+              "tn": 445,
+              "sensitivity": 0.945364238410596,
+              "sensitivity_ci95": [
+                0.9242640311683991,
+                0.9608349814691038
+              ],
+              "specificity": 0.5446756425948592,
+              "specificity_ci95": [
+                0.5103971961164532,
+                0.5785359183845663
+              ],
+              "false_alarms_per_100_benign": 45.5,
+              "benign_flagged_per_detected_cancer_at_prevalence": {
+                "0.01": 47.68,
+                "0.05": 9.15
+              }
+            },
+            "0.98": {
+              "threshold": 0.060602735728025436,
+              "tp": 590,
+              "fn": 14,
+              "fp": 449,
+              "tn": 368,
+              "sensitivity": 0.9768211920529801,
+              "sensitivity_ci95": [
+                0.9614716226509528,
+                0.9861436771245151
+              ],
+              "specificity": 0.4504283965728274,
+              "specificity_ci95": [
+                0.41662259368615473,
+                0.4846981970729881
+              ],
+              "false_alarms_per_100_benign": 55.0,
+              "benign_flagged_per_detected_cancer_at_prevalence": {
+                "0.01": 55.7,
+                "0.05": 10.69
+              }
+            }
+          }
+        },
+        "needs_consultation": {
+          "n_positive": 782,
+          "n_negative": 639,
+          "current_rule_argmax": {
+            "tp": 654,
+            "fn": 128,
+            "fp": 115,
+            "tn": 524,
+            "sensitivity": 0.8363171355498721,
+            "sensitivity_ci95": [
+              0.8087520874980545,
+              0.8605939995505312
+            ],
+            "specificity": 0.8200312989045383,
+            "specificity_ci95": [
+              0.7883599279366719,
+              0.8478776770969786
+            ],
+            "false_alarms_per_100_benign": 18.0,
+            "benign_flagged_per_detected_cancer_at_prevalence": {
+              "0.01": 21.3,
+              "0.05": 4.09
+            }
+          },
+          "auroc": 0.8981764986051575,
+          "auroc_ci95": [
+            0.8804682766206331,
+            0.9144345911592116
+          ],
+          "pauc": 0.13176678713943218,
+          "pauc_max": 0.19999999999999996,
+          "pauc_ci95": [
+            0.12280788375602267,
+            0.1409957321149957
+          ],
+          "operating_points_val_thresholds": {
+            "0.9": {
+              "threshold": 0.2682203948497772,
+              "tp": 699,
+              "fn": 83,
+              "fp": 174,
+              "tn": 465,
+              "sensitivity": 0.8938618925831202,
+              "sensitivity_ci95": [
+                0.8703148707469973,
+                0.9135581133251108
+              ],
+              "specificity": 0.7276995305164319,
+              "specificity_ci95": [
+                0.6919003555674064,
+                0.7607772558379537
+              ],
+              "false_alarms_per_100_benign": 27.2,
+              "benign_flagged_per_detected_cancer_at_prevalence": {
+                "0.01": 30.16,
+                "0.05": 5.79
+              }
+            },
+            "0.95": {
+              "threshold": 0.16322043538093567,
+              "tp": 729,
+              "fn": 53,
+              "fp": 240,
+              "tn": 399,
+              "sensitivity": 0.9322250639386189,
+              "sensitivity_ci95": [
+                0.9124110419267584,
+                0.9478132068276979
+              ],
+              "specificity": 0.6244131455399061,
+              "specificity_ci95": [
+                0.5862257697687168,
+                0.661113543679573
+              ],
+              "false_alarms_per_100_benign": 37.6,
+              "benign_flagged_per_detected_cancer_at_prevalence": {
+                "0.01": 39.89,
+                "0.05": 7.65
+              }
+            },
+            "0.98": {
+              "threshold": 0.08962452411651611,
+              "tp": 765,
+              "fn": 17,
+              "fp": 358,
+              "tn": 281,
+              "sensitivity": 0.9782608695652174,
+              "sensitivity_ci95": [
+                0.9654620980725183,
+                0.986383668300756
+              ],
+              "specificity": 0.4397496087636933,
+              "specificity_ci95": [
+                0.4017374348350745,
+                0.4784818913566343
+              ],
+              "false_alarms_per_100_benign": 56.0,
+              "benign_flagged_per_detected_cancer_at_prevalence": {
+                "0.01": 56.7,
+                "0.05": 10.88
+              }
+            }
+          }
+        },
+        "melanoma": {
+          "n_positive": 300,
+          "n_negative": 1121,
+          "current_rule_argmax": {
+            "tp": 211,
+            "fn": 89,
+            "fp": 75,
+            "tn": 1046,
+            "sensitivity": 0.7033333333333334,
+            "sensitivity_ci95": [
+              0.649335553589633,
+              0.7521894515446212
+            ],
+            "specificity": 0.9330954504906334,
+            "specificity_ci95": [
+              0.9169399749029633,
+              0.9462926793658689
+            ],
+            "false_alarms_per_100_benign": 6.7,
+            "benign_flagged_per_detected_cancer_at_prevalence": {
+              "0.01": 9.42,
+              "0.05": 1.81
+            }
+          },
+          "auroc": 0.9184745762711864,
+          "auroc_ci95": [
+            0.9006770027760018,
+            0.9357160151684648
+          ],
+          "pauc": 0.1395569432054713,
+          "pauc_max": 0.19999999999999996,
+          "pauc_ci95": [
+            0.12756495385940161,
+            0.15129318802075625
+          ],
+          "operating_points_val_thresholds": {
+            "0.9": {
+              "threshold": 0.06433354318141937,
+              "tp": 273,
+              "fn": 27,
+              "fp": 289,
+              "tn": 832,
+              "sensitivity": 0.91,
+              "sensitivity_ci95": [
+                0.8722221947968226,
+                0.9374101926050341
+              ],
+              "specificity": 0.7421944692239072,
+              "specificity_ci95": [
+                0.7157907309597513,
+                0.7669439047436224
+              ],
+              "false_alarms_per_100_benign": 25.8,
+              "benign_flagged_per_detected_cancer_at_prevalence": {
+                "0.01": 28.05,
+                "0.05": 5.38
+              }
+            },
+            "0.95": {
+              "threshold": 0.04604712128639221,
+              "tp": 286,
+              "fn": 14,
+              "fp": 352,
+              "tn": 769,
+              "sensitivity": 0.9533333333333334,
+              "sensitivity_ci95": [
+                0.9232019646862172,
+                0.9720013254491692
+              ],
+              "specificity": 0.6859946476360392,
+              "specificity_ci95": [
+                0.6582288977615156,
+                0.7124899661211856
+              ],
+              "false_alarms_per_100_benign": 31.4,
+              "benign_flagged_per_detected_cancer_at_prevalence": {
+                "0.01": 32.61,
+                "0.05": 6.26
+              }
+            },
+            "0.98": {
+              "threshold": 0.026226326823234558,
+              "tp": 290,
+              "fn": 10,
+              "fp": 465,
+              "tn": 656,
+              "sensitivity": 0.9666666666666667,
+              "sensitivity_ci95": [
+                0.9397375485424309,
+                0.9817952501263492
+              ],
+              "specificity": 0.5851917930419268,
+              "specificity_ci95": [
+                0.5561066213674684,
+                0.6136950644876777
+              ],
+              "false_alarms_per_100_benign": 41.5,
+              "benign_flagged_per_detected_cancer_at_prevalence": {
+                "0.01": 42.48,
+                "0.05": 8.15
+              }
+            }
+          }
+        }
+      },
+      "ece_top1": 0.20710885621224545,
+      "uncertainty_flag": {
+        "flag_rate": 0.8662913441238564,
+        "accuracy_unflagged": 0.9105263157894737,
+        "accuracy_flagged": 0.6978066612510154,
+        "missed_cancers_total": 123,
+        "missed_cancers_flagged": 119
+      }
+    },
+    "new_ensemble/test/dermoscopy": {
+      "argmax": {
+        "n": 1257,
+        "n_per_class": {
+          "actinic_keratoses": 104,
+          "basal_cell_carcinoma": 243,
+          "benign_keratosis_like": 267,
+          "dermatofibroma": 24,
+          "melanocytic_nevus": 298,
+          "melanoma": 295,
+          "vascular_lesion": 26
+        },
+        "accuracy": 0.7151949085123309,
+        "accuracy_ci95": [
+          0.6896184253935246,
+          0.7394600567885353
+        ],
+        "balanced_accuracy": 0.6973808397375387,
+        "macro_f1": 0.6462830945297526,
+        "recall_per_class": {
+          "actinic_keratoses": 0.40384615384615385,
+          "basal_cell_carcinoma": 0.8353909465020576,
+          "benign_keratosis_like": 0.6554307116104869,
+          "dermatofibroma": 0.5,
+          "melanocytic_nevus": 0.7785234899328859,
+          "melanoma": 0.7084745762711865,
+          "vascular_lesion": 1.0
+        },
+        "melanoma_recall_ci95": [
+          0.6541978734762196,
+          0.7573914099434919
+        ],
+        "mel_to_nev": "53/295",
+        "nev_to_mel": "35/298",
+        "confusion_matrix": [
+          [
+            42,
+            38,
+            16,
+            4,
+            1,
+            3,
+            0
+          ],
+          [
+            7,
+            203,
+            16,
+            1,
+            2,
+            8,
+            6
+          ],
+          [
+            28,
+            12,
+            175,
+            9,
+            20,
+            22,
+            1
+          ],
+          [
+            0,
+            3,
+            1,
+            12,
+            1,
+            7,
+            0
+          ],
+          [
+            1,
+            4,
+            6,
+            12,
+            232,
+            35,
+            8
+          ],
+          [
+            4,
+            8,
+            12,
+            3,
+            53,
+            209,
+            6
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            26
+          ]
+        ]
+      },
+      "binary": {
+        "malignant": {
+          "n_positive": 538,
+          "n_negative": 719,
+          "current_rule_argmax": {
+            "tp": 428,
+            "fn": 110,
+            "fp": 124,
+            "tn": 595,
+            "sensitivity": 0.7955390334572491,
+            "sensitivity_ci95": [
+              0.7594200360353937,
+              0.8274673495031107
+            ],
+            "specificity": 0.827538247566064,
+            "specificity_ci95": [
+              0.7982018643657827,
+              0.8533931738832612
+            ],
+            "false_alarms_per_100_benign": 17.2,
+            "benign_flagged_per_detected_cancer_at_prevalence": {
+              "0.01": 21.46,
+              "0.05": 4.12
+            }
+          },
+          "auroc": 0.8871263785410344,
+          "auroc_ci95": [
+            0.8697860425212456,
+            0.9038091009550765
+          ],
+          "pauc": 0.12638009213540075,
+          "pauc_max": 0.19999999999999996,
+          "pauc_ci95": [
+            0.11497424052318705,
+            0.1368322913371115
+          ],
+          "operating_points_val_thresholds": {
+            "0.9": {
+              "threshold": 0.17825165390968323,
+              "tp": 478,
+              "fn": 60,
+              "fp": 225,
+              "tn": 494,
+              "sensitivity": 0.8884758364312267,
+              "sensitivity_ci95": [
+                0.8590739016102932,
+                0.9123692655440928
+              ],
+              "specificity": 0.6870653685674548,
+              "specificity_ci95": [
+                0.6522531812268739,
+                0.7198892079217307
+              ],
+              "false_alarms_per_100_benign": 31.3,
+              "benign_flagged_per_detected_cancer_at_prevalence": {
+                "0.01": 34.87,
+                "0.05": 6.69
+              }
+            },
+            "0.95": {
+              "threshold": 0.08700444549322128,
+              "tp": 511,
+              "fn": 27,
+              "fp": 333,
+              "tn": 386,
+              "sensitivity": 0.949814126394052,
+              "sensitivity_ci95": [
+                0.9279668462028905,
+                0.9652831368179777
+              ],
+              "specificity": 0.5368567454798331,
+              "specificity_ci95": [
+                0.500308919564666,
+                0.5730128151003006
+              ],
+              "false_alarms_per_100_benign": 46.3,
+              "benign_flagged_per_detected_cancer_at_prevalence": {
+                "0.01": 48.27,
+                "0.05": 9.26
+              }
+            },
+            "0.98": {
+              "threshold": 0.060602735728025436,
+              "tp": 527,
+              "fn": 11,
+              "fp": 405,
+              "tn": 314,
+              "sensitivity": 0.9795539033457249,
+              "sensitivity_ci95": [
+                0.9637621165945243,
+                0.9885457165434262
+              ],
+              "specificity": 0.43671766342141866,
+              "specificity_ci95": [
+                0.40089495565938593,
+                0.47321300934982236
+              ],
+              "false_alarms_per_100_benign": 56.3,
+              "benign_flagged_per_detected_cancer_at_prevalence": {
+                "0.01": 56.93,
+                "0.05": 10.93
+              }
+            }
+          }
+        },
+        "needs_consultation": {
+          "n_positive": 642,
+          "n_negative": 615,
+          "current_rule_argmax": {
+            "tp": 522,
+            "fn": 120,
+            "fp": 112,
+            "tn": 503,
+            "sensitivity": 0.8130841121495327,
+            "sensitivity_ci95": [
+              0.7810976323445885,
+              0.8413460132799732
+            ],
+            "specificity": 0.8178861788617886,
+            "specificity_ci95": [
+              0.785441119142963,
+              0.8463845370508029
+            ],
+            "false_alarms_per_100_benign": 18.2,
+            "benign_flagged_per_detected_cancer_at_prevalence": {
+              "0.01": 22.17,
+              "0.05": 4.26
+            }
+          },
+          "auroc": 0.8845351163792011,
+          "auroc_ci95": [
+            0.8649018817159179,
+            0.9014235795158886
+          ],
+          "pauc": 0.1262072284274244,
+          "pauc_max": 0.19999999999999996,
+          "pauc_ci95": [
+            0.11618721632549212,
+            0.13673890943671552
+          ],
+          "operating_points_val_thresholds": {
+            "0.9": {
+              "threshold": 0.2682203948497772,
+              "tp": 562,
+              "fn": 80,
+              "fp": 169,
+              "tn": 446,
+              "sensitivity": 0.8753894080996885,
+              "sensitivity_ci95": [
+                0.8475863569948393,
+                0.8987266708435656
+              ],
+              "specificity": 0.7252032520325203,
+              "specificity_ci95": [
+                0.688605080693922,
+                0.7590054225430939
+              ],
+              "false_alarms_per_100_benign": 27.5,
+              "benign_flagged_per_detected_cancer_at_prevalence": {
+                "0.01": 31.08,
+                "0.05": 5.96
+              }
+            },
+            "0.95": {
+              "threshold": 0.16322043538093567,
+              "tp": 591,
+              "fn": 51,
+              "fp": 233,
+              "tn": 382,
+              "sensitivity": 0.9205607476635514,
+              "sensitivity_ci95": [
+                0.8970533952352244,
+                0.939064934708217
+              ],
+              "specificity": 0.6211382113821138,
+              "specificity_ci95": [
+                0.5821579268441198,
+                0.6586145099151414
+              ],
+              "false_alarms_per_100_benign": 37.9,
+              "benign_flagged_per_detected_cancer_at_prevalence": {
+                "0.01": 40.74,
+                "0.05": 7.82
+              }
+            },
+            "0.98": {
+              "threshold": 0.08962452411651611,
+              "tp": 627,
+              "fn": 15,
+              "fp": 347,
+              "tn": 268,
+              "sensitivity": 0.9766355140186916,
+              "sensitivity_ci95": [
+                0.9618100725545355,
+                0.9857907013813645
+              ],
+              "specificity": 0.43577235772357725,
+              "specificity_ci95": [
+                0.3971008366049341,
+                0.47524129424082684
+              ],
+              "false_alarms_per_100_benign": 56.4,
+              "benign_flagged_per_detected_cancer_at_prevalence": {
+                "0.01": 57.19,
+                "0.05": 10.98
+              }
+            }
+          }
+        },
+        "melanoma": {
+          "n_positive": 295,
+          "n_negative": 962,
+          "current_rule_argmax": {
+            "tp": 209,
+            "fn": 86,
+            "fp": 75,
+            "tn": 887,
+            "sensitivity": 0.7084745762711865,
+            "sensitivity_ci95": [
+              0.6541978734762196,
+              0.7573914099434919
+            ],
+            "specificity": 0.922037422037422,
+            "specificity_ci95": [
+              0.9033665651484186,
+              0.9373510017900939
+            ],
+            "false_alarms_per_100_benign": 7.8,
+            "benign_flagged_per_detected_cancer_at_prevalence": {
+              "0.01": 10.89,
+              "0.05": 2.09
+            }
+          },
+          "auroc": 0.9110821382007822,
+          "auroc_ci95": [
+            0.8922886423547935,
+            0.9299004333041517
+          ],
+          "pauc": 0.1343387716269072,
+          "pauc_max": 0.19999999999999996,
+          "pauc_ci95": [
+            0.12175690193633859,
+            0.1477896601728856
+          ],
+          "operating_points_val_thresholds": {
+            "0.9": {
+              "threshold": 0.06433354318141937,
+              "tp": 271,
+              "fn": 24,
+              "fp": 283,
+              "tn": 679,
+              "sensitivity": 0.9186440677966101,
+              "sensitivity_ci95": [
+                0.8818028169153063,
+                0.944722004260862
+              ],
+              "specificity": 0.7058212058212058,
+              "specificity_ci95": [
+                0.6762529273663707,
+                0.7337521914854161
+              ],
+              "false_alarms_per_100_benign": 29.4,
+              "benign_flagged_per_detected_cancer_at_prevalence": {
+                "0.01": 31.7,
+                "0.05": 6.08
+              }
+            },
+            "0.95": {
+              "threshold": 0.04604712128639221,
+              "tp": 282,
+              "fn": 13,
+              "fp": 345,
+              "tn": 617,
+              "sensitivity": 0.9559322033898305,
+              "sensitivity_ci95": [
+                0.9260737601016252,
+                0.9740686564829467
+              ],
+              "specificity": 0.6413721413721414,
+              "specificity_ci95": [
+                0.6105577609353475,
+                0.6710619166598192
+              ],
+              "false_alarms_per_100_benign": 35.9,
+              "benign_flagged_per_detected_cancer_at_prevalence": {
+                "0.01": 37.14,
+                "0.05": 7.13
+              }
+            },
+            "0.98": {
+              "threshold": 0.026226326823234558,
+              "tp": 286,
+              "fn": 9,
+              "fp": 452,
+              "tn": 510,
+              "sensitivity": 0.9694915254237289,
+              "sensitivity_ci95": [
+                0.943044331893146,
+                0.983868119385391
+              ],
+              "specificity": 0.5301455301455301,
+              "specificity_ci95": [
+                0.4985491950257799,
+                0.5615020597555425
+              ],
+              "false_alarms_per_100_benign": 47.0,
+              "benign_flagged_per_detected_cancer_at_prevalence": {
+                "0.01": 47.98,
+                "0.05": 9.21
+              }
+            }
+          }
+        }
+      },
+      "ece_top1": 0.2037127745369643,
+      "uncertainty_flag": {
+        "flag_rate": 0.8862370723945903,
+        "accuracy_unflagged": 0.8881118881118881,
+        "accuracy_flagged": 0.6929982046678635,
+        "missed_cancers_total": 110,
+        "missed_cancers_flagged": 107
+      }
+    },
+    "new_ensemble/test/smartphone": {
+      "argmax": {
+        "n": 164,
+        "n_per_class": {
+          "actinic_keratoses": 74,
+          "basal_cell_carcinoma": 61,
+          "benign_keratosis_like": 20,
+          "dermatofibroma": 0,
+          "melanocytic_nevus": 4,
+          "melanoma": 5,
+          "vascular_lesion": 0
+        },
+        "accuracy": 0.8109756097560976,
+        "accuracy_ci95": [
+          0.7441980849851095,
+          0.8635177613843246
+        ],
+        "balanced_accuracy": 0.7766725742135578,
+        "macro_f1": 0.796836976615834,
+        "recall_per_class": {
+          "actinic_keratoses": 0.7972972972972973,
+          "basal_cell_carcinoma": 0.8360655737704918,
+          "benign_keratosis_like": 0.85,
+          "melanocytic_nevus": 1.0,
+          "melanoma": 0.4
+        },
+        "melanoma_recall_ci95": [
+          0.1176182311592533,
+          0.769280067791163
+        ],
+        "mel_to_nev": "0/5",
+        "nev_to_mel": "0/4",
+        "confusion_matrix": [
+          [
+            59,
+            14,
+            1,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            5,
+            51,
+            4,
+            0,
+            0,
+            0,
+            1
+          ],
+          [
+            2,
+            1,
+            17,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            4,
+            0,
+            0
+          ],
+          [
+            1,
+            0,
+            2,
+            0,
+            0,
+            2,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0
+          ]
+        ]
+      },
+      "binary": {
+        "malignant": {
+          "n_positive": 66,
+          "n_negative": 98,
+          "current_rule_argmax": {
+            "tp": 53,
+            "fn": 13,
+            "fp": 15,
+            "tn": 83,
+            "sensitivity": 0.803030303030303,
+            "sensitivity_ci95": [
+              0.6916098449524694,
+              0.8811147203495856
+            ],
+            "specificity": 0.8469387755102041,
+            "specificity_ci95": [
+              0.762709561432064,
+              0.9049940096037408
+            ],
+            "false_alarms_per_100_benign": 15.3,
+            "benign_flagged_per_detected_cancer_at_prevalence": {
+              "0.01": 18.87,
+              "0.05": 3.62
+            }
+          },
+          "auroc": 0.8770871985157699,
+          "auroc_ci95": [
+            0.8239494922002317,
+            0.9259272355807009
+          ],
+          "pauc": 0.12303648732220156,
+          "pauc_max": 0.19999999999999996,
+          "pauc_ci95": [
+            0.09208556564154283,
+            0.15405818063425583
+          ],
+          "operating_points_val_thresholds": {
+            "0.9": {
+              "threshold": 0.17825165390968323,
+              "tp": 59,
+              "fn": 7,
+              "fp": 25,
+              "tn": 73,
+              "sensitivity": 0.8939393939393939,
+              "sensitivity_ci95": [
+                0.7968747426118539,
+                0.9476671922808175
+              ],
+              "specificity": 0.7448979591836735,
+              "specificity_ci95": [
+                0.6504935848573878,
+                0.820826582932592
+              ],
+              "false_alarms_per_100_benign": 25.5,
+              "benign_flagged_per_detected_cancer_at_prevalence": {
+                "0.01": 28.25,
+                "0.05": 5.42
+              }
+            },
+            "0.95": {
+              "threshold": 0.08700444549322128,
+              "tp": 60,
+              "fn": 6,
+              "fp": 39,
+              "tn": 59,
+              "sensitivity": 0.9090909090909091,
+              "sensitivity_ci95": [
+                0.8155105617491718,
+                0.9576676014086023
+              ],
+              "specificity": 0.6020408163265306,
+              "specificity_ci95": [
+                0.50304770600903,
+                0.6933356972367949
+              ],
+              "false_alarms_per_100_benign": 39.8,
+              "benign_flagged_per_detected_cancer_at_prevalence": {
+                "0.01": 43.34,
+                "0.05": 8.32
+              }
+            },
+            "0.98": {
+              "threshold": 0.060602735728025436,
+              "tp": 63,
+              "fn": 3,
+              "fp": 44,
+              "tn": 54,
+              "sensitivity": 0.9545454545454546,
+              "sensitivity_ci95": [
+                0.8746648398478928,
+                0.9844220081051896
+              ],
+              "specificity": 0.5510204081632653,
+              "specificity_ci95": [
+                0.45247368335883686,
+                0.6457180182640755
+              ],
+              "false_alarms_per_100_benign": 44.9,
+              "benign_flagged_per_detected_cancer_at_prevalence": {
+                "0.01": 46.57,
+                "0.05": 8.94
+              }
+            }
+          }
+        },
+        "needs_consultation": {
+          "n_positive": 140,
+          "n_negative": 24,
+          "current_rule_argmax": {
+            "tp": 132,
+            "fn": 8,
+            "fp": 3,
+            "tn": 21,
+            "sensitivity": 0.9428571428571428,
+            "sensitivity_ci95": [
+              0.8912955111799957,
+              0.9707638652451832
+            ],
+            "specificity": 0.875,
+            "specificity_ci95": [
+              0.6899571185214243,
+              0.9565574496068442
+            ],
+            "false_alarms_per_100_benign": 12.5,
+            "benign_flagged_per_detected_cancer_at_prevalence": {
+              "0.01": 13.12,
+              "0.05": 2.52
+            }
+          },
+          "auroc": 0.9738095238095238,
+          "auroc_ci95": [
+            0.946654849439776,
+            0.9935997291795245
+          ],
+          "pauc": 0.17380952380952375,
+          "pauc_max": 0.19999999999999996,
+          "pauc_ci95": [
+            0.14835161307798572,
+            0.19278113395508206
+          ],
+          "operating_points_val_thresholds": {
+            "0.9": {
+              "threshold": 0.2682203948497772,
+              "tp": 137,
+              "fn": 3,
+              "fp": 5,
+              "tn": 19,
+              "sensitivity": 0.9785714285714285,
+              "sensitivity_ci95": [
+                0.9388941646595887,
+                0.9926861292192335
+              ],
+              "specificity": 0.7916666666666666,
+              "specificity_ci95": [
+                0.5952915551476452,
+                0.9075531089521192
+              ],
+              "false_alarms_per_100_benign": 20.8,
+              "benign_flagged_per_detected_cancer_at_prevalence": {
+                "0.01": 21.08,
+                "0.05": 4.05
+              }
+            },
+            "0.95": {
+              "threshold": 0.16322043538093567,
+              "tp": 138,
+              "fn": 2,
+              "fp": 7,
+              "tn": 17,
+              "sensitivity": 0.9857142857142858,
+              "sensitivity_ci95": [
+                0.9494108358295452,
+                0.996073641540006
+              ],
+              "specificity": 0.7083333333333334,
+              "specificity_ci95": [
+                0.508319363412903,
+                0.8508553966583573
+              ],
+              "false_alarms_per_100_benign": 29.2,
+              "benign_flagged_per_detected_cancer_at_prevalence": {
+                "0.01": 29.29,
+                "0.05": 5.62
+              }
+            },
+            "0.98": {
+              "threshold": 0.08962452411651611,
+              "tp": 138,
+              "fn": 2,
+              "fp": 11,
+              "tn": 13,
+              "sensitivity": 0.9857142857142858,
+              "sensitivity_ci95": [
+                0.9494108358295452,
+                0.996073641540006
+              ],
+              "specificity": 0.5416666666666666,
+              "specificity_ci95": [
+                0.35074553553106635,
+                0.7210894164831857
+              ],
+              "false_alarms_per_100_benign": 45.8,
+              "benign_flagged_per_detected_cancer_at_prevalence": {
+                "0.01": 46.03,
+                "0.05": 8.83
+              }
+            }
+          }
+        },
+        "melanoma": {
+          "n_positive": 5,
+          "n_negative": 159,
+          "current_rule_argmax": {
+            "tp": 2,
+            "fn": 3,
+            "fp": 0,
+            "tn": 159,
+            "sensitivity": 0.4,
+            "sensitivity_ci95": [
+              0.1176182311592533,
+              0.769280067791163
+            ],
+            "specificity": 1.0,
+            "specificity_ci95": [
+              0.9764089765760101,
+              1.0
+            ],
+            "false_alarms_per_100_benign": 0.0,
+            "benign_flagged_per_detected_cancer_at_prevalence": {
+              "0.01": 0.0,
+              "0.05": 0.0
+            }
+          },
+          "auroc": 0.9471698113207547,
+          "auroc_ci95": [
+            0.8716356107660456,
+            0.9969135802469136
+          ],
+          "pauc": 0.16603773584905657,
+          "pauc_max": 0.19999999999999996,
+          "pauc_ci95": [
+            0.1565217391304348,
+            0.19875776397515527
+          ],
+          "operating_points_val_thresholds": {
+            "0.9": {
+              "threshold": 0.06433354318141937,
+              "tp": 2,
+              "fn": 3,
+              "fp": 6,
+              "tn": 153,
+              "sensitivity": 0.4,
+              "sensitivity_ci95": [
+                0.1176182311592533,
+                0.769280067791163
+              ],
+              "specificity": 0.9622641509433962,
+              "specificity_ci95": [
+                0.9201249259502662,
+                0.9825928071105734
+              ],
+              "false_alarms_per_100_benign": 3.8,
+              "benign_flagged_per_detected_cancer_at_prevalence": {
+                "0.01": 9.34,
+                "0.05": 1.79
+              }
+            },
+            "0.95": {
+              "threshold": 0.04604712128639221,
+              "tp": 4,
+              "fn": 1,
+              "fp": 7,
+              "tn": 152,
+              "sensitivity": 0.8,
+              "sensitivity_ci95": [
+                0.3755282641185388,
+                0.9637768390302125
+              ],
+              "specificity": 0.9559748427672956,
+              "specificity_ci95": [
+                0.911922505949992,
+                0.9785133531916526
+              ],
+              "false_alarms_per_100_benign": 4.4,
+              "benign_flagged_per_detected_cancer_at_prevalence": {
+                "0.01": 5.45,
+                "0.05": 1.05
+              }
+            },
+            "0.98": {
+              "threshold": 0.026226326823234558,
+              "tp": 4,
+              "fn": 1,
+              "fp": 13,
+              "tn": 146,
+              "sensitivity": 0.8,
+              "sensitivity_ci95": [
+                0.3755282641185388,
+                0.9637768390302125
+              ],
+              "specificity": 0.9182389937106918,
+              "specificity_ci95": [
+                0.8651464525228497,
+                0.9515981631036242
+              ],
+              "false_alarms_per_100_benign": 8.2,
+              "benign_flagged_per_detected_cancer_at_prevalence": {
+                "0.01": 10.12,
+                "0.05": 1.94
+              }
+            }
+          }
+        }
+      },
+      "ece_top1": 0.23313827994393135,
+      "uncertainty_flag": {
+        "flag_rate": 0.7134146341463414,
+        "accuracy_unflagged": 0.9787234042553191,
+        "accuracy_flagged": 0.7435897435897436,
+        "missed_cancers_total": 13,
+        "missed_cancers_flagged": 12
+      }
+    }
+  },
+  "comparison_with_production": {}
+}

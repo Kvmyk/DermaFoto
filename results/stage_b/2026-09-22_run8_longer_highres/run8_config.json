@@ -1,0 +1,13 @@
+{
+  "backend_env": {
+    "DERMAVISION_CLASSIFICATION_BACKEND": "ensemble",
+    "DERMAVISION_CLASSIFICATION_ENSEMBLE_MODEL_PATHS": "best_cn8_run8.pt,best_b3_run8.pt",
+    "DERMAVISION_CLASSIFICATION_ENSEMBLE_WEIGHTS": "0.5,0.5",
+    "DERMAVISION_CLASSIFICATION_THRESHOLD": 0.5183
+  },
+  "imgsz_per_model": {
+    "cn8": 448,
+    "b3": 384
+  },
+  "note": "Próg pewności odpowiada pokryciu 90% i jest wyznaczony na czystej walidacji."
+}

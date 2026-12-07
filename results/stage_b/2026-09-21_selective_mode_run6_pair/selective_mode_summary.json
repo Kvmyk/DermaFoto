@@ -1,0 +1,173 @@
+{
+  "pair": [
+    {
+      "checkpoint": "best_cn42_run6.pt",
+      "weight": 0.5
+    },
+    {
+      "checkpoint": "best_b3_run6.pt",
+      "weight": 0.5
+    }
+  ],
+  "val": {
+    "n": 1336,
+    "accuracy": 0.7784431137724551,
+    "balanced_accuracy": 0.8032003824227056
+  },
+  "test": {
+    "n": 1220,
+    "accuracy": 0.7688524590163934,
+    "balanced_accuracy": 0.7764539210635755
+  },
+  "coverage": [
+    {
+      "coverage_target": 1.0,
+      "threshold_from_val": 0.0,
+      "test_coverage": 1.0,
+      "n_answered": 1220,
+      "accuracy": 0.7688524590163934,
+      "balanced_accuracy": 0.7764539210635755,
+      "deferred_by_class": {},
+      "melanoma": {
+        "n": 260,
+        "n_answered": 260,
+        "n_deferred": 0,
+        "recall_answered": 0.8769230769230769,
+        "missed_and_answered": 32,
+        "missed_at_full_coverage": 32
+      },
+      "malignant_missed_and_answered": 66,
+      "malignant_missed_at_full_coverage": 66
+    },
+    {
+      "coverage_target": 0.95,
+      "threshold_from_val": 0.47485786117613327,
+      "test_coverage": 0.9344262295081968,
+      "n_answered": 1140,
+      "accuracy": 0.8008771929824562,
+      "balanced_accuracy": 0.8206078841714862,
+      "deferred_by_class": {
+        "actinic_keratoses": 8,
+        "basal_cell_carcinoma": 11,
+        "benign_keratosis_like": 27,
+        "dermatofibroma": 5,
+        "melanocytic_nevus": 19,
+        "melanoma": 10
+      },
+      "melanoma": {
+        "n": 260,
+        "n_answered": 250,
+        "n_deferred": 10,
+        "recall_answered": 0.888,
+        "missed_and_answered": 28,
+        "missed_at_full_coverage": 32
+      },
+      "malignant_missed_and_answered": 55,
+      "malignant_missed_at_full_coverage": 66
+    },
+    {
+      "coverage_target": 0.9,
+      "threshold_from_val": 0.5090846233069897,
+      "test_coverage": 0.9008196721311476,
+      "n_answered": 1099,
+      "accuracy": 0.8152866242038217,
+      "balanced_accuracy": 0.8283081927977666,
+      "deferred_by_class": {
+        "actinic_keratoses": 14,
+        "basal_cell_carcinoma": 20,
+        "benign_keratosis_like": 35,
+        "dermatofibroma": 7,
+        "melanocytic_nevus": 30,
+        "melanoma": 15
+      },
+      "melanoma": {
+        "n": 260,
+        "n_answered": 245,
+        "n_deferred": 15,
+        "recall_answered": 0.8979591836734694,
+        "missed_and_answered": 25,
+        "missed_at_full_coverage": 32
+      },
+      "malignant_missed_and_answered": 45,
+      "malignant_missed_at_full_coverage": 66
+    },
+    {
+      "coverage_target": 0.85,
+      "threshold_from_val": 0.552798006683588,
+      "test_coverage": 0.8581967213114754,
+      "n_answered": 1047,
+      "accuracy": 0.8271251193887297,
+      "balanced_accuracy": 0.8354820537091961,
+      "deferred_by_class": {
+        "actinic_keratoses": 23,
+        "basal_cell_carcinoma": 27,
+        "benign_keratosis_like": 47,
+        "dermatofibroma": 7,
+        "melanocytic_nevus": 40,
+        "melanoma": 29
+      },
+      "melanoma": {
+        "n": 260,
+        "n_answered": 231,
+        "n_deferred": 29,
+        "recall_answered": 0.9090909090909091,
+        "missed_and_answered": 21,
+        "missed_at_full_coverage": 32
+      },
+      "malignant_missed_and_answered": 37,
+      "malignant_missed_at_full_coverage": 66
+    },
+    {
+      "coverage_target": 0.8,
+      "threshold_from_val": 0.6051242649555206,
+      "test_coverage": 0.8081967213114755,
+      "n_answered": 986,
+      "accuracy": 0.8438133874239351,
+      "balanced_accuracy": 0.8463804984955811,
+      "deferred_by_class": {
+        "actinic_keratoses": 34,
+        "basal_cell_carcinoma": 32,
+        "benign_keratosis_like": 67,
+        "dermatofibroma": 7,
+        "melanocytic_nevus": 56,
+        "melanoma": 38
+      },
+      "melanoma": {
+        "n": 260,
+        "n_answered": 222,
+        "n_deferred": 38,
+        "recall_answered": 0.9144144144144144,
+        "missed_and_answered": 19,
+        "missed_at_full_coverage": 32
+      },
+      "malignant_missed_and_answered": 33,
+      "malignant_missed_at_full_coverage": 66
+    },
+    {
+      "coverage_target": 0.7,
+      "threshold_from_val": 0.7111697793006899,
+      "test_coverage": 0.6983606557377049,
+      "n_answered": 852,
+      "accuracy": 0.8779342723004695,
+      "balanced_accuracy": 0.8767319267527235,
+      "deferred_by_class": {
+        "actinic_keratoses": 53,
+        "basal_cell_carcinoma": 58,
+        "benign_keratosis_like": 94,
+        "dermatofibroma": 10,
+        "melanocytic_nevus": 78,
+        "melanoma": 75
+      },
+      "melanoma": {
+        "n": 260,
+        "n_answered": 185,
+        "n_deferred": 75,
+        "recall_answered": 0.9405405405405406,
+        "missed_and_answered": 11,
+        "missed_at_full_coverage": 32
+      },
+      "malignant_missed_and_answered": 17,
+      "malignant_missed_at_full_coverage": 66
+    }
+  ]
+}

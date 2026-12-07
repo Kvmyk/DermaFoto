@@ -1,0 +1,26 @@
+{
+  "backend_env": {
+    "DERMAVISION_CLASSIFICATION_BACKEND": "ensemble",
+    "DERMAVISION_CLASSIFICATION_ENSEMBLE_MODEL_PATHS": "best_efficientnet_b3_isic_archive_v4.pt,best_convnext_tiny_isic_archive_v4.pt",
+    "DERMAVISION_CLASSIFICATION_ENSEMBLE_WEIGHTS": "0.5,0.5"
+  },
+  "imgsz": 384,
+  "temperature_on_blend_val": 1.1004735295965973,
+  "sensitivity_thresholds_val": {
+    "malignant": {
+      "0.9": 0.3664723336696625,
+      "0.95": 0.21966803073883057,
+      "0.98": 0.11635376513004303
+    },
+    "needs_consultation": {
+      "0.9": 0.5334749221801758,
+      "0.95": 0.33068451285362244,
+      "0.98": 0.19327162206172943
+    },
+    "melanoma": {
+      "0.9": 0.23291131854057312,
+      "0.95": 0.13065457344055176,
+      "0.98": 0.07541462033987045
+    }
+  }
+}
