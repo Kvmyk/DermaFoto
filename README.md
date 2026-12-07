@@ -2,7 +2,11 @@
 
 Aplikacja wspierająca wstępną ocenę zmian skórnych na zdjęciach. Dwuetapowy pipeline uczenia maszynowego lokalizuje zmiany na zdjęciu i klasyfikuje każdą z nich do jednej z 7 kategorii diagnostycznych. Interfejs jest w języku polskim.
 
-> **Zastrzeżenie:** DermaFoto jest narzędziem poglądowym, nie wyrobem medycznym. Nie stawia diagnozy i nie zastępuje badania dermatologicznego ani dermatoskopii.
+> **Zastrzeżenie:** DermaFoto jest prototypem badawczym bez walidacji klinicznej, przeznaczonym do demonstracji. Nie stawia diagnozy i nie zastępuje badania dermatologicznego ani dermatoskopii.
+
+## Wersje repozytorium
+
+Wersja badawcza z 22.09.2026: [`05e82a1`](https://github.com/Kvmyk/DermaFoto/commit/05e82a142740c3e6cb6471562e3d8962a6cc0e87) (`thesis-2026-original`). Bieżące drzewo integruje tę wersję z konfiguracją wdrożeniową z 27.10.2026 (`6e2c5a6`), zachowując wyniki i kod inferencji. Konfiguracja Docker: Python 3.13, Node.js 22, Next.js standalone; nie oznacza to ponownego pomiaru modeli ani potwierdzenia konfiguracji rzeczywistego VPS.
 
 ## Architektura
 
@@ -15,25 +19,27 @@ zdjęcie ──► Stage A: detekcja (YOLOv8, best.pt) ──► ramki zmian
 
 - **Stage A: detekcja:** YOLOv8 trenowany na ISIC 2018 Task 1 (maski segmentacyjne -> boxy). Brak wykrycia daje `global_uncertain=true`.
 - **Stage B: klasyfikacja:** 7 klas z HAM10000/ISIC 2019/PAD-UFES-20: `melanoma`, `basal_cell_carcinoma`, `actinic_keratoses`, `benign_keratosis_like`, `dermatofibroma`, `melanocytic_nevus`, `vascular_lesion`. Backend wymienny (`yolo` / `efficientnet` / `ensemble`). Kandydat wdrożeniowy to ensemble **ConvNeXt-Small + EfficientNet-B3** z wagami 0,5/0,5, wytrenowany na podziale grupowanym po `lesion_id`.
-- **Niepewność:** wynik jest oznaczany jako niepewny, gdy pewność < `DERMAVISION_CLASSIFICATION_THRESHOLD` (0,65) lub margines top-1/top-2 < `DERMAVISION_CLASSIFICATION_MARGIN_THRESHOLD` (0,1).
+- **Niepewność:** wynik jest oznaczany jako niepewny, gdy pewność < `DERMAVISION_CLASSIFICATION_THRESHOLD` (0,509 w konfiguracji `.env.example`) lub margines top-1/top-2 < `DERMAVISION_CLASSIFICATION_MARGIN_THRESHOLD` (0,1).
 
 ### Skuteczność
 
-Zbiór testowy: 1220 zdjęć, podział grupowany po zmianach skórnych, zamrożony od pierwszego eksperymentu. Zdjęcia tych zmian nie brały udziału w treningu. Pełny dziennik ośmiu eksperymentów jest w [`TODO.md`](TODO.md), surowe wyniki w [`results/`](results/), a porównanie z literaturą w [`RESEARCH.md`](RESEARCH.md).
+Podstawowy zbiór testowy: 1220 zdjęć po kontroli wycieku i odrzuceniu zdjęć o nieznanym identyfikatorze zmiany. Podział grupowano według zmian; kontrola duplikatów nie gwarantuje wykluczenia wszystkich przecieków. Wyniki testowe wykorzystywano również przy wyborze konfiguracji, więc ocena ma charakter eksploracyjny i wymaga niezależnego potwierdzenia. Pełny dziennik ośmiu eksperymentów jest w [`TODO.md`](TODO.md), surowe wyniki w [`results/`](results/), a porównanie z literaturą w [`RESEARCH.md`](RESEARCH.md).
 
 | Metryka | Wynik |
 |---|---|
 | Accuracy, 7 klas, pełne pokrycie | 76,9% |
 | Balanced accuracy | 77,6% |
-| **Accuracy przy pokryciu 90%** (model odmawia odpowiedzi na najtrudniejszych zdjęciach) | **81,5%** |
-| **Balanced accuracy przy pokryciu 90%** | **82,8%** |
+| **Accuracy przy pokryciu 90,1%** (eksperymentalne odrzucanie wyników o niskiej pewności) | **81,5%** |
+| **Balanced accuracy przy pokryciu 90,1%** | **82,8%** |
 | Czułość na czerniaka | 0,877 |
-| AUROC złośliwe wobec łagodnych | 0,933 |
-| Decyzja złośliwe czy nie | 85,5% |
+| AUROC MEL/BCC wobec pozostałych kategorii | 0,933 |
+| Trafność decyzji MEL/BCC wobec pozostałych kategorii | 85,5% |
 
-Skuteczność zależy istotnie od źródła zdjęć: **85,7% na podzbiorze HAM10000** i **74,2% na BCN20000**, czyli zdjęciach „in the wild". Wynik łączny jest średnią ważoną tych dwóch i nie jest bezpośrednio porównywalny z pracami raportującymi skuteczność na pojedynczym zbiorze.
+Dla pary wdrożeniowej trafność wynosi **82,3% (316/384) na podzbiorze HAM10000**, **72,8% (534/734) na pozostałych zdjęciach ISIC 2019** oraz **86,3% (88/102) na PAD-UFES-20**. Przypisanie HAM10000 oparto na zakresie identyfikatorów ISIC; wymaga ono potwierdzenia metadanymi. Wyniki 85,7% i 74,2% dotyczą zestawu trzech modeli E8, nie pary wdrożeniowej.
 
-Liczby sprzed września 2026 (84,2% accuracy, czułość czerniaka 0,88) były zawyżone przez wyciek: 62% zdjęć testowych dzieliło zmianę skórną ze zbiorem treningowym. Po przejściu na podział grupowany ten sam przepis daje 72,6%. Szczegóły i niezależne potwierdzenie tego efektu w [`RESEARCH.md`](RESEARCH.md).
+Aplikacja nie odrzuca predykcji o niskiej pewności, lecz pokazuje ostrzeżenie. Przy progu 0,509 i marginesie 0,1 oznaczono 134/1220 zdjęć (11,0%); trafność wśród pozostałych wyniosła 81,7%.
+
+W pierwotnym podziale 637/1028 zdjęć testowych (62%) należało do zmian obecnych również w części uczącej lub walidacyjnej. Po zmianie protokołu trafność wyniosła 72,6% zamiast 84,2%, lecz zmienił się również zbiór testowy; nie można całej różnicy przypisać wyciekowi. Szczegóły i niezależne potwierdzenie tego efektu w [`RESEARCH.md`](RESEARCH.md).
 
 | Część | Technologia | Port |
 |---|---|---|
@@ -52,7 +58,7 @@ pip install -r requirements.txt
 uvicorn main:app --reload --port 8000
 ```
 
-Wagi modeli muszą leżeć w `backend/`: `best.pt` (Stage A) oraz checkpointy Stage B wskazane w `.env`. Brakujące modele nie blokują startu, ale `/analyze` zwraca wtedy 503.
+Wagi modeli muszą leżeć w `backend/`: `best.pt` (Stage A) oraz checkpointy Stage B wskazane w `.env`. Brak pliku detektora skutkuje odpowiedzią 503; brak wag klasyfikatora umożliwia zwrócenie samych ramek bez klasyfikacji. Uszkodzone wagi mogą uniemożliwić start.
 
 Konfiguracja idzie przez `backend/.env`, którego nie ma w repozytorium. Skopiuj wzór i dostosuj:
 
@@ -85,10 +91,10 @@ npm run dev     # http://localhost:3000
 ### Docker
 
 ```bash
-docker-compose up
+docker compose up --build
 ```
 
-Frontend odwołuje się do `/api`, a Next.js przepisuje te żądania na kontener `backend:8000`. **`backend/.env` musi istnieć przed uruchomieniem**, bo `docker-compose.yml` wskazuje go w `env_file`; jeśli go nie ma, komenda kończy się błędem. Skopiuj wzór: `cp backend/.env.example backend/.env`.
+Frontend odwołuje się do `/api`, a Next.js przepisuje te żądania na kontener `dermavision-backend:8000`. **`backend/.env` musi istnieć przed uruchomieniem**, bo `docker-compose.yml` wskazuje go w `env_file`; jeśli go nie ma, komenda kończy się błędem. Skopiuj wzór: `cp backend/.env.example backend/.env`.
 
 ## Użycie
 
@@ -105,7 +111,7 @@ pip install -r requirements.txt -r requirements-dev.txt
 pytest
 ```
 
-13 testów endpointu `/analyze`: kontrakt odpowiedzi, reguły oznaczania niepewności (próg pewności i margines między dwiema najlepszymi klasami), zachowanie przy brakujących wagach, przycinanie ramki do granic zdjęcia i odrzucanie błędnej konfiguracji zestawu. Modele są atrapami, więc testy nie wymagają wag, GPU ani PyTorcha i chodzą w sekundę. Nie mówią nic o jakości klasyfikacji - od tego są pomiary w [`results/`](results/).
+13 testów backendu (w tym health check): kontrakt odpowiedzi, reguły oznaczania niepewności (próg pewności i margines między dwiema najlepszymi klasami), zachowanie przy brakujących wagach, przycinanie ramki do granic zdjęcia i odrzucanie błędnej konfiguracji zestawu. Modele są atrapami, więc testy nie wymagają wag, GPU ani PyTorcha. Nie mówią nic o jakości klasyfikacji - od tego są pomiary w [`results/`](results/).
 
 ## API
 
@@ -130,7 +136,7 @@ Projekt nazywał się wcześniej DermaVision (zmiana nazwy 2026-09-13). Stara na
 
 - Stage A słabo wykrywa zmiany naczyniowe (`vascular_lesion`). Brak wykrycia nie oznacza braku zmiany.
 - Stage B myli znamię z czerniakiem w obie strony: 5,8% czerniaków bierze za znamię, a 17,3% znamion za czerniaka. Flaga niepewności w UI łapie część tych przypadków, ale nie wszystkie.
-- **Podana skuteczność dotyczy samego Stage B na gotowych kadrach ze zbioru, nie całego potoku.** W aplikacji klasyfikator dostaje wycinek z ramki narysowanej przez Stage A, który bywa ciaśniejszy niż kadry treningowe. Skuteczność end-to-end nie została zmierzona i jest z definicji niższa.
-- Osiem eksperymentów na tym samym zbiorze testowym oznacza, że część różnic między wariantami to optymizm selekcji. Przedział ufności dla accuracy wynosi ±2,3 pp, a sam wybór ziarna losowego daje 2 pp rozrzutu.
-- Dane treningowe to głównie zdjęcia dermatoskopowe jasnej skóry, więc skuteczność na zdjęciach z telefonu i ciemniejszych fototypach może być niższa. Nie ma walidacji zewnętrznej na zbiorze spoza ISIC.
+- **Podana skuteczność dotyczy samego Stage B na gotowych kadrach ze zbioru, nie całego potoku.** W aplikacji klasyfikator dostaje wycinek z ramki narysowanej przez Stage A, który bywa ciaśniejszy niż kadry treningowe. Skuteczność end-to-end nie została zmierzona na niezależnym zbiorze i nie można jej wywnioskować z tych wartości.
+- Wielokrotne użycie zasadniczego podziału testowego i jego podzbiorów może prowadzić do optymizmu selekcji. Przedział ufności dla accuracy wynosi ±2,3 pp, a sam wybór ziarna losowego daje 2 pp rozrzutu.
+- Dane treningowe to głównie zdjęcia dermatoskopowe. Nie oceniono skuteczności według fototypu; wyniki na 102 zdjęciach telefonicznych nie pozwalają ocenić skuteczności wykrywania czerniaka w tej modalności. Nie przeprowadzono niezależnej walidacji zewnętrznej.
 - Backend nie ogranicza rozmiaru przesyłanego pliku (walidacja jest tylko po stronie przeglądarki), a CORS dopuszcza dowolne pochodzenie żądania. Do użytku poza demonstracją wymaga to zmiany.
