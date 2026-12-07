@@ -14,7 +14,7 @@ export function SiteFooter() {
             Jak to działa
           </h2>
           <p className="leading-relaxed text-ink-muted">
-            Najpierw jeden model szuka zmian na zdjęciu. Potem drugi ocenia każdą z nich i przypisuje
+            Najpierw detektor szuka zmian na zdjęciu. Potem klasyfikator ocenia każdą z nich i przypisuje
             ją do jednej z 7 kategorii. Modele uczyły się na publicznych zbiorach zdjęć HAM10000,
             ISIC 2019 i PAD-UFES-20.
           </p>
@@ -24,9 +24,9 @@ export function SiteFooter() {
             Ograniczenia i prywatność
           </h2>
           <p className="leading-relaxed text-ink-muted">
-            Modele uczyły się głównie na zdjęciach spod dermatoskopu i na jasnej skórze, więc na
-            zdjęciach z telefonu i na ciemniejszej skórze mogą mylić się częściej. Twoje zdjęcie
-            służy tylko do analizy i nie jest nigdzie zapisywane.
+            Modele uczyły się głównie na zdjęciach spod dermatoskopu. Nie oceniono skuteczności dla różnych
+            fototypów skóry, a ocena zdjęć z telefonu ma ograniczony zakres. Twoje zdjęcie
+            służy do analizy i aplikacja nie przechowuje go trwale. Podczas obsługi żądania serwer może użyć pliku tymczasowego.
           </p>
         </section>
       </div>
