@@ -1,0 +1,48 @@
+{
+  "backend_env": {
+    "DERMAVISION_CLASSIFICATION_BACKEND": "ensemble",
+    "DERMAVISION_CLASSIFICATION_ENSEMBLE_MODEL_PATHS": "best_cn42_run6.pt,best_b3_run7_7class.pt",
+    "DERMAVISION_CLASSIFICATION_ENSEMBLE_WEIGHTS": "0.5,0.5"
+  },
+  "imgsz": 384,
+  "specialist_checkpoint": "best_b3mt_run7.pt",
+  "refinement": {
+    "triangle": {
+      "classes": [
+        "actinic_keratoses",
+        "benign_keratosis_like",
+        "basal_cell_carcinoma"
+      ],
+      "weight": 0.0,
+      "imgsz": 448
+    },
+    "melanocytic": {
+      "classes": [
+        "melanocytic_nevus",
+        "melanoma"
+      ],
+      "weight": 0.0,
+      "imgsz": 384
+    },
+    "prior_tau": 0.0,
+    "tta_hflip": true,
+    "note": "The plain ensemble backend reproduces run7_base_pair. The refinement needs the multi-task checkpoint and the routing rule: keep the group's probability mass, blend inside the group."
+  },
+  "sensitivity_thresholds_val": {
+    "malignant": {
+      "0.9": 0.44060802459716797,
+      "0.95": 0.2232513278722763,
+      "0.98": 0.08433183282613754
+    },
+    "needs_consultation": {
+      "0.9": 0.5553540587425232,
+      "0.95": 0.34500089287757874,
+      "0.98": 0.1651449352502823
+    },
+    "melanoma": {
+      "0.9": 0.27166348695755005,
+      "0.95": 0.12538498640060425,
+      "0.98": 0.03383854031562805
+    }
+  }
+}
